@@ -355,6 +355,7 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Response: JsonObject;
         Reply: JsonObject;
         Request: JsonObject;
+        CachedInfo: JsonObject;
         Body: Text;
         DetectedAt: DateTime;
     begin
@@ -371,7 +372,9 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Assert.AreEqual(Source."Database Kind"::NAV, Source."Database Kind", 'Fallback detection persisted');
         DetectedAt := Source."Detected At";
         // On subsequent requests the agent echoes the stored identity, without a new probe.
-        Response.Replace('databaseInfo', Reply.GetObject('databaseInfo'));
+        CachedInfo := Reply.GetObject('databaseInfo');
+        CachedInfo.Replace('detectedAt', CreateDateTime(DMY2Date(1, 1, 2020), 0T));
+        Response.Replace('databaseInfo', CachedInfo);
         Response.WriteTo(Body);
         Mock.SetResponse(Body);
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","output":"staged"}');
@@ -382,7 +385,7 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Assert.IsTrue(Reply.GetBoolean('staged'), 'Staged path');
         Assert.AreEqual('NAV', Reply.GetObject('databaseInfo').GetText('databaseKind'), 'Staged metadata retained');
         Source.Get('XODBCMSG');
-        Assert.AreEqual(DetectedAt, Source."Detected At", 'Cached metadata does not advance probe time');
+        Assert.AreEqual(Format(DetectedAt, 0, 9), Format(Source."Detected At", 0, 9), 'Cached metadata never advances probe time, even for a stale echoed timestamp');
         RemoveStaging(Reply);
     end;
 

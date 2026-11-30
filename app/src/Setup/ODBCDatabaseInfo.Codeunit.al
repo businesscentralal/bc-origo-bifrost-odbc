@@ -72,10 +72,11 @@ codeunit 10035526 "ODBC Database Info ori"
         DetectedToken: JsonToken;
     begin
         Validate(Info);
+        // Fresh probes omit detectedAt. Cached echoes carry the AL timestamp and
+        // must never overwrite a newer cache or undo connection invalidation.
         if Info.Get('detectedAt', DetectedToken) then
             if not DetectedToken.AsValue().IsNull() then
-                if Source."Detected At" = DetectedToken.AsValue().AsDateTime() then
-                    exit;
+                exit;
         if not Info.Contains('databaseKind') then
             exit;
         case Info.GetText('databaseKind') of
