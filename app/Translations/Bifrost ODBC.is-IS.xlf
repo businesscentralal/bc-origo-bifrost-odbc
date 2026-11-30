@@ -189,6 +189,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sláðu inn ODBC SQL-setningu sem er ekki tóm.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType EmptySqlErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 426635218" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Enter a valid blobDecoding mode and column format.</source>
+          <target>Sláðu inn gildan blobDecoding-ham og dálkasnið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sláðu inn gildan blobDecoding-ham og dálkasnið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType InvalidBlobDecodingErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 326562022" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC row cap and timeout must be positive.</source>
           <target>Hámark ODBC-lína og tímamörk verða að vera jákvæð.</target>
@@ -213,6 +219,24 @@
           <note from="Developer" annotates="general" priority="2">%1 = redacted transport diagnostic; is-IS=ODBC-flutningur mistókst: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType TransportErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 1830645201" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Optional {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"}}. Omitted or none preserves base64. Only ODBC binary/image/varbinary columns are decoded by the local agent, using exact result names (aliases). auto classifies each unlisted value; listed leaves unlisted columns raw. NAV compression is detected before the format step. Text is strict UTF-8; older NAV code pages are outside this version. Each decoded cell has kind (text, binary or empty), encoding and bytes (after inflation, including a BinaryWriter prefix), plus text or base64 and a detected contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Decoded JSON uses the same size and staging limits.</source>
+          <target>Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"}}. Ef sleppt eða none helst base64. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti er strangt UTF-8; eldri NAV-stafasett eru utan þessarar útgáfu. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"}}. Ef sleppt eða none helst base64. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti er strangt UTF-8; eldri NAV-stafasett eru utan þessarar útgáfu. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobDecodingParamLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2846495304" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Present for auto/listed: supported when the agent reports decoding support; unsupported by agent when an older agent returns its original base64. Omitted for none or an omitted policy.</source>
+          <target>Til staðar fyrir auto/listed: supported þegar miðlarinn tilkynnir stuðning við afkóðun; unsupported by agent þegar eldri miðlari skilar upprunalegu base64. Sleppt fyrir none eða ef stefnu er sleppt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til staðar fyrir auto/listed: supported þegar miðlarinn tilkynnir stuðning við afkóðun; unsupported by agent þegar eldri miðlari skilar upprunalegu base64. Sleppt fyrir none eða ef stefnu er sleppt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobDecodingStatusLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 401615571" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Decode a Record Link note</source>
+          <target>Afkóða Record Link-athugasemd</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afkóða Record Link-athugasemd</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobExampleLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 176122401" size-unit="char" translate="yes" xml:space="preserve">
           <source>Staged only. Size of the staged UTF-8 JSON in bytes.</source>
           <target>Aðeins við vistun. Stærð vistaðs UTF-8 JSON í bætum.</target>
@@ -220,9 +244,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType ByteSizeFieldLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 842767075" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Staged only. Always application/json. The staged content is {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64.</source>
-          <target>Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64.</note>
+          <source>Staged only. Always application/json. The staged content is {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64 unless blobDecoding is enabled.</source>
+          <target>Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType ContentTypeFieldLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1752644652" size-unit="char" translate="yes" xml:space="preserve">
@@ -250,9 +274,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType OutputParamLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 602900467" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Inline only. Objects keyed by column name; scalar JSON types and null are preserved; binary columns are base64.</source>
-          <target>Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64.</note>
+          <source>Inline only. Objects keyed by column name; scalar JSON types and null are preserved; binary columns are base64 unless blobDecoding is enabled.</source>
+          <target>Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType RowsFieldLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 3451411438" size-unit="char" translate="yes" xml:space="preserve">

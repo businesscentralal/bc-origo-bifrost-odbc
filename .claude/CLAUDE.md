@@ -49,6 +49,8 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 10035521 | ODBC Message Handler ori |
 | Codeunit | 10035522 | ODBC Contract Parts ori |
 | Codeunit | 10035523 | ODBC Read Statement ori |
+| Test fixture codeunit | 98151 | ODBC Blob Fixture ori |
+| Test codeunit | 98150 | ODBC Blob Decode Tst ori |
 | Test codeunit | 98140 | ODBC Messages Tst ori |
 | Test API page | 98141 | ODBC MCP Fixture ori |
 | Test codeunit | 98142 | ODBC Staging Cap Stub ori |

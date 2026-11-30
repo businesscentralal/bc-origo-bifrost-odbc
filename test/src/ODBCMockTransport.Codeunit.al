@@ -57,6 +57,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                 'GetSchema':
                     Response.ReadFrom('{"dbmsName":"MockDB","objects":[{"name":"https://public.invalid/demo","type":"TABLE","columns":[{"name":"id","type":"INTEGER","nullable":false}]}]}');
                 'Query':
+                    if Request.GetText('query') = 'SELECT Note, Picture FROM XBlobEvidence' then
+                        Response := BlobEvidenceResult(Request)
+                    else
                     if Request.GetText('query') = 'SELECT short FROM XStagedEvidence' then
                         Response := StagedEvidenceResult()
                     else
@@ -67,6 +70,18 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
             exit;
         end;
         Response := Reply.Clone().AsObject();
+    end;
+
+    // Agent decoding is mocked here; real byte decoding is covered by the C# suite and BC SQL verification.
+    local procedure BlobEvidenceResult(Request: JsonObject) Result: JsonObject
+    var
+        Token: JsonToken;
+    begin
+        Result.ReadFrom('{"columns":["Note","Picture"],"rows":[{"Note":"G1hPREJDIG5vdGU6IEhhbGzDsyDDjXNsYW5kIQ==","Picture":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg=="}]}');
+        if Request.Get('blobDecoding', Token) then
+            if Token.AsObject().Contains('mode') then
+                if Token.AsObject().GetText('mode') in ['auto', 'listed'] then
+                    Result.ReadFrom('{"columns":["Note","Picture"],"rows":[{"Note":{"kind":"text","encoding":"nav-compressed+binarywriter-utf8","text":"XODBC note: Halló Ísland!","bytes":28},"Picture":{"kind":"binary","encoding":"raw","base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==","contentType":"image/png","bytes":70}}],"blobDecoding":"supported"}');
     end;
 
     // Short cells keep the secret-redaction scan bounded while the whole result exceeds 1 KB.

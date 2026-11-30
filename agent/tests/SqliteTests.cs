@@ -77,6 +77,66 @@ public sealed class SqliteTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("en-US", "auto")]
+    [InlineData("is-IS", "auto")]
+    [InlineData("en-US", "listed")]
+    [InlineData("is-IS", "listed")]
+    public void BlobPolicyUsesReportedOdbcTypesAndExactAliases(string culture, string mode)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(culture);
+            using (var connection = new OdbcConnection(settings.ReadOnlyConnection))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "CREATE TABLE XBlobs (Note LONGVARBINARY, Picture LONGVARBINARY, Empty LONGVARBINARY, Missing LONGVARBINARY, Marker TEXT)";
+                command.ExecuteNonQuery();
+                command.CommandText = "INSERT INTO XBlobs VALUES (X'02457D5B63F348CDC9C9570400', X'89504E470D0A1A0A', X'', NULL, 'plain')";
+                command.ExecuteNonQuery();
+            }
+            var request = PolicyTests.Request(settings, sql: "SELECT Note AS Alias, Picture, Empty, Missing, Marker FROM XBlobs", parameters: "[]");
+            using var baseline = Run(request);
+            request.BlobDecoding = new() { Mode = "none" };
+            using var none = Run(request);
+            Assert.Equal(baseline.RootElement.GetRawText(), none.RootElement.GetRawText());
+            request.BlobDecoding = new() { Mode = mode, Columns = new() { ["Alias"] = "binarywriter-text" } };
+            using var result = Run(request);
+            // Driver releases differ: some expose these cells as SQL_CHAR strings and
+            // some as binary. Derive the oracle from ODBC metadata, never from cell contents.
+            using var probe = new OdbcConnection(settings.ReadOnlyConnection);
+            probe.Open();
+            using var probeCommand = probe.CreateCommand();
+            probeCommand.CommandText = request.Query;
+            using var probeReader = probeCommand.ExecuteReader();
+            using var metadata = probeReader.GetSchemaTable() ?? throw new InvalidOperationException("ODBC metadata is required for this integration test.");
+            bool IsBinary(string column) => metadata.Rows.Cast<System.Data.DataRow>().Any(row =>
+                (string)row["ColumnName"] == column && row["ProviderType"] != DBNull.Value &&
+                (OdbcType)Convert.ToInt32(row["ProviderType"], System.Globalization.CultureInfo.InvariantCulture) is
+                    OdbcType.Binary or OdbcType.VarBinary or OdbcType.Image);
+            var row = result.RootElement.GetProperty("rows")[0];
+            var raw = baseline.RootElement.GetProperty("rows")[0];
+            if (IsBinary("Alias"))
+                Assert.Equal("Hello!", row.GetProperty("Alias").GetProperty("text").GetString());
+            else
+                Assert.Equal(raw.GetProperty("Alias").GetRawText(), row.GetProperty("Alias").GetRawText());
+            if (mode == "auto" && IsBinary("Picture"))
+                Assert.Equal("image/png", row.GetProperty("Picture").GetProperty("contentType").GetString());
+            else
+                Assert.Equal(raw.GetProperty("Picture").GetRawText(), row.GetProperty("Picture").GetRawText());
+            if (mode == "auto" && IsBinary("Empty"))
+                Assert.Equal("empty", row.GetProperty("Empty").GetProperty("kind").GetString());
+            else
+                Assert.Equal(raw.GetProperty("Empty").GetRawText(), row.GetProperty("Empty").GetRawText());
+            Assert.Equal("plain", row.GetProperty("Marker").GetString());
+            Assert.Equal(JsonValueKind.Null, row.GetProperty("Missing").ValueKind);
+            Assert.Equal("supported", result.RootElement.GetProperty("blobDecoding").GetString());
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
+    }
+
     [Fact]
     public void InjectionParameterIsDataAndCannotChangeRows()
     {

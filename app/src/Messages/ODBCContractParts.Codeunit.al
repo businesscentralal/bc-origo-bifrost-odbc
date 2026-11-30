@@ -39,6 +39,7 @@ codeunit 10035522 "ODBC Contract Parts ori"
             Parameter := Contracts.Parameter('maxRows', 'integer', false, 'Positive row limit no greater than the configured source Row Cap. Omitted uses Row Cap. Applied at transport and reader.');
             Parameter.Add('minimum', 1);
             Result.Add(Parameter);
+            Result.Add(Contracts.Parameter('blobDecoding', 'object', false, BlobDecodingParamLbl));
             Parameter := Contracts.Parameter('output', 'string', false, OutputParamLbl);
             Parameter.Add('enum', OutputValues());
             Parameter.Add('default', 'inline');
@@ -55,6 +56,8 @@ codeunit 10035522 "ODBC Contract Parts ori"
         ResponseField: JsonObject;
     begin
         Fields.Add(Contracts.ResponseField('status', 'string', 'Success.'));
+        if MessageType = MessageType::"ODBC.Query.Run" then
+            Fields.Add(Contracts.ResponseField('blobDecoding', 'string', BlobDecodingStatusLbl));
         case MessageType of
             MessageType::"ODBC.Source.List":
                 begin
@@ -146,6 +149,7 @@ codeunit 10035522 "ODBC Contract Parts ori"
             MessageType::"ODBC.Query.Run":
                 begin
                     Result.Add(Contracts.Example('Read products', '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id FROM Products WHERE id = ?","parameters":[7],"maxRows":10}}', '{"status":"Success","columns":["id"],"rows":[{"id":7}],"rowCount":1,"truncated":false,"staged":false}'));
+                    Result.Add(Contracts.Example(BlobExampleLbl, '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT Note FROM Notes","blobDecoding":{"mode":"listed","columns":{"Note":"binarywriter-text"}}}}', '{"status":"Success","blobDecoding":"supported","rows":[{"Note":{"kind":"text","encoding":"nav-compressed+binarywriter-utf8","text":"Hello!","bytes":7}}]}'));
                     Result.Add(Contracts.Example(StagedExampleLbl, '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id, name FROM Products","maxRows":5000,"output":"staged"}}', '{"status":"Success","staged":true,"stagingId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","rowCount":5000,"columns":["id","name"],"contentType":"application/json","byteSize":181234,"truncated":false}'));
                 end;
         end;
@@ -177,14 +181,17 @@ codeunit 10035522 "ODBC Contract Parts ori"
     end;
 
     var
+        BlobDecodingParamLbl: Label 'Optional {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"}}. Omitted or none preserves base64. Only ODBC binary/image/varbinary columns are decoded by the local agent, using exact result names (aliases). auto classifies each unlisted value; listed leaves unlisted columns raw. NAV compression is detected before the format step. Text is strict UTF-8; older NAV code pages are outside this version. Each decoded cell has kind (text, binary or empty), encoding and bytes (after inflation, including a BinaryWriter prefix), plus text or base64 and a detected contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Decoded JSON uses the same size and staging limits.', Comment = 'is-IS=Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"}}. Ef sleppt eða none helst base64. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti er strangt UTF-8; eldri NAV-stafasett eru utan þessarar útgáfu. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.';
+        BlobDecodingStatusLbl: Label 'Present for auto/listed: supported when the agent reports decoding support; unsupported by agent when an older agent returns its original base64. Omitted for none or an omitted policy.', Comment = 'is-IS=Til staðar fyrir auto/listed: supported þegar miðlarinn tilkynnir stuðning við afkóðun; unsupported by agent þegar eldri miðlari skilar upprunalegu base64. Sleppt fyrir none eða ef stefnu er sleppt.';
+        BlobExampleLbl: Label 'Decode a Record Link note', Comment = 'is-IS=Afkóða Record Link-athugasemd';
         StagingConsumerTok: Label 'Memory.User.Set', Locked = true;
         WorkflowExampleTok: Label '{"steps":[{"step":10,"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id, name FROM Products","output":"staged"}},{"step":20,"type":"Memory.User.Set","data":{"data":[{"description":"Query result","stagingId":"@10.stagingId"}]}}]}', Locked = true;
         OutputParamLbl: Label 'inline (default) returns rows in the response; a result larger than the source Inline Result Limit (KB) is staged automatically. staged always stores the full result as one Blob Staging row and returns its stagingId. Nothing is truncated beyond maxRows.', Comment = 'is-IS=inline (sjálfgefið) skilar línum í svarinu; niðurstaða sem er stærri en Hámark beinnar niðurstöðu (KB) uppsprettunnar er sjálfkrafa vistuð í Blob Staging. staged vistar alltaf alla niðurstöðuna sem eina Blob Staging-línu og skilar stagingId hennar. Ekkert er stytt umfram maxRows.';
         StagedFieldLbl: Label 'True when the result was stored in Blob Staging (output staged, or inline above the source limit); then rows is absent. False for an inline result.', Comment = 'is-IS=Satt þegar niðurstaðan var vistuð í Blob Staging (output staged, eða inline yfir hámarki uppsprettu); þá vantar rows. Ósatt fyrir beina niðurstöðu.';
         StagingIdFieldLbl: Label 'Staged only. SystemId of the Blob Staging row in the current company, readable only by the user who ran the query. Pass it to a later step as stagingId, for example @10.stagingId in an Orchestrator playbook.', Comment = 'is-IS=Aðeins við vistun. SystemId Blob Staging-línunnar í núverandi fyrirtæki, aðeins læsileg þeim notanda sem keyrði fyrirspurnina. Sendu hana í síðara skref sem stagingId, t.d. @10.stagingId í Orchestrator-leikbók.';
-        ContentTypeFieldLbl: Label 'Staged only. Always application/json. The staged content is {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64.', Comment = 'is-IS=Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64.';
+        ContentTypeFieldLbl: Label 'Staged only. Always application/json. The staged content is {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64 unless blobDecoding is enabled.', Comment = 'is-IS=Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.';
         ByteSizeFieldLbl: Label 'Staged only. Size of the staged UTF-8 JSON in bytes.', Comment = 'is-IS=Aðeins við vistun. Stærð vistaðs UTF-8 JSON í bætum.';
-        RowsFieldLbl: Label 'Inline only. Objects keyed by column name; scalar JSON types and null are preserved; binary columns are base64.', Comment = 'is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64.';
+        RowsFieldLbl: Label 'Inline only. Objects keyed by column name; scalar JSON types and null are preserved; binary columns are base64 unless blobDecoding is enabled.', Comment = 'is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.';
         LimitErrorWhenLbl: Label 'The result is larger than the Blob Staging limit of 25 MB (26214400 bytes). The message names the size and the limit.', Comment = 'is-IS=Niðurstaðan er stærri en 25 MB (26214400 bæta) hámark Blob Staging. Skilaboðin nefna stærðina og hámarkið.';
         LimitErrorFixLbl: Label 'Lower maxRows or filter the SELECT with a WHERE clause or fewer columns, then retry.', Comment = 'is-IS=Lækkaðu maxRows eða síaðu SELECT-setninguna með WHERE-skilyrði eða færri dálkum og reyndu aftur.';
         StagedExampleLbl: Label 'Stage a large result', Comment = 'is-IS=Vista stóra niðurstöðu';

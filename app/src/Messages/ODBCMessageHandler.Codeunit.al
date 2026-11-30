@@ -118,6 +118,8 @@ codeunit 10035521 "ODBC Message Handler ori"
         Staged.Add('contentType', StagedContentTypeTok);
         Staged.Add('byteSize', ByteSize);
         Staged.Add('truncated', Response.GetBoolean('truncated'));
+        if Response.Contains('blobDecoding') then
+            Staged.Add('blobDecoding', Response.GetText('blobDecoding'));
         Response := Staged;
         exit(true);
     end;
@@ -169,6 +171,8 @@ codeunit 10035521 "ODBC Message Handler ori"
         Version: Text;
         Column: Text;
         OutputMode: Text;
+        BlobDecoding: JsonObject;
+        DecodingStatus: Text;
         MaxRows: Integer;
         StartedAt: DateTime;
     begin
@@ -268,7 +272,20 @@ codeunit 10035521 "ODBC Message Handler ori"
                             exit;
                         end;
                     end;
-                    Client.Query(Source.Code, SQL, Parameters, MaxRows, Reader);
+                    if Request.Get('blobDecoding', Token) then begin
+                        if not Token.IsObject() then begin
+                            Response.Add('invalidParameter', 'blobDecoding');
+                            exit;
+                        end;
+                        BlobDecoding := Token.AsObject();
+                        if not Client.IsValidBlobDecoding(BlobDecoding) then begin
+                            Response.Add('invalidParameter', 'blobDecoding');
+                            exit;
+                        end;
+                    end;
+                    Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
+                    if DecodingStatus <> '' then
+                        Response.Add('blobDecoding', DecodingStatus);
                     foreach Column in Reader.GetColumns() do
                         Columns.Add(SafeText(Source, Column));
                     while Reader.Read() do begin

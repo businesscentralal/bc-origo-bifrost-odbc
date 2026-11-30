@@ -1,0 +1,328 @@
+namespace Origo.Bifrost.ODBC.Test;
+
+using Origo.Bifrost;
+using Origo.Bifrost.ODBC;
+using System.Globalization;
+using System.TestLibraries.Utilities;
+using System.Utilities;
+
+/// <summary>Story #20: opt-in BLOB policy, agent support metadata and decoded result preservation.</summary>
+codeunit 98150 "ODBC Blob Decode Tst ori"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit "Library Assert";
+        Mock: Codeunit "ODBC Mock Transport ori";
+        OriginalLanguage: Integer;
+        OriginalDefaultLanguage: Text;
+        LanguageId: Integer;
+        FakeConnectionLbl: Label 'Driver={Mock};Server=example.invalid;Password=x-unit-only;', Locked = true;
+        FakeKeyLbl: Label 'MDEyMzQ1Njc4OWFiY2RlZg==', Locked = true;
+
+    /// <summary>#20 AC2_PolicyAndDecodedResult in LCID 1033.</summary>
+    [Test]
+    procedure AC2_PolicyAndDecodedResult_1033()
+    begin
+        Initialize(1033);
+        VerifyAC2_PolicyAndDecodedResult();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC2_PolicyAndDecodedResult in LCID 1039.</summary>
+    [Test]
+    procedure AC2_PolicyAndDecodedResult_1039()
+    begin
+        Initialize(1039);
+        VerifyAC2_PolicyAndDecodedResult();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC4_InvalidPolicy in LCID 1033.</summary>
+    [Test]
+    procedure AC4_InvalidPolicy_1033()
+    begin
+        Initialize(1033);
+        VerifyAC4_InvalidPolicy();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC4_InvalidPolicy in LCID 1039.</summary>
+    [Test]
+    procedure AC4_InvalidPolicy_1039()
+    begin
+        Initialize(1039);
+        VerifyAC4_InvalidPolicy();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC5_DefaultAndNone in LCID 1033.</summary>
+    [Test]
+    procedure AC5_DefaultAndNone_1033()
+    begin
+        Initialize(1033);
+        VerifyAC5_DefaultAndNone();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC5_DefaultAndNone in LCID 1039.</summary>
+    [Test]
+    procedure AC5_DefaultAndNone_1039()
+    begin
+        Initialize(1039);
+        VerifyAC5_DefaultAndNone();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC5_OlderAgent in LCID 1033.</summary>
+    [Test]
+    procedure AC5_OlderAgent_1033()
+    begin
+        Initialize(1033);
+        VerifyAC5_OlderAgent();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC5_OlderAgent in LCID 1039.</summary>
+    [Test]
+    procedure AC5_OlderAgent_1039()
+    begin
+        Initialize(1039);
+        VerifyAC5_OlderAgent();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC2_StagedDecodedResult in LCID 1033.</summary>
+    [Test]
+    procedure AC2_StagedDecodedResult_1033()
+    begin
+        Initialize(1033);
+        VerifyAC2_StagedDecodedResult();
+        Cleanup();
+    end;
+
+    /// <summary>#20 AC2_StagedDecodedResult in LCID 1039.</summary>
+    [Test]
+    procedure AC2_StagedDecodedResult_1039()
+    begin
+        Initialize(1039);
+        VerifyAC2_StagedDecodedResult();
+        Cleanup();
+    end;
+
+    local procedure VerifyAC2_PolicyAndDecodedResult()
+    var
+        Reply: JsonObject;
+        Request: JsonObject;
+        NullToken: JsonToken;
+    begin
+        Mock.SetResponse('{"columns":["Alias","empty"],"rows":[{"Alias":{"kind":"text","encoding":"nav-compressed+binarywriter-utf8","text":"Halló Ísland","bytes":15},"empty":null}],"blobDecoding":"supported"}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note AS Alias, empty FROM demo","blobDecoding":{"mode":"listed","columns":{"Alias":"binarywriter-text"}}}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('supported', Reply.GetText('blobDecoding'), 'Agent support');
+        Assert.AreEqual('Halló Ísland', Reply.GetArray('rows').GetObject(0).GetObject('Alias').GetText('text'), 'Decoded cell preserved');
+        Reply.GetArray('rows').GetObject(0).Get('empty', NullToken);
+        Assert.IsTrue(NullToken.AsValue().IsNull(), 'Null remains null');
+        Mock.GetRequest(Request);
+        Assert.AreEqual('listed', Request.GetObject('blobDecoding').GetText('mode'), 'Mode unchanged');
+        Assert.AreEqual('binarywriter-text', Request.GetObject('blobDecoding').GetObject('columns').GetText('Alias'), 'Alias unchanged');
+    end;
+
+    local procedure VerifyAC4_InvalidPolicy()
+    var
+        Reply: JsonObject;
+        Policy: Text;
+        Policies: List of [Text];
+    begin
+        Policies.Add('null');
+        Policies.Add('"auto"');
+        Policies.Add('{"mode":"bad"}');
+        Policies.Add('{"mode":1}');
+        Policies.Add('{"columns":[]}');
+        Policies.Add('{"columns":{"Note":"guess"}}');
+        Policies.Add('{"columns":{"Note":null}}');
+        Policies.Add('{"unexpected":true}');
+        foreach Policy in Policies do begin
+            Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":' + Policy + '}');
+            AssertProblem(Reply, 'InvalidParameter');
+            AssertCalls(0);
+        end;
+    end;
+
+    local procedure VerifyAC5_DefaultAndNone()
+    var
+        Baseline: JsonObject;
+        Reply: JsonObject;
+        Request: JsonObject;
+    begin
+        Mock.SetResponse('{"columns":["Note"],"rows":[{"Note":"AAEC"}]}');
+        Baseline := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo"}');
+        Mock.GetRequest(Request);
+        Assert.IsFalse(Request.Contains('blobDecoding'), 'Omitted option stays absent');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":{"mode":"none"}}');
+        Assert.AreEqual(Format(Baseline), Format(Reply), 'Default and none retain identical output');
+    end;
+
+    local procedure VerifyAC5_OlderAgent()
+    var
+        Reply: JsonObject;
+    begin
+        Mock.SetResponse('{"columns":["Note"],"rows":[{"Note":"AAEC"}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":{"mode":"auto"}}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('unsupported by agent', Reply.GetText('blobDecoding'), 'Older agent reported honestly');
+        Assert.AreEqual('AAEC', Reply.GetArray('rows').GetObject(0).GetText('Note'), 'Raw bytes preserved');
+    end;
+
+    local procedure VerifyAC2_StagedDecodedResult()
+    var
+        Staging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        ContentType: Text;
+        FileName: Text;
+        Reply: JsonObject;
+        Content: JsonObject;
+        InStr: InStream;
+        StagingId: Guid;
+    begin
+        Mock.SetResponse('{"columns":["Note"],"rows":[{"Note":{"kind":"binary","encoding":"utf8-invalid","base64":"//4=","bytes":2}}],"blobDecoding":"supported"}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","output":"staged","blobDecoding":{"mode":"auto"}}');
+        AssertSuccess(Reply);
+        Assert.IsTrue(Reply.GetBoolean('staged'), 'Staged path');
+        Assert.AreEqual('supported', Reply.GetText('blobDecoding'), 'Metadata survives staging');
+        Evaluate(StagingId, Reply.GetText('stagingId'));
+        Assert.IsTrue(Staging.Take(StagingId, TempBlob, ContentType, FileName), 'Staging readable by owner');
+        TempBlob.CreateInStream(InStr, TextEncoding::UTF8);
+        Content.ReadFrom(InStr);
+        Assert.AreEqual('utf8-invalid', Content.GetArray('rows').GetObject(0).GetObject('Note').GetText('encoding'), 'Decode fallback preserved in staging');
+
+    end;
+
+    local procedure Invoke(MessageType: Enum "Message Type ori"; Body: Text) Reply: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        Request: BigText;
+        Response: BigText;
+        ResponseType: Text[100];
+        TextResponse: Text;
+    begin
+        Request.AddText(Body);
+        Dispatcher.Execute(MessageType, Enum::"Message Version ori"::"1.0", '', 'XODBCMSG', 'application/json', Request, Response, ResponseType, true);
+        Response.GetSubText(TextResponse, 1);
+        Assert.IsTrue(Reply.ReadFrom(TextResponse), 'Structured dispatch response');
+        AssertNoSecrets(Reply.AsToken());
+    end;
+
+    local procedure AssertSuccess(Reply: JsonObject)
+    begin
+        Assert.AreEqual('Success', Reply.GetText('status'), 'Read succeeded: ' + Format(Reply));
+        Assert.IsFalse(Reply.Contains('warnings'), 'Valid request has no spurious parameter warnings');
+    end;
+
+    local procedure AssertProblem(Reply: JsonObject; ExpectedCode: Text)
+    begin
+        Assert.AreEqual('Error', Reply.GetText('status'), 'Refusal');
+        Assert.AreEqual(ExpectedCode, Reply.GetText('code'), 'Typed code');
+        Assert.IsTrue(Reply.GetText('nextStep') <> '', 'Actionable next step');
+    end;
+
+    local procedure AssertCalls(Expected: Integer)
+    var
+        Request: JsonObject;
+    begin
+        Assert.AreEqual(Expected, Mock.GetRequest(Request), 'Transport invocation count');
+    end;
+
+    local procedure AssertNoSecrets(Value: JsonToken)
+    var
+        Serialized: Text;
+    begin
+        Value.WriteTo(Serialized);
+        AssertSafeText(Serialized);
+    end;
+
+    local procedure AssertSafeText(Value: Text)
+    begin
+        Assert.IsFalse(Value.Contains('x-unit-only'), 'No password');
+        Assert.IsFalse(Value.Contains('example.invalid'), 'No connection string');
+        Assert.IsFalse(Value.Contains('MDEyMzQ1Njc4OWFiY2RlZg=='), 'No AES key');
+        Assert.IsFalse(Value.Contains('fake-relay-key'), 'No SAS key');
+    end;
+
+    local procedure Initialize(NewLanguageId: Integer)
+    var
+        Setup: Record "Setup ori";
+        Language: Record Language;
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        SetupRef: RecordRef;
+        LanguageField: FieldRef;
+        Fixture: SecretText;
+        FakeText: Text;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        LanguageId := NewLanguageId;
+        Setup.GetRecordOnce();
+        SetupRef.GetTable(Setup);
+        LanguageField := SetupRef.Field(14);
+        OriginalDefaultLanguage := Format(LanguageField.Value);
+        Language.SetRange("Windows Language ID", LanguageId);
+        Language.FindFirst();
+        LanguageField.Value := Language.Code;
+        SetupRef.Modify();
+        GlobalLanguage(LanguageId);
+        DeleteFixture();
+        Mock.Reset();
+        Relay.Code := 'XODBCMSG';
+        Relay."Relay Namespace" := 'unit.invalid';
+        Relay."Hybrid Connection Name" := 'mock';
+        Relay."SAS Key Name" := 'mock';
+        Relay.Insert(true);
+        FakeText := 'fake-relay-key';
+        Fixture := FakeText;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture);
+        Source.Code := 'XODBCMSG';
+        Source."Relay Connection Code" := Relay.Code;
+        Source."AES Vector" := FakeKeyLbl;
+        Source.Transport := Source.Transport::Mock;
+        Source."Read Only" := true;
+        Source."Row Cap" := 2;
+        Source."Timeout (s)" := 17;
+        Source.Insert(true);
+        FakeText := FakeKeyLbl;
+        Fixture := FakeText;
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture);
+        FakeText := FakeConnectionLbl;
+        Fixture := FakeText;
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture);
+    end;
+
+    local procedure Cleanup()
+    var
+        Setup: Record "Setup ori";
+        SetupRef: RecordRef;
+        LanguageField: FieldRef;
+    begin
+        DeleteFixture();
+        Mock.Reset();
+        Setup.GetRecordOnce();
+        SetupRef.GetTable(Setup);
+        LanguageField := SetupRef.Field(14);
+        LanguageField.Value := OriginalDefaultLanguage;
+        SetupRef.Modify();
+        GlobalLanguage(OriginalLanguage);
+    end;
+
+    local procedure DeleteFixture()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+    begin
+        if Source.Get('XODBCMSG') then
+            Source.Delete(true);
+        if Relay.Get('XODBCMSG') then
+            Relay.Delete(true);
+    end;
+}

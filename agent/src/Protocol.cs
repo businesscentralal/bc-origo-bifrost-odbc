@@ -13,6 +13,7 @@ public sealed class Request
     public int RowCap { get; set; } = 10000;
     public int TimeoutSeconds { get; set; } = 60;
     public string ObjectFilter { get; set; } = "";
+    public BlobDecoding? BlobDecoding { get; set; }
     public string? QueryFileId { get; set; }
     public bool ResponseViaBlob { get; set; }
 
@@ -25,6 +26,7 @@ public sealed class Request
             throw new InvalidOperationException("Unknown operation.");
         if (Operation == "Execute" ? method != "PUT" || ReadOnly : method != "GET" || !ReadOnly)
             throw new InvalidOperationException("Invalid method or read-only policy.");
+        BlobDecoding?.Validate();
         RowCap = Math.Min(RowCap, settings.MaxRows);
         TimeoutSeconds = Math.Min(TimeoutSeconds, settings.MaxSeconds);
         if (Operation is "Query" or "Execute")

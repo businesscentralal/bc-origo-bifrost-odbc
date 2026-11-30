@@ -31,6 +31,10 @@ page 98141 "ODBC MCP Fixture ori"
                 {
                     Caption = 'Code', Locked = true;
                 }
+                field(blobEvidence; BlobEvidence)
+                {
+                    Caption = 'BLOB evidence', Locked = true;
+                }
                 field(blocked; Rec.Blocked)
                 {
                     Caption = 'Blocked', Locked = true;
@@ -50,6 +54,10 @@ page 98141 "ODBC MCP Fixture ori"
             }
         }
     }
+
+    var
+        BlobFixture: Codeunit "ODBC Blob Fixture ori";
+        BlobEvidence: Boolean;
 
     trigger OnOpenPage()
     begin
@@ -92,6 +100,10 @@ page 98141 "ODBC MCP Fixture ori"
     trigger OnModifyRecord(): Boolean
     begin
         Rec.TestField(Code, 'XODBCMCP');
+        if BlobEvidence then
+            BlobFixture.Create()
+        else
+            BlobFixture.Cleanup();
         exit(true);
     end;
 
@@ -100,6 +112,7 @@ page 98141 "ODBC MCP Fixture ori"
         Relay: Record "ODBC Relay Connection ori";
     begin
         Rec.TestField(Code, 'XODBCMCP');
+        BlobFixture.Cleanup();
         Rec.Delete(true);
         if Relay.Get('XODBCMCP') then
             Relay.Delete(true);

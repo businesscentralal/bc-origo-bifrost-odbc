@@ -48,7 +48,7 @@ public sealed class Database(Settings settings)
             return new { affectedRows = Math.Max(0, affectedRows) };
         }
         using var reader = command.ExecuteReader(CommandBehavior.SingleResult | CommandBehavior.SequentialAccess);
-        return ReadRows(reader, request.RowCap);
+        return ReadRows(reader, request.RowCap, request.BlobDecoding);
     }
 
     public static void ApplyReadOnlyConnectionGuard(OdbcConnection connection, string dbms, int timeoutSeconds)
@@ -72,8 +72,9 @@ public sealed class Database(Settings settings)
         _ => throw new InvalidOperationException("Invalid parameter.")
     };
 
-    public static object ReadRows(IDataReader reader, int cap)
+    public static object ReadRows(IDataReader reader, int cap, BlobDecoding? blobDecoding = null)
     {
+        blobDecoding?.Validate();
         var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray();
         if (columns.Distinct(StringComparer.Ordinal).Count() != columns.Length)
             throw new InvalidOperationException("Column aliases must be unique.");
@@ -81,6 +82,11 @@ public sealed class Database(Settings settings)
         var dateColumns = schema != null && schema.Columns.Contains("ProviderType")
             ? schema.Rows.Cast<DataRow>().Select(column => column["ProviderType"] != DBNull.Value &&
                 (OdbcType)Convert.ToInt32(column["ProviderType"], CultureInfo.InvariantCulture) == OdbcType.Date).ToArray()
+            : new bool[reader.FieldCount];
+        var binaryColumns = schema != null && schema.Columns.Contains("ProviderType")
+            ? schema.Rows.Cast<DataRow>().Select(column => column["ProviderType"] != DBNull.Value &&
+                (OdbcType)Convert.ToInt32(column["ProviderType"], CultureInfo.InvariantCulture) is
+                    OdbcType.Binary or OdbcType.VarBinary or OdbcType.Image).ToArray()
             : new bool[reader.FieldCount];
         var rows = new List<Dictionary<string, object?>>();
         long bytes = 0;
@@ -94,6 +100,12 @@ public sealed class Database(Settings settings)
                 // Use the ODBC provider type: e.g. Oracle DATE can actually be a timestamp.
                 if (value is DateTime date && dateColumns[i])
                     value = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (value is byte[] binary && i < binaryColumns.Length && binaryColumns[i] &&
+                    blobDecoding?.Includes(columns[i]) == true)
+                {
+                    blobDecoding.Columns.TryGetValue(columns[i], out var format);
+                    value = BlobDecoder.Decode(binary, format);
+                }
                 // Binary values remain transportable, while dates/numbers retain JSON types.
                 row.Add(columns[i], value);
                 bytes += JsonSerializer.SerializeToUtf8Bytes(value, Protocol.Json).Length + columns[i].Length * 6L + 8;
@@ -103,6 +115,8 @@ public sealed class Database(Settings settings)
             rows.Add(row);
         }
         bool truncated = reader.Read();
+        if (blobDecoding?.Mode is "auto" or "listed")
+            return new { columns, rows, truncated, blobDecoding = "supported" };
         return new { columns, rows, truncated };
     }
 
