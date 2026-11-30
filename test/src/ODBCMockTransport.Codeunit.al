@@ -57,6 +57,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                 'GetSchema':
                     Response.ReadFrom('{"dbmsName":"MockDB","objects":[{"name":"https://public.invalid/demo","type":"TABLE","columns":[{"name":"id","type":"INTEGER","nullable":false}]}]}');
                 'Query':
+                    if Request.GetText('query') = 'SELECT LegacyText FROM XBlobEvidence' then
+                        Response := LegacyBlobEvidenceResult(Request)
+                    else
                     if Request.GetText('query') = 'SELECT Note, Picture FROM XBlobEvidence' then
                         Response := BlobEvidenceResult(Request)
                     else
@@ -70,6 +73,21 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
             exit;
         end;
         Response := Reply.Clone().AsObject();
+    end;
+
+    local procedure LegacyBlobEvidenceResult(Request: JsonObject) Result: JsonObject
+    var
+        Policy: JsonObject;
+    begin
+        Result.ReadFrom('{"columns":["LegacyText"],"rows":[{"LegacyText":"AkV9W3t+YeIUAA=="}]}');
+        if not Request.Contains('blobDecoding') then
+            exit;
+        Policy := Request.GetObject('blobDecoding');
+        if Policy.GetText('mode') = 'none' then
+            exit;
+        if Policy.GetInteger('codePage') <> 850 then
+            Error('The legacy MCP fixture requires explicit code page 850.');
+        Result.ReadFrom('{"columns":["LegacyText"],"rows":[{"LegacyText":{"kind":"text","encoding":"nav-compressed+codepage-850","text":"þðæö","bytes":4}}],"blobDecoding":"supported"}');
     end;
 
     // Agent decoding is mocked here; real byte decoding is covered by the C# suite and BC SQL verification.

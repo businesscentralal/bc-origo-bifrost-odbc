@@ -104,7 +104,7 @@ public sealed class Database(Settings settings)
                     blobDecoding?.Includes(columns[i]) == true)
                 {
                     blobDecoding.Columns.TryGetValue(columns[i], out var format);
-                    value = BlobDecoder.Decode(binary, format);
+                    value = BlobDecoder.Decode(binary, format, codePage: blobDecoding.CodePage);
                 }
                 // Binary values remain transportable, while dates/numbers retain JSON types.
                 row.Add(columns[i], value);

@@ -8,3 +8,5 @@ Run this runner on the Windows worker host with .NET 8, SQL Server ODBC Driver 1
 4. PATCH `blobEvidence` to `false` or DELETE that fixture through BC after verification. This removes the note, sales order and item. Check that no `XODBCBLOB20` records or picture media remain. Never write SQL to seed or clean up.
 
 The public contract's `bytes` counts the bytes passed to the format decoder after decompression, including a BinaryWriter prefix. On an inflation failure it counts the original fallback bytes. ZIP/Office containers are reported as `application/zip`; the container signature alone does not identify a specific Office document type.
+
+NAV 2009 R2 text encodings are covered by fixed OEM 850/861 and Windows 1252 fixtures in `agent/tests/LegacyCodePageTests.cs`, including þ, ð, æ and ö. Set `blobDecoding.codePage` to the known code page for the query source, with `auto` or a listed `text` column. The option is applied uniformly to plain text, including NAV-compressed text; BinaryWriter strings always use UTF-8. The agent never chooses an encoding by inspecting each value.

@@ -111,6 +111,38 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Cleanup();
     end;
 
+    /// <summary>AC6c passes an explicit legacy code page unchanged in LCID 1033.</summary>
+    [Test]
+    procedure AC6c_CodePage_1033()
+    begin
+        Initialize(1033);
+        VerifyCodePage();
+        Cleanup();
+    end;
+
+    /// <summary>AC6c passes an explicit legacy code page unchanged in LCID 1039.</summary>
+    [Test]
+    procedure AC6c_CodePage_1039()
+    begin
+        Initialize(1039);
+        VerifyCodePage();
+        Cleanup();
+    end;
+
+    local procedure VerifyCodePage()
+    var
+        Reply: JsonObject;
+        Request: JsonObject;
+    begin
+        Mock.SetResponse('{"columns":["LegacyText"],"rows":[{"LegacyText":{"kind":"text","encoding":"nav-compressed+codepage-850","text":"þðæö","bytes":4}}],"blobDecoding":"supported"}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT LegacyText FROM demo","blobDecoding":{"mode":"listed","codePage":850,"columns":{"LegacyText":"text"}}}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('þðæö', Reply.GetArray('rows').GetObject(0).GetObject('LegacyText').GetText('text'), 'Legacy text preserved');
+        Assert.AreEqual('nav-compressed+codepage-850', Reply.GetArray('rows').GetObject(0).GetObject('LegacyText').GetText('encoding'), 'Code page identified');
+        Mock.GetRequest(Request);
+        Assert.AreEqual(850, Request.GetObject('blobDecoding').GetInteger('codePage'), 'Code page passed unchanged');
+    end;
+
     local procedure VerifyAC2_PolicyAndDecodedResult()
     var
         Reply: JsonObject;
@@ -143,6 +175,12 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Policies.Add('{"columns":{"Note":"guess"}}');
         Policies.Add('{"columns":{"Note":null}}');
         Policies.Add('{"unexpected":true}');
+        Policies.Add('{"codePage":0}');
+        Policies.Add('{"codePage":-1}');
+        Policies.Add('{"codePage":65536}');
+        Policies.Add('{"codePage":"850"}');
+        Policies.Add('{"codePage":850.5}');
+        Policies.Add('{"codePage":null}');
         foreach Policy in Policies do begin
             Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":' + Policy + '}');
             AssertProblem(Reply, 'InvalidParameter');

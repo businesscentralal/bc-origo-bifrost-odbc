@@ -129,7 +129,7 @@ public sealed class BlobDecodingTests
         using var plain = table.CreateDataReader();
         string baseline = JsonSerializer.Serialize(Database.ReadRows(plain, 10), Protocol.Json);
         using var none = table.CreateDataReader();
-        Assert.Equal(baseline, JsonSerializer.Serialize(Database.ReadRows(none, 10, new() { Mode = "none" }), Protocol.Json));
+        Assert.Equal(baseline, JsonSerializer.Serialize(Database.ReadRows(none, 10, new() { Mode = "none", CodePage = 850 }), Protocol.Json));
         using var auto = table.CreateDataReader();
         using var result = JsonDocument.Parse(JsonSerializer.Serialize(Database.ReadRows(auto, 10, new() { Mode = "auto" }), Protocol.Json));
         Assert.Equal(Convert.ToBase64String(Note), result.RootElement.GetProperty("rows")[0].GetProperty("Alias").GetString());
@@ -166,6 +166,20 @@ public sealed class BlobDecodingTests
             Assert.Equal(Convert.ToBase64String(Png), rows[0].GetProperty("Other").GetString());
             Assert.Equal("", rows[1].GetProperty("Other").GetString());
         }
+    }
+
+    [Fact]
+    public void QuerySourceCodePageReachesBinaryColumnDecoder()
+    {
+        var table = new DataTable();
+        table.Columns.Add("Legacy", typeof(byte[]));
+        table.Rows.Add(Convert.FromHexString("02457D5B7B7E61E21400"));
+        using var reader = new ProviderReader(table);
+        using var result = JsonDocument.Parse(JsonSerializer.Serialize(Database.ReadRows(reader, 1,
+            new() { Mode = "listed", CodePage = 850, Columns = new() { ["Legacy"] = "text" } }), Protocol.Json));
+        var cell = result.RootElement.GetProperty("rows")[0].GetProperty("Legacy");
+        Assert.Equal("þðæö", cell.GetProperty("text").GetString());
+        Assert.Equal("nav-compressed+codepage-850", cell.GetProperty("encoding").GetString());
     }
 
     // IDataReader fixture with explicit ODBC metadata. No binary guesses from runtime values.

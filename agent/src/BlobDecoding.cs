@@ -7,7 +7,9 @@ namespace Origo.Bifrost.Odbc.Agent;
 /// <summary>Opt-in query policy. Column keys are exact SQL result names, including aliases.</summary>
 public sealed class BlobDecoding
 {
+    static BlobDecoding() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     public string Mode { get; set; } = "none";
+    public int? CodePage { get; set; }
     public Dictionary<string, string> Columns { get; set; } = new(StringComparer.Ordinal);
 
     public void Validate()
@@ -15,6 +17,16 @@ public sealed class BlobDecoding
         if (Mode is not ("none" or "auto" or "listed") || Columns == null ||
             Columns.Any(column => column.Value is not ("text" or "binarywriter-text" or "binary")))
             throw new InvalidOperationException("Invalid blobDecoding policy.");
+        if (CodePage is int codePage)
+            try { _ = TextEncoding(codePage); }
+            catch (ArgumentException) { throw new InvalidOperationException("Unsupported blobDecoding codePage."); }
+            catch (NotSupportedException) { throw new InvalidOperationException("Unsupported blobDecoding codePage."); }
+    }
+
+    internal static Encoding TextEncoding(int codePage)
+    {
+        if (codePage is < 1 or > 65535) throw new ArgumentOutOfRangeException(nameof(codePage));
+        return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
     }
 
     public bool Includes(string column) => Mode == "auto" || Mode == "listed" && Columns.ContainsKey(column);
@@ -33,10 +45,11 @@ public static class BlobDecoder
 
     // Bound inflation before allocating a large output; the ordinary transport bound is also
     // applied to serialized decoded cells by Database.ReadRows.
-    public static BlobCell Decode(byte[] original, string? format, int maxBytes = Settings.MaxBytes / 2)
+    public static BlobCell Decode(byte[] original, string? format, int maxBytes = Settings.MaxBytes / 2, int? codePage = null)
     {
         byte[] data = original;
         string prefix = "";
+        string textEncoding = codePage is null or 65001 ? "utf8" : "codepage-" + codePage.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (data.AsSpan().StartsWith(NavHeader))
         {
             try
@@ -69,13 +82,13 @@ public static class BlobDecoder
                 ? new BlobCell("text", prefix + "binarywriter-utf8", data.Length, note)
                 : Binary(data, prefix + "binarywriter-invalid");
         if (format == "text")
-            return TryText(data, out string text, stripBom: true)
-                ? new BlobCell("text", prefix + "utf8", data.Length, text)
-                : Binary(data, prefix + "utf8-invalid");
+            return TryText(data, out string text, stripBom: true, codePage: codePage)
+                ? new BlobCell("text", prefix + textEncoding, data.Length, text)
+                : Binary(data, prefix + textEncoding + "-invalid");
         if (TryBinaryWriter(data, out string autoNote))
             return new BlobCell("text", prefix + "binarywriter-utf8", data.Length, autoNote);
-        if (TryText(data, out string autoText, stripBom: true) && MostlyPrintable(autoText))
-            return new BlobCell("text", prefix + "utf8", data.Length, autoText);
+        if (TryText(data, out string autoText, stripBom: true, codePage: codePage) && MostlyPrintable(autoText))
+            return new BlobCell("text", prefix + textEncoding, data.Length, autoText);
         return Binary(data, prefix + "raw");
     }
 
@@ -96,12 +109,12 @@ public static class BlobDecoder
         }
     }
 
-    private static bool TryText(ReadOnlySpan<byte> data, out string text, bool stripBom = false)
+    private static bool TryText(ReadOnlySpan<byte> data, out string text, bool stripBom = false, int? codePage = null)
     {
         try
         {
-            if (stripBom && data.StartsWith(new byte[] { 0xef, 0xbb, 0xbf })) data = data[3..];
-            text = Utf8.GetString(data);
+            if (stripBom && (codePage is null or 65001) && data.StartsWith(new byte[] { 0xef, 0xbb, 0xbf })) data = data[3..];
+            text = (codePage is int selected ? BlobDecoding.TextEncoding(selected) : Utf8).GetString(data);
             return true;
         }
         catch (DecoderFallbackException) { text = ""; return false; }

@@ -79,14 +79,27 @@ codeunit 10035506 "ODBC Client ori"
         Columns: JsonObject;
         PropertyName: Text;
         Value: Text;
+        Serialized: Text;
+        CodePage: Integer;
     begin
         foreach PropertyName in Policy.Keys() do
-            if not (PropertyName in ['mode', 'columns']) then
+            if not (PropertyName in ['mode', 'columns', 'codePage']) then
                 exit(false);
         if Policy.Get('mode', Token) then begin
             if not ReadPolicyText(Token, Value) then
                 exit(false);
             if not (Value in ['none', 'auto', 'listed']) then
+                exit(false);
+        end;
+        if Policy.Get('codePage', Token) then begin
+            if not Token.IsValue() then
+                exit(false);
+            Token.WriteTo(Serialized);
+            if not Evaluate(CodePage, Serialized, 9) then
+                exit(false);
+            if Serialized <> Format(CodePage, 0, 9) then
+                exit(false);
+            if (CodePage < 1) or (CodePage > 65535) then
                 exit(false);
         end;
         if Policy.Get('columns', Token) then begin
