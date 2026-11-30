@@ -2,14 +2,14 @@ namespace Origo.Bifrost.ODBC;
 
 using Origo.Bifrost;
 
-/// <summary>Runs one read-only SELECT with positional parameters and a row limit.</summary>
+/// <summary>Runs read-only SQL. Detected NAV/BC BLOBs decode automatically; none opts out. Other databases keep raw values.</summary>
 codeunit 10035520 "ODBC Query Run Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
     Access = Internal;
 
     var
         Contracts: Codeunit "ODBC Contract Parts ori";
-        DescriptionLbl: Label 'Runs one read-only SELECT with positional parameters and a row limit.', MaxLength = 250, Comment = 'is-IS=Keyrir eina SELECT-lesfyrirspurn með stika í röð og línuhámarki.';
+        DescriptionLbl: Label 'Runs read-only SQL. Detected NAV/BC BLOBs decode automatically; none opts out. Other databases keep raw values.', MaxLength = 250, Comment = 'is-IS=Keyrir SQL-lesfyrirspurn. BLOB-gildi úr greindu NAV/BC afkóðast sjálfkrafa; none slekkur á afkóðun. Aðrir gagnagrunnar halda hráum gildum.';
 
     /// <summary>Reports availability.</summary>
     procedure IsEnabled(): Boolean

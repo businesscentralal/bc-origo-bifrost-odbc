@@ -484,9 +484,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType UnblockLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2323267959 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Runs one read-only SELECT with positional parameters and a row limit.</source>
-          <target>Keyrir eina SELECT-lesfyrirspurn með stika í röð og línuhámarki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyrir eina SELECT-lesfyrirspurn með stika í röð og línuhámarki.</note>
+          <source>Runs read-only SQL. Detected NAV/BC BLOBs decode automatically; none opts out. Other databases keep raw values.</source>
+          <target>Keyrir SQL-lesfyrirspurn. BLOB-gildi úr greindu NAV/BC afkóðast sjálfkrafa; none slekkur á afkóðun. Aðrir gagnagrunnar halda hráum gildum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrir SQL-lesfyrirspurn. BLOB-gildi úr greindu NAV/BC afkóðast sjálfkrafa; none slekkur á afkóðun. Aðrir gagnagrunnar halda hráum gildum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Query Run Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2323267959 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
@@ -586,9 +586,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType SourceNotFoundErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1740853258 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Lists configured ODBC sources without connection details.</source>
-          <target>Sýnir skilgreindar ODBC-uppsprettur án tengiupplýsinga.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir skilgreindar ODBC-uppsprettur án tengiupplýsinga.</note>
+          <source>Lists configured sources and their stored database detection without connection details.</source>
+          <target>Sýnir skilgreindar uppsprettur og vistaða greiningu gagnagrunns án tengiupplýsinga.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir skilgreindar uppsprettur og vistaða greiningu gagnagrunns án tengiupplýsinga.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Src List Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1740853258 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
@@ -598,9 +598,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Src List Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 544646670 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Tests an ODBC source and returns its driver and database identity.</source>
-          <target>Prófar ODBC-uppsprettu og skilar rekli og auðkenni gagnagrunns.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Prófar ODBC-uppsprettu og skilar rekli og auðkenni gagnagrunns.</note>
+          <source>Tests a source and stores its database kind, collation, code page, platform version, role and companies.</source>
+          <target>Prófar uppsprettu og vistar tegund gagnagrunns, röðun, stafasett, kerfisútgáfu, hlutverk og fyrirtæki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Prófar uppsprettu og vistar tegund gagnagrunns, röðun, stafasett, kerfisútgáfu, hlutverk og fyrirtæki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Src Test Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 544646670 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">

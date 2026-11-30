@@ -2,14 +2,14 @@ namespace Origo.Bifrost.ODBC;
 
 using Origo.Bifrost;
 
-/// <summary>Lists configured ODBC sources without connection details.</summary>
+/// <summary>Lists configured sources and their stored database detection without connection details.</summary>
 codeunit 10035517 "ODBC Src List Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
     Access = Internal;
 
     var
         Contracts: Codeunit "ODBC Contract Parts ori";
-        DescriptionLbl: Label 'Lists configured ODBC sources without connection details.', MaxLength = 250, Comment = 'is-IS=Sýnir skilgreindar ODBC-uppsprettur án tengiupplýsinga.';
+        DescriptionLbl: Label 'Lists configured sources and their stored database detection without connection details.', MaxLength = 250, Comment = 'is-IS=Sýnir skilgreindar uppsprettur og vistaða greiningu gagnagrunns án tengiupplýsinga.';
 
     /// <summary>Reports availability.</summary>
     procedure IsEnabled(): Boolean

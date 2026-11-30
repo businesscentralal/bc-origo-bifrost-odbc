@@ -240,6 +240,54 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Assert.AreEqual('', Source."Driver Name", 'Partial identity not cached');
     end;
 
+    /// <summary>Catalogue help describes automatic decoding and stored detection, LCID 1033.</summary>
+    [Test]
+    procedure DetectionHelp_1033()
+    begin
+        Initialize(1033);
+        VerifyDetectionHelp();
+        Cleanup();
+    end;
+
+    /// <summary>Catalogue help describes automatic decoding and stored detection, LCID 1039.</summary>
+    [Test]
+    procedure DetectionHelp_1039()
+    begin
+        Initialize(1039);
+        VerifyDetectionHelp();
+        Cleanup();
+    end;
+
+    local procedure VerifyDetectionHelp()
+    var
+        Discovery: Interface "Msg Discovery ori";
+        MessageType: Enum "Message Type ori";
+        Description: Text;
+    begin
+        MessageType := MessageType::"ODBC.Query.Run";
+        Discovery := MessageType;
+        Description := Discovery.GetSelectionDescription();
+        Assert.IsTrue(Description.Contains('none'), 'Opt-out appears in localized catalogue');
+        if LanguageId = 1039 then
+            Assert.IsTrue(Description.Contains('sjálfkrafa'), 'Icelandic automatic default')
+        else
+            Assert.IsTrue(Description.Contains('automatically'), 'English automatic default');
+        MessageType := MessageType::"ODBC.Source.Test";
+        Discovery := MessageType;
+        Description := Discovery.GetSelectionDescription();
+        if LanguageId = 1039 then
+            Assert.IsTrue(Description.Contains('stafasett'), 'Icelandic stored detection')
+        else
+            Assert.IsTrue(Description.Contains('code page'), 'English stored detection');
+        MessageType := MessageType::"ODBC.Source.List";
+        Discovery := MessageType;
+        Description := Discovery.GetSelectionDescription();
+        if LanguageId = 1039 then
+            Assert.IsTrue(Description.Contains('vistaða greiningu'), 'Icelandic cached metadata')
+        else
+            Assert.IsTrue(Description.Contains('stored database detection'), 'English cached metadata');
+    end;
+
     local procedure DetectionInfo(Kind: Text) Info: JsonObject
     begin
         Info.Add('databaseKind', Kind);
