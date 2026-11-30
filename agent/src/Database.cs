@@ -18,8 +18,10 @@ public sealed class Database(Settings settings)
         // SQLite's query_only is an engine restriction, independent of the statement checker.
         if (request.ReadOnly)
             ApplyReadOnlyConnectionGuard(connection, dbms, request.TimeoutSeconds);
+        var databaseInfo = request.Operation == "TestConnection" || request.DatabaseInfo == null
+            ? DatabaseInfo.Probe(connection, dbms, request.TimeoutSeconds) : request.DatabaseInfo;
         if (request.Operation == "TestConnection")
-            return new { driverName = connection.Driver, dbmsName = dbms, dbmsVersion = version };
+            return databaseInfo.AddMetadata(new { driverName = connection.Driver, dbmsName = dbms, dbmsVersion = version });
         using var transaction = connection.BeginTransaction();
         if (request.ReadOnly && dbms.Contains("PostgreSQL", StringComparison.OrdinalIgnoreCase))
         {
@@ -30,7 +32,7 @@ public sealed class Database(Settings settings)
             guard.ExecuteNonQuery();
         }
         if (request.Operation == "GetSchema")
-            return GetSchema(connection, request);
+            return databaseInfo.AddMetadata(GetSchema(connection, request));
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = request.Query;
@@ -48,7 +50,10 @@ public sealed class Database(Settings settings)
             return new { affectedRows = Math.Max(0, affectedRows) };
         }
         using var reader = command.ExecuteReader(CommandBehavior.SingleResult | CommandBehavior.SequentialAccess);
-        return ReadRows(reader, request.RowCap, request.BlobDecoding);
+        var result = databaseInfo.AddMetadata(ReadRows(reader, request.RowCap, databaseInfo.DecodingPolicy(request.BlobDecoding)));
+        if (!databaseInfo.NavDatabase && request.BlobDecoding?.Mode is "auto" or "listed")
+            result["blobDecoding"] = "disabled for non-NAV/BC database";
+        return result;
     }
 
     public static void ApplyReadOnlyConnectionGuard(OdbcConnection connection, string dbms, int timeoutSeconds)

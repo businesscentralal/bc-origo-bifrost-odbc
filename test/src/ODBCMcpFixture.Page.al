@@ -31,6 +31,10 @@ page 98141 "ODBC MCP Fixture ori"
                 {
                     Caption = 'Code', Locked = true;
                 }
+                field(description; Rec.Description)
+                {
+                    Caption = 'Description', Locked = true;
+                }
                 field(blobEvidence; BlobEvidence)
                 {
                     Caption = 'BLOB evidence', Locked = true;

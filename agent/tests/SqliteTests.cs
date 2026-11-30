@@ -104,35 +104,11 @@ public sealed class SqliteTests : IDisposable
             Assert.Equal(baseline.RootElement.GetRawText(), none.RootElement.GetRawText());
             request.BlobDecoding = new() { Mode = mode, Columns = new() { ["Alias"] = "binarywriter-text" } };
             using var result = Run(request);
-            // Driver releases differ: some expose these cells as SQL_CHAR strings and
-            // some as binary. Derive the oracle from ODBC metadata, never from cell contents.
-            using var probe = new OdbcConnection(settings.ReadOnlyConnection);
-            probe.Open();
-            using var probeCommand = probe.CreateCommand();
-            probeCommand.CommandText = request.Query;
-            using var probeReader = probeCommand.ExecuteReader();
-            using var metadata = probeReader.GetSchemaTable() ?? throw new InvalidOperationException("ODBC metadata is required for this integration test.");
-            bool IsBinary(string column) => metadata.Rows.Cast<System.Data.DataRow>().Any(row =>
-                (string)row["ColumnName"] == column && row["ProviderType"] != DBNull.Value &&
-                (OdbcType)Convert.ToInt32(row["ProviderType"], System.Globalization.CultureInfo.InvariantCulture) is
-                    OdbcType.Binary or OdbcType.VarBinary or OdbcType.Image);
-            var row = result.RootElement.GetProperty("rows")[0];
-            var raw = baseline.RootElement.GetProperty("rows")[0];
-            if (IsBinary("Alias"))
-                Assert.Equal("Hello!", row.GetProperty("Alias").GetProperty("text").GetString());
-            else
-                Assert.Equal(raw.GetProperty("Alias").GetRawText(), row.GetProperty("Alias").GetRawText());
-            if (mode == "auto" && IsBinary("Picture"))
-                Assert.Equal("image/png", row.GetProperty("Picture").GetProperty("contentType").GetString());
-            else
-                Assert.Equal(raw.GetProperty("Picture").GetRawText(), row.GetProperty("Picture").GetRawText());
-            if (mode == "auto" && IsBinary("Empty"))
-                Assert.Equal("empty", row.GetProperty("Empty").GetProperty("kind").GetString());
-            else
-                Assert.Equal(raw.GetProperty("Empty").GetRawText(), row.GetProperty("Empty").GetRawText());
-            Assert.Equal("plain", row.GetProperty("Marker").GetString());
-            Assert.Equal(JsonValueKind.Null, row.GetProperty("Missing").ValueKind);
-            Assert.Equal("supported", result.RootElement.GetProperty("blobDecoding").GetString());
+            // SQLite is not NAV/BC: an explicit decoding request must preserve every cell.
+            Assert.Equal(baseline.RootElement.GetProperty("rows").GetRawText(), result.RootElement.GetProperty("rows").GetRawText());
+            Assert.False(result.RootElement.GetProperty("databaseInfo").GetProperty("navDatabase").GetBoolean());
+            Assert.Equal("Other", result.RootElement.GetProperty("databaseInfo").GetProperty("databaseKind").GetString());
+            Assert.Equal("disabled for non-NAV/BC database", result.RootElement.GetProperty("blobDecoding").GetString());
         }
         finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
     }

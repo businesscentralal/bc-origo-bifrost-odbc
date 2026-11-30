@@ -60,9 +60,14 @@ codeunit 10035506 "ODBC Client ori"
         if not IsValidBlobDecoding(BlobDecoding) then
             Error(InvalidBlobDecodingErr);
         CallWithBlobDecoding(SourceCode, 'Query', SQL, Parameters, Response, Reader, MaxRows, BlobDecoding);
+        if Response.Contains('blobDecoding') then
+            DecodingStatus := Response.GetText('blobDecoding');
+        if (BlobDecoding.Keys().Count() = 0) and (Source."Database Kind" in [Source."Database Kind"::NAV, Source."Database Kind"::BC]) and (DecodingStatus = '') then
+            DecodingStatus := 'unsupported by agent';
         if BlobDecoding.Contains('mode') then
             if BlobDecoding.GetText('mode') <> 'none' then begin
-                DecodingStatus := 'unsupported by agent';
+                if DecodingStatus = '' then
+                    DecodingStatus := 'unsupported by agent';
                 if Response.Get('blobDecoding', Token) then
                     if Token.IsValue() then
                         if Token.AsValue().AsText() = 'supported' then
@@ -115,6 +120,13 @@ codeunit 10035506 "ODBC Client ori"
             end;
         end;
         exit(true);
+    end;
+
+    /// <summary>Returns the latest agent identity for persistence after the guarded call succeeds.</summary>
+    /// <returns>Empty for older agents.</returns>
+    internal procedure GetDatabaseInfo(): JsonObject
+    begin
+        exit(LastDatabaseInfo.Clone().AsObject());
     end;
 
     local procedure ReadPolicyText(Token: JsonToken; var Value: Text): Boolean
@@ -222,6 +234,7 @@ codeunit 10035506 "ODBC Client ori"
         Success: Boolean;
         RowCount: Integer;
     begin
+        Clear(LastDatabaseInfo);
         StartedAt := CurrentDateTime();
         ClearLastError();
         Success := TryCall(SourceCode, Operation, SQL, Parameters, Response, Reader, MaxRows, BlobDecoding);
@@ -234,6 +247,9 @@ codeunit 10035506 "ODBC Client ori"
             Clear(Reader);
             Clear(Response);
         end;
+        if Success then
+            if Response.Contains('databaseInfo') then
+                LastDatabaseInfo := Response.GetObject('databaseInfo');
         RowCount := Reader.RowCount();
         if Success and (Operation = 'Execute') then
             RowCount := Response.GetInteger('affectedRows');
@@ -246,6 +262,7 @@ codeunit 10035506 "ODBC Client ori"
     local procedure TryCall(SourceCode: Code[20]; Operation: Text; SQL: Text; Parameters: JsonArray; var Response: JsonObject; var Reader: Codeunit "ODBC Reader ori"; MaxRows: Integer; BlobDecoding: JsonObject)
     var
         Source: Record "ODBC Source ori";
+        DatabaseInfo: Codeunit "ODBC Database Info ori";
         Validation: Codeunit "ODBC Setup Validation ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
         Transport: Interface "ODBC Transport ori";
@@ -269,6 +286,8 @@ codeunit 10035506 "ODBC Client ori"
         else
             Request.Replace('query', SQL);
         Request.Add('parameters', Parameters);
+        if (Operation <> 'TestConnection') and (Source."Database Kind" <> Source."Database Kind"::Unknown) then
+            Request.Add('databaseInfo', DatabaseInfo.Export(Source));
         if BlobDecoding.Keys().Count() > 0 then
             Request.Add('blobDecoding', BlobDecoding);
         Request.Add('readOnly', Operation <> 'Execute');
@@ -337,6 +356,7 @@ codeunit 10035506 "ODBC Client ori"
     end;
 
     var
+        LastDatabaseInfo: JsonObject;
         ReadOnlyErr: Label 'The ODBC source %1 is read only. Execute is not allowed.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er eingöngu til lestrar. Execute er ekki leyft.';
         InvalidBlobDecodingErr: Label 'Enter a valid blobDecoding mode and column format.', Comment = 'is-IS=Sláðu inn gildan blobDecoding-ham og dálkasnið.';
         EmptySqlErr: Label 'Enter a non-empty ODBC SQL statement.', Comment = 'is-IS=Sláðu inn ODBC SQL-setningu sem er ekki tóm.';

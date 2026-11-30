@@ -14,6 +14,7 @@ public sealed class Request
     public int TimeoutSeconds { get; set; } = 60;
     public string ObjectFilter { get; set; } = "";
     public BlobDecoding? BlobDecoding { get; set; }
+    public DatabaseInfo? DatabaseInfo { get; set; }
     public string? QueryFileId { get; set; }
     public bool ResponseViaBlob { get; set; }
 

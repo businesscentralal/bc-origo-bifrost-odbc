@@ -32,7 +32,7 @@ codeunit 98151 "ODBC Blob Fixture ori"
         SalesHeader.SetWorkDescription('XODBC work description: Halló Ísland!');
         Link.Init();
         Link."Record ID" := SalesHeader.RecordId();
-        Link.Company := CompanyName();
+        Link.Company := CopyStr(CompanyName(), 1, MaxStrLen(Link.Company));
         Link.Type := Link.Type::Note;
         Link.Description := 'XODBCBLOB20';
         Link.Created := CurrentDateTime();
@@ -56,8 +56,8 @@ codeunit 98151 "ODBC Blob Fixture ori"
         SalesHeader: Record "Sales Header";
         Item: Record Item;
         Link: Record "Record Link";
-        MediaId: Guid;
         Media: Record "Tenant Media";
+        MediaId: Guid;
     begin
         Link.SetRange(Description, 'XODBCBLOB20');
         Link.SetRange(Company, CompanyName());

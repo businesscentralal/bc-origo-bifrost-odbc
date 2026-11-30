@@ -117,6 +117,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Code - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 1574134058 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the code page derived from the database collation.</source>
+          <target>Tilgreinir stafasettið sem er leitt af röðun gagnagrunnsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir stafasettið sem er leitt af röðun gagnagrunnsins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Code Page - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 1574134058 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Code page</source>
+          <target>Stafasett</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stafasett</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Code Page - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 810581907 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the database collation reported by the source.</source>
+          <target>Tilgreinir röðun gagnagrunnsins sem uppsprettan tilkynnti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir röðun gagnagrunnsins sem uppsprettan tilkynnti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Collation - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 810581907 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Collation</source>
+          <target>Röðun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Röðun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Collation - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 339591043 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies company names discovered from NAV/BC table prefixes.</source>
+          <target>Tilgreinir fyrirtækjaheiti sem fundust í forskeytum NAV/BC-taflna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fyrirtækjaheiti sem fundust í forskeytum NAV/BC-taflna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Companies - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 339591043 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Companies</source>
+          <target>Fyrirtæki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtæki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Companies - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 2070787023 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the last probe identified a NAV/BC database.</source>
+          <target>Tilgreinir hvort síðasta greining fann NAV/BC-gagnagrunn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort síðasta greining fann NAV/BC-gagnagrunn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Database Kind - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 2070787023 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Database kind</source>
+          <target>Tegund gagnagrunns</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund gagnagrunns</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Database Kind - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 4019425827 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the database is single, tenant or application.</source>
+          <target>Tilgreinir hvort gagnagrunnurinn er stakur, leigjandi eða forrit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort gagnagrunnurinn er stakur, leigjandi eða forrit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Database Role - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 4019425827 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Database role</source>
+          <target>Hlutverk gagnagrunns</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hlutverk gagnagrunns</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Database Role - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2306967109 - Field 728615929 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>DBMS name</source>
           <target>Heiti gagnagrunnskerfis</target>
@@ -129,6 +189,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lýsing</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Description - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 3062288909 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the source detection was last stored. Test the source to refresh it.</source>
+          <target>Tilgreinir hvenær greining uppsprettunnar var síðast vistuð. Prófaðu uppsprettuna til að endurnýja hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær greining uppsprettunnar var síðast vistuð. Prófaðu uppsprettuna til að endurnýja hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Detected At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 3062288909 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Detected at</source>
+          <target>Greint þann</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Greint þann</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Detected At - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2306967109 - Field 1387240579 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Driver / DBMS name</source>
           <target>Heiti rekils / gagnagrunnskerfis</target>
@@ -140,6 +212,18 @@
           <target>Hámark beinnar niðurstöðu (KB)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Hámark beinnar niðurstöðu (KB)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Inline Result Limit (KB) - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 2109147399 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the NAV/BC version read from its system tables, not the SQL Server version.</source>
+          <target>Tilgreinir NAV/BC-útgáfuna úr kerfistöflum, ekki útgáfu SQL Server.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir NAV/BC-útgáfuna úr kerfistöflum, ekki útgáfu SQL Server.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Platform Version - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 2109147399 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Platform version</source>
+          <target>Útgáfa kerfis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa kerfis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Platform Version - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2306967109 - Field 865398282 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read only</source>
@@ -220,15 +304,15 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType TransportErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1830645201" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Optional {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Omitted or none preserves base64. Only ODBC binary/image/varbinary columns are decoded by the local agent, using exact result names (aliases). auto classifies each unlisted value; listed leaves unlisted columns raw. NAV compression is detected before the format step. Text defaults to strict UTF-8. For NAV 2009 R2 and later, optional codePage sets one explicit Windows/OEM code page for the query source (for example 850, 861 or 1252); it is used uniformly, never guessed per value. BinaryWriter text remains UTF-8. The encoding field names the selected code page, for example nav-compressed+codepage-861. Each decoded cell has kind (text, binary or empty), encoding and bytes (after inflation, including a BinaryWriter prefix), plus text or base64 and a detected contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Decoded JSON uses the same size and staging limits.</source>
-          <target>Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Ef sleppt eða none helst base64. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti er sjálfgefið strangt UTF-8. Fyrir NAV 2009 R2 og nýrra velur valfrjáls codePage eitt tiltekið Windows/OEM-stafasett fyrir uppsprettu fyrirspurnarinnar (t.d. 850, 861 eða 1252); það er alltaf notað eins og aldrei giskað út frá einstöku gildi. BinaryWriter-texti helst UTF-8. encoding nefnir valið stafasett, t.d. nav-compressed+codepage-861. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Ef sleppt eða none helst base64. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti er sjálfgefið strangt UTF-8. Fyrir NAV 2009 R2 og nýrra velur valfrjáls codePage eitt tiltekið Windows/OEM-stafasett fyrir uppsprettu fyrirspurnarinnar (t.d. 850, 861 eða 1252); það er alltaf notað eins og aldrei giskað út frá einstöku gildi. BinaryWriter-texti helst UTF-8. encoding nefnir valið stafasett, t.d. nav-compressed+codepage-861. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</note>
+          <source>Optional {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Omitted uses auto on a detected NAV/BC database and none on other databases. Explicit none preserves base64. Decoding is never applied to other databases, even with auto. Only ODBC binary/image/varbinary columns are decoded by the local agent, using exact result names (aliases). auto classifies each unlisted value; listed leaves unlisted columns raw. NAV compression is detected before the format step. Text uses the stored source code page derived from its collation, or strict UTF-8 when no code page is available. For NAV 2009 R2 and later, optional codePage sets one explicit Windows/OEM code page for the query source (for example 850, 861 or 1252); it is used uniformly, never guessed per value. BinaryWriter text remains UTF-8. The encoding field names the selected code page, for example nav-compressed+codepage-861. Each decoded cell has kind (text, binary or empty), encoding and bytes (after inflation, including a BinaryWriter prefix), plus text or base64 and a detected contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Decoded JSON uses the same size and staging limits.</source>
+          <target>Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Ef sleppt er auto notað fyrir greindan NAV/BC-gagnagrunn en none fyrir aðra gagnagrunna. Tiltekið none heldur base64. Aðrir gagnagrunnar eru aldrei afkóðaðir, jafnvel með auto. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti notar vistað stafasett uppsprettunnar úr röðun hennar, eða strangt UTF-8 ef ekkert stafasett er tiltækt. Fyrir NAV 2009 R2 og nýrra velur valfrjáls codePage eitt tiltekið Windows/OEM-stafasett fyrir uppsprettu fyrirspurnarinnar (t.d. 850, 861 eða 1252); það er alltaf notað eins og aldrei giskað út frá einstöku gildi. BinaryWriter-texti helst UTF-8. encoding nefnir valið stafasett, t.d. nav-compressed+codepage-861. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Ef sleppt er auto notað fyrir greindan NAV/BC-gagnagrunn en none fyrir aðra gagnagrunna. Tiltekið none heldur base64. Aðrir gagnagrunnar eru aldrei afkóðaðir, jafnvel með auto. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti notar vistað stafasett uppsprettunnar úr röðun hennar, eða strangt UTF-8 ef ekkert stafasett er tiltækt. Fyrir NAV 2009 R2 og nýrra velur valfrjáls codePage eitt tiltekið Windows/OEM-stafasett fyrir uppsprettu fyrirspurnarinnar (t.d. 850, 861 eða 1252); það er alltaf notað eins og aldrei giskað út frá einstöku gildi. BinaryWriter-texti helst UTF-8. encoding nefnir valið stafasett, t.d. nav-compressed+codepage-861. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobDecodingParamLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 2846495304" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Present for auto/listed: supported when the agent reports decoding support; unsupported by agent when an older agent returns its original base64. Omitted for none or an omitted policy.</source>
-          <target>Til staðar fyrir auto/listed: supported þegar miðlarinn tilkynnir stuðning við afkóðun; unsupported by agent þegar eldri miðlari skilar upprunalegu base64. Sleppt fyrir none eða ef stefnu er sleppt.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Til staðar fyrir auto/listed: supported þegar miðlarinn tilkynnir stuðning við afkóðun; unsupported by agent þegar eldri miðlari skilar upprunalegu base64. Sleppt fyrir none eða ef stefnu er sleppt.</note>
+          <source>supported when decoding is active, including the NAV/BC default; disabled for non-NAV/BC database when explicitly requested on another database; unsupported by agent for an older agent. Explicit none omits this status.</source>
+          <target>supported þegar afkóðun er virk, einnig sjálfgefið fyrir NAV/BC; disabled for non-NAV/BC database ef beðið er um afkóðun annars gagnagrunns; unsupported by agent fyrir eldri miðlara. Tiltekið none sleppir þessari stöðu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=supported þegar afkóðun er virk, einnig sjálfgefið fyrir NAV/BC; disabled for non-NAV/BC database ef beðið er um afkóðun annars gagnagrunns; unsupported by agent fyrir eldri miðlara. Tiltekið none sleppir þessari stöðu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobDecodingStatusLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 401615571" size-unit="char" translate="yes" xml:space="preserve">
@@ -248,6 +332,12 @@
           <target>Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType ContentTypeFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 1108126739" size-unit="char" translate="yes" xml:space="preserve">
+          <source>databaseKind (Unknown, Other, NAV or BC), navDatabase, collation, codePage, platformVersion, databaseRole (Single, Tenant or Application), companies and detectedAt. Source.Test refreshes the read-only source fields. Query.Run uses the stored identity; if unknown, the agent probes once and BC stores the returned metadata. Source.List exposes the stored values. Changing the connection invalidates detection. No connection details are returned.</source>
+          <target>databaseKind (Unknown, Other, NAV eða BC), navDatabase, collation, codePage, platformVersion, databaseRole (Single, Tenant eða Application), companies og detectedAt. Source.Test endurnýjar skrifvarða reiti uppsprettunnar. Query.Run notar vistað auðkenni; ef óþekkt greinir miðlarinn einu sinni og BC vistar lýsigögnin. Source.List sýnir vistuð gildi. Breytt tenging ógildir greiningu. Engum tengiupplýsingum er skilað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=databaseKind (Unknown, Other, NAV eða BC), navDatabase, collation, codePage, platformVersion, databaseRole (Single, Tenant eða Application), companies og detectedAt. Source.Test endurnýjar skrifvarða reiti uppsprettunnar. Query.Run notar vistað auðkenni; ef óþekkt greinir miðlarinn einu sinni og BC vistar lýsigögnin. Source.List sýnir vistuð gildi. Breytt tenging ógildir greiningu. Engum tengiupplýsingum er skilað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType DatabaseInfoLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 707942697" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read a NAV 2009 R2 text BLOB with an explicit code page</source>
@@ -320,6 +410,12 @@
           <target>Bættu árangursskilyrðinu status Equals Success við bæði skrefin. Orchestrator-leikbækur keyra hvert skref sem sami notandi og fyrirtæki, svo síðara skref getur lesið vistuðu línuna án aukakóða. Línan er notuð upp þegar viðtakandi tekur hana; ónotaðar línur eru fjarlægðar af varðveislustefnu Blob Staging í Foundation.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bættu árangursskilyrðinu status Equals Success við bæði skrefin. Orchestrator-leikbækur keyra hvert skref sem sami notandi og fyrirtæki, svo síðara skref getur lesið vistuðu línuna án aukakóða. Línan er notuð upp þegar viðtakandi tekur hana; ónotaðar línur eru fjarlægðar af varðveislustefnu Blob Staging í Foundation.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType WorkflowTextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4190035335 - NamedType 1287135362" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC agent returned invalid database detection metadata.</source>
+          <target>ODBC-miðlarinn skilaði ógildum lýsigögnum um greiningu gagnagrunns.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn skilaði ógildum lýsigögnum um greiningu gagnagrunns.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Database Info ori - NamedType InvalidProbeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 2802359765" size-unit="char" translate="yes" xml:space="preserve">
           <source>Check the source setup and agent availability, then retry.</source>
@@ -741,6 +837,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er fullkomlega uppsett.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - NamedType SetupOkMsg</note>
         </trans-unit>
+        <trans-unit id="Page 4203541481 - Control 2019275758 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Database detection</source>
+          <target>Greining gagnagrunns</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Greining gagnagrunns</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control DatabaseDetection - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4203541481 - Control 339591043 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies company names found by the last source probe.</source>
+          <target>Tilgreinir fyrirtækjaheiti sem fundust við síðustu greiningu uppsprettunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fyrirtækjaheiti sem fundust við síðustu greiningu uppsprettunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Companies - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 4203541481 - Control 339591043 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Companies</source>
+          <target>Fyrirtæki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtæki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Companies - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 4203541481 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>General</source>
           <target>Almennt</target>
@@ -938,6 +1052,48 @@
           <target>SAS-tóki</target>
           <note from="Developer" annotates="general" priority="2">is-IS=SAS-tóki</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Blob Auth Type ori - EnumValue SasToken - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 829557533 - EnumValue 1849206139 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>BC</source>
+          <target>BC</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=BC</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Kind ori - EnumValue BC - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 829557533 - EnumValue 4217161443 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NAV</source>
+          <target>NAV</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=NAV</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Kind ori - EnumValue NAV - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 829557533 - EnumValue 3448339824 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Other</source>
+          <target>Annað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Annað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Kind ori - EnumValue Other - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 829557533 - EnumValue 4294440508 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Unknown</source>
+          <target>Óþekkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Óþekkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Kind ori - EnumValue Unknown - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1499017721 - EnumValue 4181767958 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Application</source>
+          <target>Forrit</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forrit</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Role ori - EnumValue Application - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1499017721 - EnumValue 1466290454 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Single</source>
+          <target>Stakur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stakur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Role ori - EnumValue Single - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1499017721 - EnumValue 1579844176 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tenant</source>
+          <target>Leigjandi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leigjandi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Role ori - EnumValue Tenant - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 256748268 - EnumValue 888627004 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>AES key</source>

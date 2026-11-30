@@ -129,6 +129,267 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Cleanup();
     end;
 
+    /// <summary>#20 source detection: StoredDetection, LCID 1033.</summary>
+    [Test]
+    procedure StoredDetection_1033()
+    begin
+        Initialize(1033);
+        VerifyStoredDetection();
+        Cleanup();
+    end;
+
+    /// <summary>#20 source detection: StoredDetection, LCID 1039.</summary>
+    [Test]
+    procedure StoredDetection_1039()
+    begin
+        Initialize(1039);
+        VerifyStoredDetection();
+        Cleanup();
+    end;
+
+    /// <summary>#20 source detection: FallbackDetection, LCID 1033.</summary>
+    [Test]
+    procedure FallbackDetection_1033()
+    begin
+        Initialize(1033);
+        VerifyFallbackDetection();
+        Cleanup();
+    end;
+
+    /// <summary>#20 source detection: FallbackDetection, LCID 1039.</summary>
+    [Test]
+    procedure FallbackDetection_1039()
+    begin
+        Initialize(1039);
+        VerifyFallbackDetection();
+        Cleanup();
+    end;
+
+    /// <summary>#20 source detection: OtherDatabase, LCID 1033.</summary>
+    [Test]
+    procedure OtherDatabase_1033()
+    begin
+        Initialize(1033);
+        VerifyOtherDatabase();
+        Cleanup();
+    end;
+
+    /// <summary>#20 source detection: OtherDatabase, LCID 1039.</summary>
+    [Test]
+    procedure OtherDatabase_1039()
+    begin
+        Initialize(1039);
+        VerifyOtherDatabase();
+        Cleanup();
+    end;
+
+    /// <summary>#20 source detection: DetectionInvalidation, LCID 1033.</summary>
+    [Test]
+    procedure DetectionInvalidation_1033()
+    begin
+        Initialize(1033);
+        VerifyDetectionInvalidation();
+        Cleanup();
+    end;
+
+    /// <summary>#20 source detection: DetectionInvalidation, LCID 1039.</summary>
+    [Test]
+    procedure DetectionInvalidation_1039()
+    begin
+        Initialize(1039);
+        VerifyDetectionInvalidation();
+        Cleanup();
+    end;
+
+    /// <summary>Invalid detection is refused without persisting a partial identity, LCID 1033.</summary>
+    [Test]
+    procedure InvalidDetection_1033()
+    begin
+        Initialize(1033);
+        VerifyInvalidDetection();
+        Cleanup();
+    end;
+
+    /// <summary>Invalid detection is refused without persisting a partial identity, LCID 1039.</summary>
+    [Test]
+    procedure InvalidDetection_1039()
+    begin
+        Initialize(1039);
+        VerifyInvalidDetection();
+        Cleanup();
+    end;
+
+    local procedure VerifyInvalidDetection()
+    var
+        Source: Record "ODBC Source ori";
+        Response: JsonObject;
+        Info: JsonObject;
+        Reply: JsonObject;
+        Body: Text;
+    begin
+        Info := DetectionInfo('BC');
+        Info.Replace('navDatabase', false);
+        Response.ReadFrom('{"driverName":"Mock","dbmsName":"SQL Server","dbmsVersion":"17"}');
+        Response.Add('databaseInfo', Info);
+        Response.WriteTo(Body);
+        Mock.SetResponse(Body);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        AssertProblem(Reply, 'PreconditionFailed');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(Source."Database Kind"::Unknown, Source."Database Kind", 'Invalid probe not cached');
+        Assert.AreEqual('', Source."Driver Name", 'Partial identity not cached');
+    end;
+
+    local procedure DetectionInfo(Kind: Text) Info: JsonObject
+    begin
+        Info.Add('databaseKind', Kind);
+        Info.Add('navDatabase', Kind in ['NAV', 'BC']);
+        Info.Add('collation', 'Icelandic_100_CS_AS');
+        Info.Add('codePage', 1252);
+        Info.Add('platformVersion', '29.0');
+        Info.Add('databaseRole', 'Tenant');
+        Info.Add('companies', JsonArrayOfCompanies());
+    end;
+
+    local procedure JsonArrayOfCompanies() Companies: JsonArray
+    begin
+        Companies.Add('XDemo company');
+    end;
+
+    local procedure VerifyStoredDetection()
+    var
+        Source: Record "ODBC Source ori";
+        Reply: JsonObject;
+        Response: JsonObject;
+        Request: JsonObject;
+        Entry: JsonToken;
+        Body: Text;
+        Card: TestPage "ODBC Source Card ori";
+    begin
+        Response.ReadFrom('{"driverName":"Mock","dbmsName":"SQL Server","dbmsVersion":"17"}');
+        Response.Add('databaseInfo', DetectionInfo('BC'));
+        Response.WriteTo(Body);
+        Mock.SetResponse(Body);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        AssertSuccess(Reply);
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(Source."Database Kind"::BC, Source."Database Kind", 'Stored kind');
+        Assert.AreEqual('Icelandic_100_CS_AS', Source.Collation, 'Stored collation');
+        Assert.AreEqual(1252, Source."Code Page", 'Stored code page');
+        Assert.AreEqual('29.0', Source."Platform Version", 'Stored platform');
+        Assert.AreEqual(Source."Database Role"::Tenant, Source."Database Role", 'Stored role');
+        Assert.IsTrue(Source."Detected At" <> 0DT, 'Probe time stored');
+        Assert.AreEqual('XDemo company', Reply.GetObject('databaseInfo').GetArray('companies').GetText(0), 'Company names');
+        Mock.GetRequest(Request);
+        Assert.IsFalse(Request.Contains('databaseInfo'), 'Source.Test always refreshes the probe');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.List", '{}');
+        foreach Entry in Reply.GetArray('sources') do
+            if Entry.AsObject().GetText('code') = Source.Code then
+                Assert.AreEqual('BC', Entry.AsObject().GetObject('databaseInfo').GetText('databaseKind'), 'List includes stored metadata');
+        Card.OpenEdit();
+        Card.GoToRecord(Source);
+        Assert.IsTrue(Card.Description.Editable(), 'Description remains editable');
+        Assert.IsFalse(Card."Database Kind".Editable(), 'Kind is read only');
+        Assert.IsFalse(Card.Collation.Editable(), 'Collation is read only');
+        Assert.IsFalse(Card."Code Page".Editable(), 'Code page is read only');
+        Assert.IsFalse(Card."Platform Version".Editable(), 'Version is read only');
+        Assert.IsFalse(Card."Database Role".Editable(), 'Role is read only');
+        Assert.IsFalse(Card."Detected At".Editable(), 'Time is read only');
+        Assert.IsFalse(Card.Companies.Editable(), 'Company names are read only');
+        Assert.IsTrue(Card.Companies.Value().Contains('XDemo company'), 'Company name is displayed');
+        Assert.IsFalse(Card.Companies.Value().Contains('['), 'Company names are not JSON on the card');
+        Card.Close();
+    end;
+
+    local procedure VerifyFallbackDetection()
+    var
+        Source: Record "ODBC Source ori";
+        Response: JsonObject;
+        Reply: JsonObject;
+        Request: JsonObject;
+        Body: Text;
+        DetectedAt: DateTime;
+    begin
+        Response.ReadFrom('{"columns":["Note"],"rows":[{"Note":{"kind":"text","encoding":"utf8","text":"XNote","bytes":5}}],"blobDecoding":"supported"}');
+        Response.Add('databaseInfo', DetectionInfo('NAV'));
+        Response.WriteTo(Body);
+        Mock.SetResponse(Body);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo"}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('supported', Reply.GetText('blobDecoding'), 'Omitted policy can decode a NAV source');
+        Mock.GetRequest(Request);
+        Assert.IsFalse(Request.Contains('databaseInfo'), 'Unknown source asks agent to probe');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(Source."Database Kind"::NAV, Source."Database Kind", 'Fallback detection persisted');
+        DetectedAt := Source."Detected At";
+        // On subsequent requests the agent echoes the stored identity, without a new probe.
+        Response.Replace('databaseInfo', Reply.GetObject('databaseInfo'));
+        Response.WriteTo(Body);
+        Mock.SetResponse(Body);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","output":"staged"}');
+        AssertSuccess(Reply);
+        Mock.GetRequest(Request);
+        Assert.AreEqual('NAV', Request.GetObject('databaseInfo').GetText('databaseKind'), 'Cached kind reaches agent');
+        Assert.AreEqual(1252, Request.GetObject('databaseInfo').GetInteger('codePage'), 'Cached code page reaches agent');
+        Assert.IsTrue(Reply.GetBoolean('staged'), 'Staged path');
+        Assert.AreEqual('NAV', Reply.GetObject('databaseInfo').GetText('databaseKind'), 'Staged metadata retained');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(DetectedAt, Source."Detected At", 'Cached metadata does not advance probe time');
+        RemoveStaging(Reply);
+    end;
+
+    local procedure RemoveStaging(Reply: JsonObject)
+    var
+        Staging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        ContentType: Text;
+        FileName: Text;
+        StagingId: Guid;
+    begin
+        Evaluate(StagingId, Reply.GetText('stagingId'));
+        Staging.Take(StagingId, TempBlob, ContentType, FileName);
+    end;
+
+    local procedure VerifyOtherDatabase()
+    var
+        Response: JsonObject;
+        Reply: JsonObject;
+        Body: Text;
+    begin
+        Response.ReadFrom('{"columns":["Note"],"rows":[{"Note":"AAEC"}],"blobDecoding":"disabled for non-NAV/BC database"}');
+        Response.Add('databaseInfo', DetectionInfo('Other'));
+        Response.WriteTo(Body);
+        Mock.SetResponse(Body);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":{"mode":"auto"}}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('AAEC', Reply.GetArray('rows').GetObject(0).GetText('Note'), 'Other database stays raw');
+        Assert.AreEqual('disabled for non-NAV/BC database', Reply.GetText('blobDecoding'), 'Not misreported as an old agent');
+        Assert.IsFalse(Reply.GetObject('databaseInfo').GetBoolean('navDatabase'), 'Database reason visible');
+    end;
+
+    local procedure VerifyDetectionInvalidation()
+    var
+        Source: Record "ODBC Source ori";
+        DatabaseInfo: Codeunit "ODBC Database Info ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        FakeConnection: SecretText;
+        FakeText: Text;
+    begin
+        Source.Get('XODBCMSG');
+        DatabaseInfo.Store(Source, DetectionInfo('BC'));
+        Source.Transport := Source.Transport::Relay;
+        Source.Modify(true);
+        Source.Get(Source.Code);
+        Assert.AreEqual(Source."Database Kind"::Unknown, Source."Database Kind", 'Transport change invalidates cache');
+        DatabaseInfo.Store(Source, DetectionInfo('BC'));
+        FakeText := FakeConnectionLbl;
+        FakeConnection := FakeText;
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, FakeConnection);
+        Source.Get(Source.Code);
+        Assert.AreEqual(Source."Database Kind"::Unknown, Source."Database Kind", 'Connection change invalidates cache');
+        Assert.AreEqual(0DT, Source."Detected At", 'Stale probe time cleared');
+    end;
+
     local procedure VerifyCodePage()
     var
         Reply: JsonObject;

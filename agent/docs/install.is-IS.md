@@ -70,3 +70,9 @@ Eldri Data Migration-þjónustan heitir `LocalSQLAgent` / `LocalRelaySQLAgent` (
 Þróun krefst .NET SDK 8 og SQLite ODBC-rekils. Á Linux má `BIFROST_TEST_SQLITE_DRIVER` vísa á rekilssafnið. Keyrðu `agent/Build-Agent.ps1`: allar prófanir eru keyrðar og sjálfstæður Windows-pakki smíðaður. Vanti rekil fellur keyrslan; prófum er ekki sleppt. Linux-prófanir búa til einkvæmar tímabundnar gagnagrunnsskrár og eyða þeim ásamt journal/WAL-skrám.
 
 Architect þarf að tengja sérstaka agent-smíð við núverandi undirritunarleið fyrirtækisins: smíða/prófa möppuna, gefa út `win-x64`, Authenticode-undirrita EXE og DLL með vernduðum fyrirtækisundirritara, keyra `agent/Package-SignedAgent.ps1` og birta síðan pakka, fullt commit-SHA, gátsummur og TRX-niðurstöður. Pökkunarskriftan hafnar ógildum/óundirrituðum skrám og opnar aldrei einkalykil. Staðbundin Windows-krosssmíð sannar hvorki uppsetningu þjónustu né CI-undirritun. AC05 er ólokið þar til undirritaður CI-pakki liggur fyrir.
+
+## Skoða greiningu NAV/BC
+
+Keyrðu `ODBC.Source.Test` og skoðaðu `databaseInfo` í svarinu eða hópinn Greining gagnagrunns á uppsprettuspjaldinu. Skrifvarðir reitir sýna tegund, röðun, stafasett, kerfisútgáfu, hlutverk gagnagrunns, fyrirtækjaheiti og greiningartíma. `ODBC.Source.List` skilar vistuðu auðkenni. Fyrirspurn án vistaðs auðkennis greinir einu sinni og BC vistar svarið. Breytt tenging ógildir vistuðu greininguna; Source.Test endurnýjar hana hvenær sem er.
+
+Slepptu `blobDecoding` til að nota `auto` fyrir greinda NAV/BC-uppsprettu. Aðrir gagnagrunnar skila alltaf hráum gildum, jafnvel með auto. Tiltekið `mode: none` heldur hráu base64 einnig fyrir NAV/BC. Stafasett röðunar uppsprettunnar er sjálfgefið fyrir texta; notaðu `blobDecoding.codePage: 65001` fyrir þekktan UTF-8-texta eða þekkt OEM/ANSI-stafasett fyrir eldri texta. Notaðu `listed` fyrir þekkta textadálka til að forðast BinaryWriter-flokkun tvíræðs forskeytis.
