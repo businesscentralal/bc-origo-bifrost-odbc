@@ -18,6 +18,16 @@ public sealed class DatabaseDetectionTests
     }
 
     [Fact]
+    public void GlobalExtensionTableSuffixesDoNotBecomeCompanyNames()
+    {
+        var info = DatabaseInfo.FromCatalog(["$ndo$tenantproperty",
+            "Global Table$00000000-0000-0000-0000-000000000001",
+            "XCompany$Customer$00000000-0000-0000-0000-000000000001",
+            "XCompany$Item", "GlobalWithoutSuffix"], "29.0");
+        Assert.Equal(new[] { "XCompany" }, info.Companies);
+    }
+
+    [Fact]
     public void ApplicationDatabaseAndNearMissesAreDistinct()
     {
         var application = DatabaseInfo.FromCatalog(["$ndo$dbproperty", "$ndo$tenant"], "29.0");

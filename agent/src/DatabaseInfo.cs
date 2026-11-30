@@ -109,11 +109,19 @@ public sealed class DatabaseInfo
             DatabaseKind = tenant || application ? "NAV" : "Other",
             PlatformVersion = platformVersion,
             DatabaseRole = tenant && !application ? "Tenant" : multiTenantApplication && !tenant ? "Application" : "Single",
-            Companies = tenant || application ? tables.Where(name => !name.StartsWith('$') && name.Contains('$'))
+            Companies = tenant || application ? tables.Where(IsCompanyTable)
                 .Select(name => name[..name.IndexOf('$')]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() : []
         };
         info.ClassifyVersion();
         return info;
+    }
+
+    private static bool IsCompanyTable(string name)
+    {
+        int separator = name.IndexOf('$');
+        if (separator <= 0) return false;
+        // Global extension tables use Table$appId; company tables use Company$Table[$appId].
+        return name.IndexOf('$', separator + 1) >= 0 || !Guid.TryParse(name[(separator + 1)..], out _);
     }
 
     private void ClassifyVersion()

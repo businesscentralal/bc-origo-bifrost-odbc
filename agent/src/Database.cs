@@ -18,7 +18,8 @@ public sealed class Database(Settings settings)
         // SQLite's query_only is an engine restriction, independent of the statement checker.
         if (request.ReadOnly)
             ApplyReadOnlyConnectionGuard(connection, dbms, request.TimeoutSeconds);
-        var databaseInfo = request.Operation == "TestConnection" || request.DatabaseInfo == null
+        var databaseInfo = request.Operation == "TestConnection" || request.DatabaseInfo == null ||
+            !dbms.Contains("SQL Server", StringComparison.OrdinalIgnoreCase)
             ? DatabaseInfo.Probe(connection, dbms, request.TimeoutSeconds) : request.DatabaseInfo;
         if (request.Operation == "TestConnection")
             return databaseInfo.AddMetadata(new { driverName = connection.Driver, dbmsName = dbms, dbmsVersion = version });

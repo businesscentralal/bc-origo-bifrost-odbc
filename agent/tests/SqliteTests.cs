@@ -109,6 +109,12 @@ public sealed class SqliteTests : IDisposable
             Assert.False(result.RootElement.GetProperty("databaseInfo").GetProperty("navDatabase").GetBoolean());
             Assert.Equal("Other", result.RootElement.GetProperty("databaseInfo").GetProperty("databaseKind").GetString());
             Assert.Equal("disabled for non-NAV/BC database", result.RootElement.GetProperty("blobDecoding").GetString());
+            // A stale or forged cache must not override the actual non-SQL-Server driver identity.
+            request.DatabaseInfo = new() { DatabaseKind = "NAV", CodePage = 850 };
+            using var cached = Run(request);
+            Assert.Equal(baseline.RootElement.GetProperty("rows").GetRawText(), cached.RootElement.GetProperty("rows").GetRawText());
+            Assert.False(cached.RootElement.GetProperty("databaseInfo").GetProperty("navDatabase").GetBoolean());
+            Assert.Equal("disabled for non-NAV/BC database", cached.RootElement.GetProperty("blobDecoding").GetString());
         }
         finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
     }
