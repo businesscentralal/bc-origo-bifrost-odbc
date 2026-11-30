@@ -95,6 +95,16 @@ public sealed class DatabaseDetectionTests
     }
 
     [Fact]
+    public void BcGlobalAppTablesAndCompanionTablesDoNotBecomeCompanyNames()
+    {
+        const string appId = "437dbf0e-84ff-417a-965d-ed2bb9650972";
+        var info = DatabaseInfo.FromCatalog(["$ndo$tenantproperty", "Tenant Media$" + appId,
+            "Global Setup$" + appId + "$ext", "XDemo$Item$" + appId,
+            "XDemo$Item$" + appId + "$ext", "XGroup$Intl$Customer$" + appId], "29.0");
+        Assert.Equal(new[] { "XDemo", "XGroup$Intl" }, info.Companies);
+    }
+
+    [Fact]
     public void LegacyAndBcVersionColumnFixturesNeverSelectSqlEngineOrUnrelatedColumns()
     {
         Assert.Equal("databaseversionno", DatabaseInfo.VersionColumn(["databaseversionno", "license", "chartable"]));

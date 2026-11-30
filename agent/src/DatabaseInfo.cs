@@ -109,11 +109,24 @@ public sealed class DatabaseInfo
             DatabaseKind = tenant || application ? "NAV" : "Other",
             PlatformVersion = platformVersion,
             DatabaseRole = tenant && !application ? "Tenant" : multiTenantApplication && !tenant ? "Application" : "Single",
-            Companies = tenant || application ? tables.Where(name => !name.StartsWith('$') && name.Contains('$'))
-                .Select(name => name[..name.IndexOf('$')]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() : []
+            Companies = tenant || application ? tables.Select(CompanyPrefix).OfType<string>()
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() : []
         };
         info.ClassifyVersion();
         return info;
+    }
+
+    private static string? CompanyPrefix(string name)
+    {
+        if (name.StartsWith('$')) return null;
+        string[] parts = name.Split('$');
+        int end = parts.Length;
+        if (end >= 3 && parts[^1].Equals("ext", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(parts[^2], out _))
+            end--;
+        if (end >= 2 && Guid.TryParse(parts[end - 1], out _))
+            // BC global app tables are Table$AppId; company tables have Company$Table$AppId.
+            return end >= 3 ? string.Join('$', parts[..(end - 2)]) : null;
+        return parts.Length >= 2 ? parts[0] : null;
     }
 
     private void ClassifyVersion()
