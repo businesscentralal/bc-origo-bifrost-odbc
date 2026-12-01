@@ -18,9 +18,9 @@ Install Bifrost Foundation and Bifrost ODBC. Complete Foundation setup and its T
 ## Connect the components
 
 1. Follow [Prepare Azure Relay and Blob storage](azure-setup.md). Keep the relay hostname, hybrid connection name, policy name, storage account and container names; exchange secrets only through the approved secret channel.
-2. Search Business Central for **ODBC Relay Connections** (Alt+Q). Choose **New**, enter a code such as `DEMO-RELAY`, and fill in the [relay card](../../Help/en-us/odbc-relay-connection.md). Use **Set SAS key** for the key; never put it in Description.
-3. If using Azure Blob for large transport payloads, search for **ODBC Blob Containers**, choose **New**, and fill in the [container card](../../Help/en-us/odbc-blob-container.md). The container must already exist in Azure.
-4. Search for **ODBC Sources**, choose **New**, and fill in the [source card](../../Help/en-us/odbc-source.md). Select the relay and optional container. Keep **Read only** enabled. Use the dedicated actions to store the connection string and AES key; enter the matching AES vector.
+2. Search Business Central for **ODBC Relay Connections** (Alt+Q). Choose **New**, enter a code such as `DEMO-RELAY`, and fill in the [relay card](../../Help/en-US/odbc-relay-connection.md). Use **Set SAS key** for the key; never put it in Description.
+3. If using Azure Blob for large transport payloads, search for **ODBC Blob Containers**, choose **New**, and fill in the [container card](../../Help/en-US/odbc-blob-container.md). The container must already exist in Azure.
+4. Search for **ODBC Sources**, choose **New**, and fill in the [source card](../../Help/en-US/odbc-source.md). Select the relay and optional container. Keep **Read only** enabled. Use the dedicated actions to store the connection string and AES key; enter the matching AES vector.
 5. [Install and configure the local agent](local-agent.md) with the same relay, source connection, AES key/vector and optional container. Give each source/security boundary its own listener and key.
 6. On the source card choose **Validate setup**. This checks required local setup; it does not contact Azure or test the database. Resolve the first named missing item, then repeat.
 7. In an authorized test environment, use the installed connection-test operation to verify the route to the agent, then inspect the driver and database detection fields on the source card. Read the schema before running a small parameterized query against approved demo data. See [Read operations](message-types.md).

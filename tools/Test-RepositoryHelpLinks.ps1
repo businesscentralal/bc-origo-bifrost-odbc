@@ -8,7 +8,7 @@ $root = Join-Path ([IO.Path]::GetTempPath()) ('odbc-help-' + [guid]::NewGuid().T
 $passed = 0
 function New-Fixture([bool]$Public = $false) {
     if (Test-Path $root) { Remove-Item $root -Recurse -Force }
-    foreach ($dir in 'app/src', 'app/Help/en-us', 'app/Help/is-is', 'app/docs/en-us', 'app/docs/is-is',
+    foreach ($dir in 'app/src', 'app/Help/en-US', 'app/Help/is-IS', 'app/docs/en-us', 'app/docs/is-is',
         'site/help/odbc', 'site/i18n/is-IS/docusaurus-plugin-content-docs-help-odbc/current') {
         New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
@@ -22,7 +22,7 @@ function New-Fixture([bool]$Public = $false) {
     $manifest | ConvertTo-Json | Set-Content (Join-Path $root 'app/app.json')
     $slug = if ($Public) { 'source' } else { 'source.md' }
     "page 50100 `"Help Fixture`" { ContextSensitiveHelpPage = '$slug'; }" | Set-Content (Join-Path $root 'app/src/Fixture.al')
-    foreach ($file in 'app/Help/en-us/source.md', 'app/Help/is-is/source.md', 'app/docs/en-us/setup.md',
+    foreach ($file in 'app/Help/en-US/source.md', 'app/Help/is-IS/source.md', 'app/docs/en-us/setup.md',
         'app/docs/is-is/setup.md', 'site/help/odbc/source.md', 'site/i18n/is-IS/docusaurus-plugin-content-docs-help-odbc/current/source.md') {
         '# Fixture' | Set-Content (Join-Path $root $file)
     }
@@ -42,8 +42,11 @@ function Assert-Guard([string]$Name, [bool]$ShouldPass, [string]$ExpectedError =
 try {
     New-Fixture
     Assert-Guard 'Bilingual repository links' $true
-    Remove-Item (Join-Path $root 'app/Help/is-is/source.md')
+    Remove-Item (Join-Path $root 'app/Help/is-IS/source.md')
     Assert-Guard 'Missing Icelandic page' $false 'missing is-IS'
+    New-Fixture
+    Rename-Item (Join-Path $root 'app/Help/en-US') 'en-us'
+    Assert-Guard 'BC culture folder casing' $false 'Help folder not found'
     New-Fixture
     Remove-Item (Join-Path $root 'app/docs/is-is/setup.md')
     Assert-Guard 'Missing Icelandic setup guide' $false 'Missing repository setup guide'

@@ -23,7 +23,7 @@
     look up on the site, and DocsPath is not needed.
 
     Unreleased ODBC help is stored in this app repository (issue #8). When app.json uses the exact
-    repository help URL, every page must resolve to app/Help/en-us/<slug>.md and app/Help/is-is/<slug>.md.
+    repository help URL, every page must resolve to app/Help/en-US/<slug>.md and app/Help/is-IS/<slug>.md.
     Public-site mode and its requirements remain unchanged. Repository help never requires publishing
     unreleased pages to the public site.
 
@@ -62,7 +62,7 @@ $repositoryHelp = ([string]$appJson.help).StartsWith('https://github.com/') -or
 $publicProperties = @('privacyStatement', 'EULA')
 if ($repositoryHelp) {
     $expectedHelp = "${repositoryAppRoot}docs/en-us/setup.md"
-    if ([string]$appJson.help -ne $expectedHelp) { $problems.Add("Repository help must point at $expectedHelp") }
+    if ([string]$appJson.help -cne $expectedHelp) { $problems.Add("Repository help must point at $expectedHelp") }
     foreach ($locale in 'en-us', 'is-is') {
         if (-not (Test-Path -LiteralPath (Join-Path $AppFolder "docs/$locale/setup.md") -PathType Leaf)) {
             $problems.Add("Missing repository setup guide docs/$locale/setup.md")
@@ -82,8 +82,8 @@ if ($pages.Count -eq 0) {
 } else {
     if ($repositoryHelp) {
         $expected = "${repositoryAppRoot}Help/{0}/"
-        $enDir = Join-Path $AppFolder 'Help/en-us'
-        $isDir = Join-Path $AppFolder 'Help/is-is'
+        $enDir = Join-Path $AppFolder 'Help/en-US'
+        $isDir = Join-Path $AppFolder 'Help/is-IS'
     } else {
         $expected = "$siteRoot{0}/help/$DocsApp/"
         if ($DocsPath -eq '') { throw "The app has $($pages.Count) page(s): pass -DocsPath with a checkout of businesscentralal/bifrost." }
