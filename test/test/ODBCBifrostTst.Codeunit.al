@@ -8,7 +8,7 @@ using System.TestLibraries.Utilities;
 /// <summary>
 /// Tests that the ODBC setup is reachable from the Related menu of the Bifröst page.
 /// </summary>
-codeunit 98142 "ODBC Bifrost Tst ori"
+codeunit 98143 "ODBC Bifrost Tst ori"
 {
     Subtype = Test;
     TestPermissions = Restrictive;
