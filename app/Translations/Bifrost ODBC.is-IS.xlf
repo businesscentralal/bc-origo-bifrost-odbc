@@ -369,11 +369,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=inline (sjálfgefið) skilar línum í svarinu; niðurstaða sem er stærri en Hámark beinnar niðurstöðu (KB) uppsprettunnar er sjálfkrafa vistuð í Blob Staging. staged vistar alltaf alla niðurstöðuna sem eina Blob Staging-línu og skilar stagingId hennar. Ekkert er stytt umfram maxRows.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType OutputParamLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 3939703689" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Values in positional ? order: scalars, null, or a staged value {"stagingId":"&lt;id&gt;","as":"binary|text"}. binary (default) binds the staged bytes as a binary value; text binds the UTF-8 content as text. Each stagingId once per call; at most 4 MB (4194304 bytes) of staged input per call. Placeholder count must match. Omitted means an empty array.</source>
+          <target>Gildi í röð ? stika: einföld gildi, null eða vistað gildi {"stagingId":"&lt;id&gt;","as":"binary|text"}. binary (sjálfgefið) bindur vistuðu bætin sem tvíundargildi; text bindur UTF-8 innihaldið sem texta. Hvert stagingId einu sinni í kalli; að hámarki 4 MB (4194304 bæti) af vistuðu inntaki í kalli. Fjöldi stika verður að passa. Sleppt þýðir tómt fylki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi í röð ? stika: einföld gildi, null eða vistað gildi {"stagingId":"&lt;id&gt;","as":"binary|text"}. binary (sjálfgefið) bindur vistuðu bætin sem tvíundargildi; text bindur UTF-8 innihaldið sem texta. Hvert stagingId einu sinni í kalli; að hámarki 4 MB (4194304 bæti) af vistuðu inntaki í kalli. Fjöldi stika verður að passa. Sleppt þýðir tómt fylki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType ParametersParamLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 602900467" size-unit="char" translate="yes" xml:space="preserve">
           <source>Inline only. Objects keyed by column name; scalar JSON types and null are preserved; binary columns are base64 unless blobDecoding is enabled.</source>
           <target>Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType RowsFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 46967889" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Blob Staging id whose UTF-8 content is the SQL text, instead of sql (send one of them, not both). Upload with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging. The same read-only SELECT rules apply. The row is used up by the call, also when the staged SQL is then refused.</source>
+          <target>Blob Staging-auðkenni þar sem UTF-8 innihaldið er SQL-textinn, í stað sql (sendu annað, ekki bæði). Hladdu upp með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging. Sömu reglur um SELECT-lestur gilda. Línan nýtist upp í kallinu, einnig þegar vistaða SQL-setningunni er síðan hafnað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Blob Staging-auðkenni þar sem UTF-8 innihaldið er SQL-textinn, í stað sql (sendu annað, ekki bæði). Hladdu upp með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging. Sömu reglur um SELECT-lestur gilda. Línan nýtist upp í kallinu, einnig þegar vistaða SQL-setningunni er síðan hafnað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType SqlStagingIdParamLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 3451411438" size-unit="char" translate="yes" xml:space="preserve">
           <source>Stage a large result</source>
@@ -386,6 +398,54 @@
           <target>Satt þegar niðurstaðan var vistuð í Blob Staging (output staged, eða inline yfir hámarki uppsprettu); þá vantar rows. Ósatt fyrir beina niðurstöðu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Satt þegar niðurstaðan var vistuð í Blob Staging (output staged, eða inline yfir hámarki uppsprettu); þá vantar rows. Ósatt fyrir beina niðurstöðu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2938566696" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bind a staged file as a binary parameter</source>
+          <target>Binda vistaða skrá sem tvíundarstika</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Binda vistaða skrá sem tvíundarstika</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedInputExampleLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 3158899376" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send sqlStagingId instead of sql, or a parameter {"stagingId":"&lt;id&gt;"} with an optional "as" of binary or text.</source>
+          <target>Sendu sqlStagingId í stað sql, eða stika {"stagingId":"&lt;id&gt;"} með valfrjálsu "as" sem er binary eða text.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sqlStagingId í stað sql, eða stika {"stagingId":"&lt;id&gt;"} með valfrjálsu "as" sem er binary eða text.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedInvalidFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 1865757161" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Staged input has the wrong form: both sql and sqlStagingId, an id that is not a GUID, an unknown key or "as" value, or the same stagingId twice.</source>
+          <target>Vistað inntak er á röngu formi: bæði sql og sqlStagingId, auðkenni sem er ekki GUID, óþekktur lykill eða "as"-gildi, eða sama stagingId tvisvar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistað inntak er á röngu formi: bæði sql og sqlStagingId, auðkenni sem er ekki GUID, óþekktur lykill eða "as"-gildi, eða sama stagingId tvisvar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedInvalidWhenLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2627027028" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send smaller staged content, for example a shorter value or SQL text, then retry.</source>
+          <target>Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedLimitFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 3091164909" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The staged input of the call is larger than 4 MB (4194304 bytes). The message names the size and the limit. The staged rows were used up by the call.</source>
+          <target>Vistað inntak kallsins er stærra en 4 MB (4194304 bæti). Skilaboðin nefna stærðina og hámarkið. Vistuðu línurnar nýttust upp í kallinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistað inntak kallsins er stærra en 4 MB (4194304 bæti). Skilaboðin nefna stærðina og hámarkið. Vistuðu línurnar nýttust upp í kallinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedLimitWhenLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2793998619" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Upload the content again with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging, then retry with the new stagingId.</source>
+          <target>Hladdu efninu upp aftur með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging og reyndu aftur með nýja stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hladdu efninu upp aftur með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging og reyndu aftur með nýja stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedMissingFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 712790846" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A staged id does not exist, is already used or belongs to another user. All three cases read the same. Nothing is sent to the agent and no staged row is used up.</source>
+          <target>Vistað auðkenni er ekki til, hefur þegar verið notað eða tilheyrir öðrum notanda. Öll þrjú tilvikin líta eins út. Ekkert er sent til miðlarans og engin vistuð lína nýtist upp.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistað auðkenni er ekki til, hefur þegar verið notað eða tilheyrir öðrum notanda. Öll þrjú tilvikin líta eins út. Ekkert er sent til miðlarans og engin vistuð lína nýtist upp.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedMissingWhenLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2446380288" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run long SQL text from Blob Staging</source>
+          <target>Keyra langan SQL-texta úr Blob Staging</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra langan SQL-texta úr Blob Staging</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedSqlExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1234342744" size-unit="char" translate="yes" xml:space="preserve">
           <source>Staged only. SystemId of the Blob Staging row in the current company, readable only by the user who ran the query. Pass it to a later step as stagingId, for example @10.stagingId in an Orchestrator playbook.</source>
@@ -464,6 +524,42 @@
           <target>Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType SourceRequiredLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 2805563431" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Staged input is invalid. Send sqlStagingId instead of sql, or a parameter {"stagingId":"&lt;id&gt;"} with an optional "as" of binary or text. Each stagingId may be used once per call.</source>
+          <target>Vistað inntak er ógilt. Sendu sqlStagingId í stað sql, eða stika {"stagingId":"&lt;id&gt;"} með valfrjálsu "as" sem er binary eða text. Hvert stagingId má aðeins nota einu sinni í hverju kalli.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistað inntak er ógilt. Sendu sqlStagingId í stað sql, eða stika {"stagingId":"&lt;id&gt;"} með valfrjálsu "as" sem er binary eða text. Hvert stagingId má aðeins nota einu sinni í hverju kalli.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType StagedInputInvalidLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3048841157" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the parameters chapter of ODBC.Query.Run and send the staged input in the documented form.</source>
+          <target>Lestu stikakafla ODBC.Query.Run og sendu vistaða inntakið á skjalfestu formi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu stikakafla ODBC.Query.Run og sendu vistaða inntakið á skjalfestu formi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType StagedInputNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 327293342" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The staged input is %1 bytes, which exceeds the ODBC staged input limit of %2 bytes.</source>
+          <target>Vistaða inntakið er %1 bæti, sem er yfir %2 bæta hámarki fyrir vistað ODBC-inntak.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = staged input size in bytes, %2 = limit in bytes, is-IS=Vistaða inntakið er %1 bæti, sem er yfir %2 bæta hámarki fyrir vistað ODBC-inntak.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType StagedInputTooLargeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3390515974" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send smaller staged content, for example a shorter value or SQL text, then retry.</source>
+          <target>Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType StagedInputTooLargeNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 2433198644" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The staged content does not exist, is already used or belongs to another user.</source>
+          <target>Vistaða efnið er ekki til, hefur þegar verið notað eða tilheyrir öðrum notanda.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistaða efnið er ekki til, hefur þegar verið notað eða tilheyrir öðrum notanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType StagingNotFoundLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3539572257" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Upload the content again with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging, then retry with the new stagingId.</source>
+          <target>Hladdu efninu upp aftur með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging og reyndu aftur með nýja stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hladdu efninu upp aftur með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging og reyndu aftur með nýja stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType StagingNotFoundNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 2296006256" size-unit="char" translate="yes" xml:space="preserve">
           <source>The query result is %1 bytes, which exceeds the Blob Staging limit of %2 bytes.</source>

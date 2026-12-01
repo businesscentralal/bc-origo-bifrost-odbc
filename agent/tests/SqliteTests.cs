@@ -176,6 +176,29 @@ public sealed class SqliteTests : IDisposable
         Assert.Equal("XChanged", query.RootElement.GetProperty("rows")[0].GetProperty("Marker").GetString());
     }
 
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("is-IS")]
+    public void StagedBinaryParameterIsBoundAsBytesAndReturnedInRows(string culture)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(culture);
+            var request = PolicyTests.Request(settings, sql: "SELECT hex(?) AS XHex, length(?) AS XLength",
+                parameters: "[{\"binary\":\"AAEC/w==\"},{\"binary\":\"AAEC/w==\"}]");
+            request.Validate("GET", settings);
+            using var result = Run(request);
+            var row = result.RootElement.GetProperty("rows")[0];
+            Assert.Equal("000102FF", row.GetProperty("XHex").GetString());
+            Assert.Equal(4, row.GetProperty("XLength").GetInt32());
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     private JsonDocument Run(Request request, string method = "GET") =>
         JsonDocument.Parse(JsonSerializer.Serialize(new Database(settings).Execute(request, method), Protocol.Json));
 

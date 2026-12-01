@@ -4,6 +4,7 @@ using Microsoft.Foundation.Company;
 using Origo.Bifrost;
 using Origo.Bifrost.ODBC;
 using System.Globalization;
+using System.Text;
 using System.TestLibraries.Utilities;
 using System.Utilities;
 
@@ -22,6 +23,114 @@ codeunit 98140 "ODBC Messages Tst ori"
         FakeConnectionLbl: Label 'Driver={Mock};Server=example.invalid;Password=x-unit-only;', Locked = true;
         FakeKeyLbl: Label 'MDEyMzQ1Njc4OWFiY2RlZg==', Locked = true;
         BinaryResultLbl: Label '{"columns":["id","name","picture"],"rows":[{"id":1,"name":"Bicycle","picture":"AAECAwT/"},{"id":2,"name":"Tent","picture":null}]}', Locked = true;
+
+    /// <summary>Story #15 StagedBinaryParameter in LCID 1033.</summary>
+    [Test]
+    procedure StagedBinaryParameter_1033()
+    begin
+        Initialize(1033);
+        VerifyStagedBinaryParameter();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedSqlAndText in LCID 1033.</summary>
+    [Test]
+    procedure StagedSqlAndText_1033()
+    begin
+        Initialize(1033);
+        VerifyStagedSqlAndText();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedIdNotFound in LCID 1033.</summary>
+    [Test]
+    procedure StagedIdNotFound_1033()
+    begin
+        Initialize(1033);
+        VerifyStagedIdNotFound();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedInputInvalid in LCID 1033.</summary>
+    [Test]
+    procedure StagedInputInvalid_1033()
+    begin
+        Initialize(1033);
+        VerifyStagedInputInvalid();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedInputLimit in LCID 1033.</summary>
+    [Test]
+    procedure StagedInputLimit_1033()
+    begin
+        Initialize(1033);
+        VerifyStagedInputLimit();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedSqlWriteRefused in LCID 1033.</summary>
+    [Test]
+    procedure StagedSqlWriteRefused_1033()
+    begin
+        Initialize(1033);
+        VerifyStagedSqlWriteRefused();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedBinaryParameter in LCID 1039.</summary>
+    [Test]
+    procedure StagedBinaryParameter_1039()
+    begin
+        Initialize(1039);
+        VerifyStagedBinaryParameter();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedSqlAndText in LCID 1039.</summary>
+    [Test]
+    procedure StagedSqlAndText_1039()
+    begin
+        Initialize(1039);
+        VerifyStagedSqlAndText();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedIdNotFound in LCID 1039.</summary>
+    [Test]
+    procedure StagedIdNotFound_1039()
+    begin
+        Initialize(1039);
+        VerifyStagedIdNotFound();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedInputInvalid in LCID 1039.</summary>
+    [Test]
+    procedure StagedInputInvalid_1039()
+    begin
+        Initialize(1039);
+        VerifyStagedInputInvalid();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedInputLimit in LCID 1039.</summary>
+    [Test]
+    procedure StagedInputLimit_1039()
+    begin
+        Initialize(1039);
+        VerifyStagedInputLimit();
+        Cleanup();
+    end;
+
+    /// <summary>Story #15 StagedSqlWriteRefused in LCID 1039.</summary>
+    [Test]
+    procedure StagedSqlWriteRefused_1039()
+    begin
+        Initialize(1039);
+        VerifyStagedSqlWriteRefused();
+        Cleanup();
+    end;
 
     /// <summary>Story #18 StagedOutput in LCID 1033.</summary>
     [Test]
@@ -1348,6 +1457,190 @@ codeunit 98140 "ODBC Messages Tst ori"
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", Body);
         AssertProblem(Reply, 'InvalidParameter');
         AssertCalls(0);
+    end;
+
+    local procedure VerifyStagedBinaryParameter()
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        Request: JsonObject;
+        Reply: JsonObject;
+        StagingId: Guid;
+    begin
+        // [GIVEN] Four staged bytes that are not valid UTF-8 (00 01 02 FF).
+        StagingId := StageBase64('AAEC/w==');
+        Mock.SetResponse(BinaryResultLbl);
+        // [WHEN] The staged blob is sent as a positional parameter with the default binding.
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE picture = ?","parameters":[{"stagingId":"' + GuidText(StagingId) + '"}]}');
+        // [THEN] The agent receives the exact bytes as {"binary":"base64"}, never the stagingId, and the row is used up.
+        AssertSuccess(Reply);
+        Assert.AreEqual(1, Mock.GetRequest(Request), 'One transport call');
+        Assert.AreEqual('AAEC/w==', Request.GetArray('parameters').GetObject(0).GetText('binary'), 'Binary-safe parameter');
+        Assert.IsFalse(Format(Request).Contains(GuidText(StagingId)), 'The agent never sees the stagingId');
+        Assert.IsFalse(BlobStaging.Exists(StagingId), 'Staged parameter is used up');
+    end;
+
+    local procedure VerifyStagedSqlAndText()
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        Request: JsonObject;
+        Reply: JsonObject;
+        SqlId: Guid;
+        TextId: Guid;
+    begin
+        // [GIVEN] Staged SQL text and a staged Icelandic text value.
+        SqlId := StageText('SELECT id, name FROM demo WHERE name = ? AND id > ?');
+        TextId := StageText('Þjóðvegur 1');
+        Mock.SetResponse(BinaryResultLbl);
+        // [WHEN] sqlStagingId replaces sql and the text value is bound as text next to a scalar.
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sqlStagingId":"' + GuidText(SqlId) + '","parameters":[{"stagingId":"' + GuidText(TextId) + '","as":"text"},0]}');
+        // [THEN] The agent receives the SQL and the UTF-8 text in order, and both rows are used up.
+        AssertSuccess(Reply);
+        Mock.GetRequest(Request);
+        Assert.AreEqual('SELECT id, name FROM demo WHERE name = ? AND id > ?', Request.GetText('query'), 'Staged SQL text');
+        Assert.AreEqual('Þjóðvegur 1', Request.GetArray('parameters').GetText(0), 'Staged text parameter');
+        Assert.AreEqual(0, Request.GetArray('parameters').GetInteger(1), 'Scalar keeps its position');
+        Assert.IsFalse(BlobStaging.Exists(SqlId), 'Staged SQL is used up');
+        Assert.IsFalse(BlobStaging.Exists(TextId), 'Staged text is used up');
+    end;
+
+    local procedure VerifyStagedIdNotFound()
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        Unknown: JsonObject;
+        Used: JsonObject;
+        Mixed: JsonObject;
+        UsedId: Guid;
+        ValidId: Guid;
+    begin
+        // [GIVEN] An unknown id (as a foreign id reads to this user), a used id and a valid id.
+        UsedId := StageBase64('AAE=');
+        Assert.IsTrue(BlobStaging.Take(UsedId, TempBlob), 'Fixture row taken');
+        ValidId := StageBase64('AAE=');
+        // [WHEN] Each is sent; the valid one together with the unknown one.
+        Unknown := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE picture = ?","parameters":[{"stagingId":"' + GuidText(CreateGuid()) + '"}]}');
+        Used := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE picture = ?","parameters":[{"stagingId":"' + GuidText(UsedId) + '"}]}');
+        Mixed := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE picture = ? AND id = ?","parameters":[{"stagingId":"' + GuidText(ValidId) + '"},{"stagingId":"' + GuidText(CreateGuid()) + '"}]}');
+        // [THEN] All are refused identically, nothing reaches the agent and the valid row is not used up.
+        AssertProblem(Unknown, 'RecordNotFound');
+        AssertProblem(Used, 'RecordNotFound');
+        AssertProblem(Mixed, 'RecordNotFound');
+        Assert.AreEqual(Unknown.GetText('error'), Used.GetText('error'), 'Unknown and used ids read the same');
+        Assert.AreEqual(Unknown.GetText('nextStep'), Used.GetText('nextStep'), 'Same next step');
+        AssertCalls(0);
+        Assert.IsTrue(BlobStaging.Exists(ValidId), 'A refused call uses up no row');
+        DeleteStaged(ValidId);
+    end;
+
+    local procedure VerifyStagedInputInvalid()
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        StagingId: Guid;
+        Id: Text;
+    begin
+        // [GIVEN] One valid staged row.
+        StagingId := StageText('X');
+        Id := GuidText(StagingId);
+        // [WHEN/THEN] Every malformed staged input is refused before transport.
+        AssertInvalidInput('{"source":"XODBCMSG","sql":"SELECT 1 AS x","sqlStagingId":"' + Id + '"}', 'InvalidParameter');
+        AssertInvalidInput('{"source":"XODBCMSG","sqlStagingId":"not-a-guid"}', 'InvalidParameterFormat');
+        AssertInvalidInput('{"source":"XODBCMSG","sqlStagingId":7}', 'InvalidParameterFormat');
+        AssertInvalidInput('{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE name = ?","parameters":[{"stagingId":"' + Id + '","as":"hex"}]}', 'InvalidParameter');
+        AssertInvalidInput('{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE name = ?","parameters":[{"stagingId":"' + Id + '","extra":1}]}', 'InvalidParameter');
+        AssertInvalidInput('{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE name = ? OR name = ?","parameters":[{"stagingId":"' + Id + '"},{"stagingId":"' + Id + '"}]}', 'InvalidParameter');
+        // [THEN] The internal binary form cannot be sent directly.
+        AssertInvalidInput('{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE name = ?","parameters":[{"binary":"AAE="}]}', 'InvalidParameter');
+        // [THEN] A placeholder mismatch is refused without using up the row.
+        AssertInvalidInput('{"source":"XODBCMSG","sql":"SELECT id FROM demo","parameters":[{"stagingId":"' + Id + '"}]}', 'InvalidParameter');
+        AssertCalls(0);
+        Assert.IsTrue(BlobStaging.Exists(StagingId), 'Refusals use up no row');
+        DeleteStaged(StagingId);
+    end;
+
+    local procedure VerifyStagedInputLimit()
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        CapStub: Codeunit "ODBC Staging Cap Stub ori";
+        Reply: JsonObject;
+        StagingId: Guid;
+    begin
+        // [GIVEN] The staged input limit lowered to 1024 bytes through the internal test seam (production: 4 MB, 4194304 bytes)
+        // and a staged value of 2000 bytes.
+        StagingId := StageText(PadStr('', 2000, 'x'));
+        BindSubscription(CapStub);
+        // [WHEN] The value is sent as a parameter.
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo WHERE name = ?","parameters":[{"stagingId":"' + GuidText(StagingId) + '","as":"text"}]}');
+        UnbindSubscription(CapStub);
+        // [THEN] LimitExceeded names the size and the limit; nothing is sent. The row was taken to measure it.
+        AssertProblem(Reply, 'LimitExceeded');
+        Assert.IsTrue(Reply.GetText('error').Contains(Format(1024)), 'Message names the limit: ' + Reply.GetText('error'));
+        Assert.IsTrue(Reply.GetText('error').Contains(Format(2000)), 'Message names the size: ' + Reply.GetText('error'));
+        AssertCalls(0);
+        Assert.IsFalse(BlobStaging.Exists(StagingId), 'Over-limit staged input is used up');
+    end;
+
+    local procedure VerifyStagedSqlWriteRefused()
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        Reply: JsonObject;
+        StagingId: Guid;
+    begin
+        // [GIVEN] Staged SQL that writes.
+        StagingId := StageText('DELETE FROM demo');
+        // [WHEN] It is sent as sqlStagingId.
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sqlStagingId":"' + GuidText(StagingId) + '"}');
+        // [THEN] The read-only rule refuses it before transport. The row was taken to read the SQL.
+        AssertProblem(Reply, 'InvalidParameter');
+        AssertCalls(0);
+        Assert.IsFalse(BlobStaging.Exists(StagingId), 'Refused staged SQL is used up');
+    end;
+
+    local procedure AssertInvalidInput(Body: Text; ExpectedCode: Text)
+    var
+        Reply: JsonObject;
+    begin
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", Body);
+        AssertProblem(Reply, ExpectedCode);
+    end;
+
+    local procedure StageText(Content: Text): Guid
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+        InStr: InStream;
+    begin
+        TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(Content);
+        TempBlob.CreateInStream(InStr);
+        exit(BlobStaging.Create(InStr, 'XODBCMSG.txt', 'text/plain', 'ODBC Test'));
+    end;
+
+    local procedure StageBase64(Content: Text): Guid
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        Base64: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+        InStr: InStream;
+    begin
+        TempBlob.CreateOutStream(OutStr);
+        Base64.FromBase64(Content, OutStr);
+        TempBlob.CreateInStream(InStr);
+        exit(BlobStaging.Create(InStr, 'XODBCMSG.bin', 'application/octet-stream', 'ODBC Test'));
+    end;
+
+    local procedure DeleteStaged(StagingId: Guid)
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        if BlobStaging.Take(StagingId, TempBlob) then;
+    end;
+
+    local procedure GuidText(Value: Guid): Text
+    begin
+        exit(Format(Value, 0, 4).ToLower());
     end;
 
     local procedure Invoke(MessageType: Enum "Message Type ori"; Body: Text) Reply: JsonObject
