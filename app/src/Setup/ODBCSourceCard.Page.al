@@ -43,6 +43,35 @@ page 10035498 "ODBC Source Card ori"
                     ToolTip = 'Specifies the driver or database system name reported by the last connection test.', Comment = 'is-IS=Tilgreinir heiti rekils eða gagnagrunnskerfis úr síðustu tengiprófun.';
                 }
             }
+            group(DatabaseDetection)
+            {
+                Caption = 'Database detection', Comment = 'is-IS=Greining gagnagrunns';
+                field("Database Kind"; Rec."Database Kind")
+                {
+                }
+                field("Collation"; Rec."Collation")
+                {
+                }
+                field("Code Page"; Rec."Code Page")
+                {
+                }
+                field("Platform Version"; Rec."Platform Version")
+                {
+                }
+                field("Database Role"; Rec."Database Role")
+                {
+                }
+                field("Detected At"; Rec."Detected At")
+                {
+                }
+                field(Companies; CompaniesText)
+                {
+                    Caption = 'Companies', Comment = 'is-IS=Fyrirtæki';
+                    ToolTip = 'Specifies company names found by the last source probe.', Comment = 'is-IS=Tilgreinir fyrirtækjaheiti sem fundust við síðustu greiningu uppsprettunnar.';
+                    Editable = false;
+                    MultiLine = true;
+                }
+            }
             group(Limits)
             {
                 Caption = 'Access and limits', Comment = 'is-IS=Aðgangur og takmarkanir';
@@ -144,12 +173,22 @@ page 10035498 "ODBC Source Card ori"
     }
 
     trigger OnAfterGetRecord()
+    var
+        DatabaseInfo: Codeunit "ODBC Database Info ori";
+        Info: JsonObject;
+        Company: JsonToken;
+        CompanyNames: TextBuilder;
     begin
+        Info := DatabaseInfo.Export(Rec);
+        foreach Company in Info.GetArray('companies') do
+            CompanyNames.AppendLine(Company.AsValue().AsText());
+        CompaniesText := CompanyNames.ToText();
         UpdateIndicators();
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
+        Clear(CompaniesText);
         HasConnectionString := false;
         HasAesKey := false;
     end;
@@ -176,6 +215,7 @@ page 10035498 "ODBC Source Card ori"
     end;
 
     var
+        CompaniesText: Text;
         HasConnectionString: Boolean;
         HasAesKey: Boolean;
         SaveFirstErr: Label 'Enter a code before you set a secret.', Comment = 'is-IS=Sláðu inn kóða áður en þú setur leyndarmál.';

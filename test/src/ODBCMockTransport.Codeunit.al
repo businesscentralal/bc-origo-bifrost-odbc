@@ -51,22 +51,83 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         if Source.Code = 'XODBCMCP' then begin
             if not Request.GetBoolean('readOnly') then
                 Error('The MCP fixture requires readOnly=true.');
+            if (Operation = 'Query') and not Request.Contains('databaseInfo') then begin
+                Request := Request.Clone().AsObject();
+                Request.Add('databaseInfo', FixtureDatabaseInfo(Source, Request));
+            end;
             case Operation of
                 'TestConnection':
                     Response.ReadFrom('{"driverName":"Mock ODBC=value","dbmsName":"MockDB","dbmsVersion":"1.0"}');
                 'GetSchema':
                     Response.ReadFrom('{"dbmsName":"MockDB","objects":[{"name":"https://public.invalid/demo","type":"TABLE","columns":[{"name":"id","type":"INTEGER","nullable":false}]}]}');
                 'Query':
-                    if Request.GetText('query') = 'SELECT short FROM XStagedEvidence' then
-                        Response := StagedEvidenceResult()
-                    else
-                        Response.ReadFrom('{"columns":["id","url","pair","secret"],"rows":[{"id":7,"url":"https://public.invalid/docs","pair":"key=value","secret":"prefix fake-relay-key suffix","note":"key=value https://example.org/a"},{"id":8},{"id":9}]}');
+                    case Request.GetText('query') of
+                        'SELECT LegacyText FROM XBlobEvidence':
+                            Response := LegacyBlobEvidenceResult(Request);
+                        'SELECT Note, Picture FROM XBlobEvidence':
+                            Response := BlobEvidenceResult(Request);
+                        'SELECT short FROM XStagedEvidence':
+                            Response := StagedEvidenceResult();
+                        else
+                            Response.ReadFrom('{"columns":["id","url","pair","secret"],"rows":[{"id":7,"url":"https://public.invalid/docs","pair":"key=value","secret":"prefix fake-relay-key suffix","note":"key=value https://example.org/a"},{"id":8},{"id":9}]}');
+                    end;
                 else
                     Error('The MCP fixture supports reads only.');
             end;
+            if (Operation = 'TestConnection') or (Operation = 'Query') then
+                if Request.GetText('query') <> 'SELECT id FROM XLegacyEvidence' then
+                    Response.Add('databaseInfo', FixtureDatabaseInfo(Source, Request));
+            if (Operation = 'Query') and not FixtureDatabaseInfo(Source, Request).GetBoolean('navDatabase') then
+                if Request.Contains('blobDecoding') then
+                    if Request.GetObject('blobDecoding').GetText('mode') <> 'none' then
+                        Response.Add('blobDecoding', 'disabled for non-NAV/BC database');
             exit;
         end;
         Response := Reply.Clone().AsObject();
+    end;
+
+    local procedure FixtureDatabaseInfo(Source: Record "ODBC Source ori"; Request: JsonObject) Info: JsonObject
+    begin
+        if (Request.GetText('query') <> '') and Request.Contains('databaseInfo') then
+            exit(Request.GetObject('databaseInfo'));
+        if Source.Description = 'XOTHER' then
+            Info.ReadFrom('{"databaseKind":"Other","navDatabase":false,"collation":"","codePage":0,"platformVersion":"","databaseRole":"Single","companies":[]}')
+        else
+            Info.ReadFrom('{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}');
+    end;
+
+    local procedure DecodeFixture(Request: JsonObject): Boolean
+    begin
+        if Request.Contains('databaseInfo') then
+            if not Request.GetObject('databaseInfo').GetBoolean('navDatabase') then
+                exit(false);
+        if Request.Contains('blobDecoding') then
+            if Request.GetObject('blobDecoding').Contains('mode') then
+                exit(Request.GetObject('blobDecoding').GetText('mode') <> 'none');
+        exit(true);
+    end;
+
+    local procedure LegacyBlobEvidenceResult(Request: JsonObject) Result: JsonObject
+    var
+        Policy: JsonObject;
+    begin
+        Result.ReadFrom('{"columns":["LegacyText"],"rows":[{"LegacyText":"AkV9W3t+YeIUAA=="}]}');
+        if not Request.Contains('blobDecoding') then
+            exit;
+        Policy := Request.GetObject('blobDecoding');
+        if Policy.GetText('mode') = 'none' then
+            exit;
+        if Policy.GetInteger('codePage') <> 850 then
+            Error('The legacy MCP fixture requires explicit code page 850.');
+        Result.ReadFrom('{"columns":["LegacyText"],"rows":[{"LegacyText":{"kind":"text","encoding":"nav-compressed+codepage-850","text":"þðæö","bytes":4}}],"blobDecoding":"supported"}');
+    end;
+
+    // Agent decoding is mocked here; real byte decoding is covered by the C# suite and BC SQL verification.
+    local procedure BlobEvidenceResult(Request: JsonObject) Result: JsonObject
+    begin
+        Result.ReadFrom('{"columns":["Note","Picture"],"rows":[{"Note":"G1hPREJDIG5vdGU6IEhhbGzDsyDDjXNsYW5kIQ==","Picture":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg=="}]}');
+        if DecodeFixture(Request) then
+            Result.ReadFrom('{"columns":["Note","Picture"],"rows":[{"Note":{"kind":"text","encoding":"nav-compressed+binarywriter-utf8","text":"XODBC note: Halló Ísland!","bytes":28},"Picture":{"kind":"binary","encoding":"raw","base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==","contentType":"image/png","bytes":70}}],"blobDecoding":"supported"}');
     end;
 
     // Short cells keep the secret-redaction scan bounded while the whole result exceeds 1 KB.

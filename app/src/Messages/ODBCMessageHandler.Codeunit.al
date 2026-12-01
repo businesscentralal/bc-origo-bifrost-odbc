@@ -14,6 +14,7 @@ codeunit 10035521 "ODBC Message Handler ori"
     procedure Execute(MessageType: Enum "Message Type ori"; var Argument: Record "Message Argument ori")
     var
         Source: Record "ODBC Source ori";
+        DatabaseInfo: Codeunit "ODBC Database Info ori";
         Request: JsonObject;
         Response: JsonObject;
         SourceText: Text;
@@ -59,6 +60,11 @@ codeunit 10035521 "ODBC Message Handler ori"
         end;
         if MessageType = MessageType::"ODBC.Source.Test" then
             CacheIdentity(Source, Response);
+        if Response.Contains('databaseInfo') then begin
+            Source.Get(Source.Code);
+            DatabaseInfo.Store(Source, Response.GetObject('databaseInfo'));
+            Response.Replace('databaseInfo', DatabaseInfo.Export(Source));
+        end;
         if MessageType = MessageType::"ODBC.Query.Run" then
             if not ApplyOutput(Source, StageRequested, Response, Argument) then
                 exit;
@@ -118,6 +124,10 @@ codeunit 10035521 "ODBC Message Handler ori"
         Staged.Add('contentType', StagedContentTypeTok);
         Staged.Add('byteSize', ByteSize);
         Staged.Add('truncated', Response.GetBoolean('truncated'));
+        if Response.Contains('databaseInfo') then
+            Staged.Add('databaseInfo', Response.GetObject('databaseInfo'));
+        if Response.Contains('blobDecoding') then
+            Staged.Add('blobDecoding', Response.GetText('blobDecoding'));
         Response := Staged;
         exit(true);
     end;
@@ -153,6 +163,7 @@ codeunit 10035521 "ODBC Message Handler ori"
     local procedure TryExecute(MessageType: Enum "Message Type ori"; Source: Record "ODBC Source ori"; Request: JsonObject; var Response: JsonObject; var StageRequested: Boolean)
     var
         Client: Codeunit "ODBC Client ori";
+        DatabaseInfo: Codeunit "ODBC Database Info ori";
         Reader: Codeunit "ODBC Reader ori";
         Statement: Codeunit "ODBC Read Statement ori";
         Items: JsonArray;
@@ -169,6 +180,8 @@ codeunit 10035521 "ODBC Message Handler ori"
         Version: Text;
         Column: Text;
         OutputMode: Text;
+        BlobDecoding: JsonObject;
+        DecodingStatus: Text;
         MaxRows: Integer;
         StartedAt: DateTime;
     begin
@@ -176,7 +189,7 @@ codeunit 10035521 "ODBC Message Handler ori"
         case MessageType of
             MessageType::"ODBC.Source.List":
                 begin
-                    Source.SetLoadFields(Code, Description, "Driver Name", "DBMS Name", "Read Only", Blocked, SystemId, "Relay Connection Code", "Blob Container Code");
+                    Source.SetLoadFields(Code, Description, "Driver Name", "DBMS Name", "Read Only", Blocked, SystemId, "Relay Connection Code", "Blob Container Code", "Database Kind", Collation, "Code Page", "Platform Version", "Database Role", "Detected At");
                     Source.ReadIsolation := IsolationLevel::ReadCommitted;
                     if Source.FindSet() then
                         repeat
@@ -187,6 +200,8 @@ codeunit 10035521 "ODBC Message Handler ori"
                             Item.Add('dbmsName', SafeText(Source, Source."DBMS Name"));
                             Item.Add('readOnly', Source."Read Only");
                             Item.Add('blocked', Source.Blocked);
+                            Sanitize(Source, DatabaseInfo.Export(Source).AsToken(), CleanToken);
+                            Item.Add('databaseInfo', CleanToken);
                             Items.Add(Item);
                         until Source.Next() = 0;
                     Response.Add('sources', Items);
@@ -199,6 +214,10 @@ codeunit 10035521 "ODBC Message Handler ori"
                     Response.Add('dbmsName', SafeText(Source, Dbms));
                     Response.Add('dbmsVersion', SafeText(Source, Version));
                     Response.Add('roundTripMs', CurrentDateTime() - StartedAt);
+                    if Client.GetDatabaseInfo().Keys().Count() > 0 then begin
+                        Sanitize(Source, Client.GetDatabaseInfo().AsToken(), CleanToken);
+                        Response.Add('databaseInfo', CleanToken);
+                    end;
                 end;
             MessageType::"ODBC.Schema.Get":
                 begin
@@ -268,7 +287,24 @@ codeunit 10035521 "ODBC Message Handler ori"
                             exit;
                         end;
                     end;
-                    Client.Query(Source.Code, SQL, Parameters, MaxRows, Reader);
+                    if Request.Get('blobDecoding', Token) then begin
+                        if not Token.IsObject() then begin
+                            Response.Add('invalidParameter', 'blobDecoding');
+                            exit;
+                        end;
+                        BlobDecoding := Token.AsObject();
+                        if not Client.IsValidBlobDecoding(BlobDecoding) then begin
+                            Response.Add('invalidParameter', 'blobDecoding');
+                            exit;
+                        end;
+                    end;
+                    Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
+                    if Client.GetDatabaseInfo().Keys().Count() > 0 then begin
+                        Sanitize(Source, Client.GetDatabaseInfo().AsToken(), CleanToken);
+                        Response.Add('databaseInfo', CleanToken);
+                    end;
+                    if DecodingStatus <> '' then
+                        Response.Add('blobDecoding', DecodingStatus);
                     foreach Column in Reader.GetColumns() do
                         Columns.Add(SafeText(Source, Column));
                     while Reader.Read() do begin
@@ -281,6 +317,8 @@ codeunit 10035521 "ODBC Message Handler ori"
                     Response.Add('truncated', Reader.IsTruncated());
                 end;
         end;
+        if Response.Contains('databaseInfo') then
+            DatabaseInfo.Validate(Response.GetObject('databaseInfo'));
     end;
 
     local procedure Refuse(var Argument: Record "Message Argument ori"; ErrorCode: Enum "Bifrost Error Code ori"; Parameter: Text; Message: Text; NextStep: Text)

@@ -2,14 +2,14 @@ namespace Origo.Bifrost.ODBC;
 
 using Origo.Bifrost;
 
-/// <summary>Tests an ODBC source and returns its driver and database identity.</summary>
+/// <summary>Tests a source and stores its database kind, collation, code page, platform version, role and companies.</summary>
 codeunit 10035518 "ODBC Src Test Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
     Access = Internal;
 
     var
         Contracts: Codeunit "ODBC Contract Parts ori";
-        DescriptionLbl: Label 'Tests an ODBC source and returns its driver and database identity.', MaxLength = 250, Comment = 'is-IS=Prófar ODBC-uppsprettu og skilar rekli og auðkenni gagnagrunns.';
+        DescriptionLbl: Label 'Tests a source and stores its database kind, collation, code page, platform version, role and companies.', MaxLength = 250, Comment = 'is-IS=Prófar uppsprettu og vistar tegund gagnagrunns, röðun, stafasett, kerfisútgáfu, hlutverk og fyrirtæki.';
 
     /// <summary>Reports availability.</summary>
     procedure IsEnabled(): Boolean

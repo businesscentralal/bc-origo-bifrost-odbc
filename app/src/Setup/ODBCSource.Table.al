@@ -13,6 +13,48 @@ table 10035493 "ODBC Source ori"
 
     fields
     {
+        field(14; "Database Kind"; Enum "ODBC Database Kind ori")
+        {
+            Caption = 'Database kind', Comment = 'is-IS=Tegund gagnagrunns';
+            ToolTip = 'Specifies whether the last probe identified a NAV/BC database.', Comment = 'is-IS=Tilgreinir hvort síðasta greining fann NAV/BC-gagnagrunn.';
+            Editable = false;
+        }
+        field(15; "Collation"; Text[128])
+        {
+            Caption = 'Collation', Comment = 'is-IS=Röðun';
+            ToolTip = 'Specifies the database collation reported by the source.', Comment = 'is-IS=Tilgreinir röðun gagnagrunnsins sem uppsprettan tilkynnti.';
+            Editable = false;
+        }
+        field(16; "Code Page"; Integer)
+        {
+            Caption = 'Code page', Comment = 'is-IS=Stafasett';
+            ToolTip = 'Specifies the code page derived from the database collation.', Comment = 'is-IS=Tilgreinir stafasettið sem er leitt af röðun gagnagrunnsins.';
+            Editable = false;
+        }
+        field(17; "Platform Version"; Text[100])
+        {
+            Caption = 'Platform version', Comment = 'is-IS=Útgáfa kerfis';
+            ToolTip = 'Specifies the NAV/BC version read from its system tables, not the SQL Server version.', Comment = 'is-IS=Tilgreinir NAV/BC-útgáfuna úr kerfistöflum, ekki útgáfu SQL Server.';
+            Editable = false;
+        }
+        field(18; "Database Role"; Enum "ODBC Database Role ori")
+        {
+            Caption = 'Database role', Comment = 'is-IS=Hlutverk gagnagrunns';
+            ToolTip = 'Specifies whether the database is single, tenant or application.', Comment = 'is-IS=Tilgreinir hvort gagnagrunnurinn er stakur, leigjandi eða forrit.';
+            Editable = false;
+        }
+        field(19; "Companies"; Blob)
+        {
+            Caption = 'Companies', Comment = 'is-IS=Fyrirtæki';
+            ToolTip = 'Specifies company names discovered from NAV/BC table prefixes.', Comment = 'is-IS=Tilgreinir fyrirtækjaheiti sem fundust í forskeytum NAV/BC-taflna.';
+            SubType = Memo;
+        }
+        field(20; "Detected At"; DateTime)
+        {
+            Caption = 'Detected at', Comment = 'is-IS=Greint þann';
+            ToolTip = 'Specifies when the source detection was last stored. Test the source to refresh it.', Comment = 'is-IS=Tilgreinir hvenær greining uppsprettunnar var síðast vistuð. Prófaðu uppsprettuna til að endurnýja hana.';
+            Editable = false;
+        }
         field(1; "Code"; Code[20])
         {
             Caption = 'Code', Comment = 'is-IS=Kóði';
@@ -26,6 +68,12 @@ table 10035493 "ODBC Source ori"
         {
             Caption = 'Relay connection', Comment = 'is-IS=Relay-tenging';
             TableRelation = "ODBC Relay Connection ori";
+
+            trigger OnValidate()
+            begin
+                if "Relay Connection Code" <> xRec."Relay Connection Code" then
+                    ResetDatabaseInfo();
+            end;
         }
         field(4; "Blob Container Code"; Code[20])
         {
@@ -67,6 +115,12 @@ table 10035493 "ODBC Source ori"
         field(11; Transport; Enum "ODBC Transport ori")
         {
             Caption = 'Transport', Comment = 'is-IS=Flutningsleið';
+
+            trigger OnValidate()
+            begin
+                if Transport <> xRec.Transport then
+                    ResetDatabaseInfo();
+            end;
         }
         field(12; "DBMS Name"; Text[100])
         {
@@ -96,6 +150,27 @@ table 10035493 "ODBC Source ori"
             "Timeout (s)" := 60;
         if "Inline Result Limit (KB)" = 0 then
             "Inline Result Limit (KB)" := 1024;
+    end;
+
+    trigger OnModify()
+    var
+        StoredSource: Record "ODBC Source ori";
+    begin
+        if StoredSource.Get(Code) then
+            if (Transport <> StoredSource.Transport) or ("Relay Connection Code" <> StoredSource."Relay Connection Code") then
+                ResetDatabaseInfo();
+    end;
+
+    /// <summary>Invalidates the cached probe when the source connection changes.</summary>
+    internal procedure ResetDatabaseInfo()
+    begin
+        "Database Kind" := "Database Kind"::Unknown;
+        Clear(Collation);
+        Clear("Code Page");
+        Clear("Platform Version");
+        Clear("Database Role");
+        Clear(Companies);
+        Clear("Detected At");
     end;
 
     trigger OnDelete()

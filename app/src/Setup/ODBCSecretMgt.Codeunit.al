@@ -22,6 +22,7 @@ codeunit 10035501 "ODBC Secret Mgt ori"
             exit;
         end;
         IsolatedStorage.Set(StorageKey(OwnerId, SecretKind), Value, DataScope::Company);
+        InvalidateDatabaseInfo(OwnerId, SecretKind);
     end;
 
     /// <summary>Returns whether the secret is stored. The value itself is never returned.</summary>
@@ -42,6 +43,20 @@ codeunit 10035501 "ODBC Secret Mgt ori"
     begin
         if HasSecret(OwnerId, SecretKind) then
             IsolatedStorage.Delete(StorageKey(OwnerId, SecretKind), DataScope::Company);
+        InvalidateDatabaseInfo(OwnerId, SecretKind);
+    end;
+
+    local procedure InvalidateDatabaseInfo(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori")
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        if SecretKind <> SecretKind::ConnectionString then
+            exit;
+        if Source.GetBySystemId(OwnerId) then
+            if Source."Database Kind" <> Source."Database Kind"::Unknown then begin
+                Source.ResetDatabaseInfo();
+                Source.Modify();
+            end;
     end;
 
     /// <summary>Removes every secret of a record, called when the record is deleted.</summary>
@@ -53,7 +68,8 @@ codeunit 10035501 "ODBC Secret Mgt ori"
     begin
         foreach KindOrdinal in SecretKind.Ordinals() do begin
             SecretKind := Enum::"ODBC Secret Kind ori".FromInteger(KindOrdinal);
-            DeleteSecret(OwnerId, SecretKind);
+            if HasSecret(OwnerId, SecretKind) then
+                IsolatedStorage.Delete(StorageKey(OwnerId, SecretKind), DataScope::Company);
         end;
     end;
 

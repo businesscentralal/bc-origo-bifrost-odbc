@@ -875,7 +875,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Request: JsonObject;
         CanEdit: Boolean;
     begin
-        Mock.SetResponse('{"driverName":"Read Role Driver","dbmsName":"ReadRoleDB","dbmsVersion":"1.0"}');
+        Mock.SetResponse('{"driverName":"Read Role Driver","dbmsName":"ReadRoleDB","dbmsVersion":"1.0","databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["XDemo"]}}');
         Request.Add('source', 'XODBCMSG');
         TempArgument.Init();
         TempArgument.Insert();
@@ -888,6 +888,8 @@ codeunit 98140 "ODBC Messages Tst ori"
         Source.Get('XODBCMSG');
         Assert.AreEqual('ReadRoleDB', Source."DBMS Name", 'Handler caches the identity under the Read role');
         Assert.AreEqual('Read Role Driver', Source."Driver Name", 'Handler caches the driver under the Read role');
+        Assert.AreEqual(Source."Database Kind"::BC, Source."Database Kind", 'Read role stores detection through the handler');
+        Assert.AreEqual(1252, Source."Code Page", 'Read role stores the code page');
         // Last step: asserterror rolls back the uncommitted fixture together with the refused edit.
         LowerPermissions.SetExactPermissionSet('BIFROST ODBCRead ori');
         Source."Read Only" := false;
