@@ -5,6 +5,7 @@ All notable changes to Bifrost ODBC are documented here.
 ## [Unreleased]
 
 ### Added
+- Issue #8: English and Icelandic setup, Azure prerequisites (rewritten from Gunnar's Azure Setup guide), local-agent installation entry points, read-operation overviews, troubleshooting and glossary. All seven ODBC pages link to bilingual repository help while the app is unreleased. No public-site pages or object IDs added; help metadata updated on pages 10035494–10035499 and 10035503. The help-link guard validates repository targets and preserves its public-site checks, with missing-language, invalid-route and public-mode regression coverage.
 - #20: NAV/BC source detection controls automatic BLOB decoding; explicit `none` opts out and other databases always keep raw values. Source.Test refreshes stored detection; Source.List and the read-only source card expose kind, collation/code page, platform version, role, companies and probe time. Added enums 10035524–10035525 and codeunit 10035526. New Icelandic captions and ToolTips: [TRANSLATED].
 - #20: opt-in local-agent BLOB decoding for `ODBC.Query.Run` (`auto`/`listed`, NAV compression, BinaryWriter UTF-8 notes, NAV 2009 R2 Windows/OEM text with an explicit per-query-source codePage, and binary content types), AL policy pass-through and older-agent support metadata. Test codeunit 98150 "ODBC Blob Decode Tst ori" and test fixture codeunit 98151 "ODBC Blob Fixture ori".
 

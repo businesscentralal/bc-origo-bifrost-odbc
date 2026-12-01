@@ -19,6 +19,17 @@ Foundation discovers this app on **Bifrost Setup** through its application regis
 `BIFROST ODBCFull ori` or `BIFROST ODBCRead ori` alongside the appropriate Foundation role. The object allocation is
 recorded in [.claude/CLAUDE.md](.claude/CLAUDE.md).
 
+## Setup and help
+
+Repository help: [English](app/docs/en-us/setup.md) / [Íslenska](app/docs/is-is/setup.md).
+These guides cover Azure prerequisites, BC setup, local-agent installation, troubleshooting and read operations.
+Each ODBC page opens its own help file in the client language. The app is unreleased: these links require access
+to this repository and resolve on `main` after merge. No ODBC content is published to the public site.
+Message-type overviews stay in the app repository; the installed runtime contracts remain authoritative.
+
+Validate links with `tools/Test-HelpLinks.ps1` (no public-site checkout needed in repository-help mode).
+Run `tools/Test-RepositoryHelpLinks.ps1` for the guard regression cases.
+
 ## Read ODBC data through the queue
 
 ```json

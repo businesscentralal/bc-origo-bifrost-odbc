@@ -1,0 +1,31 @@
+---
+title: ODBC read operations
+audience: admin, developer
+keywords: ODBC, Azure Relay, setup, local agent
+locale: en-us
+---
+
+# ODBC read operations
+
+Integrators use these operations to discover configured sources and read their data. This reference stays in the app repository; it is not public-site copy. Read the current contract in **Bifrost Message Types**, through the MCP discovery tools, or with `Help.MessageTypes.Get` and `Help.Implementation.Get`. The installed app owns parameter definitions, examples and errors; this page explains when to use each operation.
+
+| Message type | What it does and when to use it |
+| --- | --- |
+| `ODBC.Source.List` | Lists configured source codes, descriptions, read-only/blocked flags and cached public driver/database identity. Use it to choose a source. Blocked sources are visible but cannot be called. It does not expose connection strings, DSNs, relay/blob details or keys. |
+| `ODBC.Source.Test` | Connects through the local agent, returns driver/DBMS identity and elapsed time, and refreshes cached database detection. Use it after setup or a connection change. It is a real connectivity check, unlike the source card’s local Validate setup action. |
+| `ODBC.Schema.Get` | Reads tables/views and their columns, including names, types and nullability, with the database dialect. Use it before composing SQL; the optional object filter limits the catalog request. |
+| `ODBC.Query.Run` | Runs a single SELECT with positional parameters and a bounded row count. Returns typed rows/columns or a Foundation Blob Staging reference. Use it for data reads after discovery and schema inspection. It can report NAV/BC identity and decode supported BLOB fields. |
+
+## Read safely
+
+Use positional `?` parameters for values; do not concatenate input into SQL. Agent message types remain read-only even on a source that permits AL writes. There is no ODBC write message type. Database permissions must enforce read-only access as well.
+
+The query operation rejects multiple statements, comments and write/DDL/EXEC constructs outside quoted values. An empty query result still returns column metadata. Inspect `truncated` when results reach a limit; requesting more rows than the configured cap fails rather than raising the cap. Driver, request-size and timeout limits also apply.
+
+## Handle large results and NAV/BC BLOBs
+
+Inline output is the default. Explicit staged output, or an inline result exceeding the source’s inline limit, stores the JSON result in Foundation Blob Staging and returns `stagingId`; it does not return inline rows as well. Use the installed downstream staging operations described by live help to consume that reference. Staging does not bypass the local agent’s response-size limit or the Foundation staging cap.
+
+On detected NAV/BC sources, omitted BLOB-decoding options select automatic decoding. Other databases keep raw values. Explicitly disable decoding to retain raw Base64, or select known columns and the appropriate text/binary format. Legacy NAV text may need an explicit OEM/ANSI code page; do not guess from how a few characters look. Older agents can report that decoding is unsupported, so inspect that status before assuming a value was decoded.
+
+Next: discover the live contract in **Bifrost Message Types** and start with a small read against approved demo data. Use [Troubleshooting](troubleshooting.md) for setup and limit failures.

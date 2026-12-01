@@ -1,0 +1,9 @@
+# ODBC-uppsprettur
+
+Kerfisstjórar finna uppsettar ODBC-uppsprettur hér. Opnaðu **ODBC-uppsprettur** með Alt+Q. Uppspretta tengir saman relay-tengingu, valkvæðan blob-gám, varða gagnagrunnstengingu og takmarkanir.
+
+Listinn sýnir **Kóða**, **Lýsingu**, **Relay-tengingu**, **Eingöngu lestur** og **Læst**. Læst uppspretta er áfram sýnileg en ekki hægt að nota hana. Listinn er ekki til beinnar breytingar.
+
+Veldu **Nýtt** eða opnaðu færslu til að fylla út [spjald uppsprettu](odbc-source.md). Haltu eingöngu lestri virkum fyrir aðstoðarmenn; aðgerðir þeirra eru alltaf til lestrar. Næst: sannreyndu uppsetningu á spjaldinu áður en tengingin er prófuð.
+
+[Uppsetningarleiðbeining](../../docs/is-is/setup.md).

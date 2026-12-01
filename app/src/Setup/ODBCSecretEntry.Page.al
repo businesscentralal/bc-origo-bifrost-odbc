@@ -6,6 +6,7 @@ namespace Origo.Bifrost.ODBC;
 page 10035503 "ODBC Secret Entry ori"
 {
     Caption = 'Enter Secret', Comment = 'is-IS=Setja inn leyndarmál';
+    ContextSensitiveHelpPage = 'odbc-secret-entry.md';
     PageType = StandardDialog;
     ApplicationArea = All;
     Extensible = false;

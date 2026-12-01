@@ -1,0 +1,29 @@
+# ODBC Source
+
+Administrators configure a source’s connection and read limits here. Open **ODBC Sources** with Alt+Q and choose **New** or open a record.
+
+| Field or group | Use |
+| --- | --- |
+| Code and Description | Internal identifier and a description without secrets, for example `DEMO-ODBC`. |
+| Transport | Select Relay for the local agent. |
+| Relay connection | Select an existing [relay connection](odbc-relay-connection.md). |
+| Blob container | Optional [Azure container](odbc-blob-container.md) for large transport payloads; configure the same container in the service. |
+| Driver / DBMS name | Read-only identity from the last connection test. |
+| Database detection | Read-only database kind, collation, code page, platform version, role, companies and detection time. A connection change invalidates cached values; refresh them with a connection test. |
+| Read only | Enabled by default. Refuses AL writes; clearing it does not allow assistant writes. |
+| Blocked | Prevents use of the source. |
+| Row cap | Positive value, default 10,000. The bundled agent also returns at most 10,000 rows. |
+| Timeout (s) | Positive value, default 60. The bundled agent does not exceed 60 seconds. |
+| Inline result limit (KB) | 1–15,360, default 1,024. Larger results are stored in Foundation Blob Staging and return a reference. |
+| Has connection string / Has AES key | Whether secrets are stored, not their values or validity. |
+| AES vector | Base64 value representing a 16-byte vector, exactly matching the service. The vector is not secret. |
+
+## Actions
+
+- **Set connection string**: store `<odbc-connection>` in the [secret dialog](odbc-secret-entry.md). It must match an approved service connection exactly.
+- **Set AES key**: store `<base64-aes-key>` through the same dialog. The key and vector must match the service.
+- **Validate setup**: checks that the source is not blocked and required connection fields and secrets exist. It also checks the selected blob container’s secret. It contacts neither Azure nor the database; run a connection test separately.
+
+Next: follow the [setup guide](../../docs/en-us/setup.md) for a safe connection check. See [Troubleshooting](../../docs/en-us/troubleshooting.md) if validation or a read fails.
+
+[Setup guide](../../docs/en-us/setup.md).
