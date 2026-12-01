@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 using Origo.Bifrost;
+using System.Text;
 using System.Utilities;
 
 /// <summary>Validates agent requests before transport and returns only redacted, typed read results.</summary>
@@ -47,6 +48,12 @@ codeunit 10035521 "ODBC Message Handler ori"
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'source', SourceBlockedLbl, UnblockLbl);
                 exit;
             end;
+        end;
+        if MessageType = MessageType::"ODBC.Query.Run" then begin
+            // Resolve staged input on a copy; the redacted request kept for Foundation stays unchanged.
+            Request := Request.Clone().AsObject();
+            if not ResolveStagedInput(Source, Request, Argument) then
+                exit;
         end;
         if not TryExecute(MessageType, Source, Request, Response, StageRequested) then begin
             // Untrusted transport diagnostics and request values never enter the message error or log.
@@ -159,13 +166,265 @@ codeunit 10035521 "ODBC Message Handler ori"
     begin
     end;
 
+    /// <summary>
+    /// Replaces staged input with its content before transport. sqlStagingId becomes sql; a parameter
+    /// {"stagingId":...,"as":"binary|text"} becomes {"binary":"base64"} or a text value. Every row is
+    /// checked with Exists, and every check that does not need the content runs, before the rows are taken
+    /// (used up). Only the size limit and the read-only check of staged SQL refuse after that. Nothing reaches the agent on refusal.
+    /// </summary>
+    /// <returns>False when an error response was returned.</returns>
+    local procedure ResolveStagedInput(Source: Record "ODBC Source ori"; var Request: JsonObject; var Argument: Record "Message Argument ori"): Boolean
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        Base64: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
+        StagedIds: List of [Guid];
+        Positions: List of [Integer];
+        Modes: List of [Text];
+        Parameters: JsonArray;
+        Resolved: JsonArray;
+        BlobDecoding: JsonObject;
+        Binary: JsonObject;
+        Probe: JsonObject;
+        Token: JsonToken;
+        InStr: InStream;
+        StagingId: Guid;
+        Content: Text;
+        Mode: Text;
+        ParameterName: Text;
+        InvalidParameter: Text;
+        SQL: Text;
+        TotalBytes: BigInteger;
+        Index: Integer;
+        MaxRows: Integer;
+        StageRequested: Boolean;
+    begin
+        if Request.Get('sqlStagingId', Token) then begin
+            if Request.Contains('sql') then begin
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, 'sqlStagingId', StagedInputInvalidLbl, StagedInputNextLbl);
+                exit(false);
+            end;
+            if not ReadGuid(Token, StagingId) then begin
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameterFormat, 'sqlStagingId', StagedInputInvalidLbl, StagedInputNextLbl);
+                exit(false);
+            end;
+            StagedIds.Add(StagingId);
+            Positions.Add(-1);
+            Modes.Add('text');
+        end;
+        if Request.Get('parameters', Token) then
+            if Token.IsArray() then begin
+                Parameters := Token.AsArray();
+                for Index := 0 to Parameters.Count() - 1 do begin
+                    Parameters.Get(Index, Token);
+                    if Token.IsObject() then begin
+                        if not ReadStagedParameter(Token.AsObject(), StagingId, Mode) or StagedIds.Contains(StagingId) then begin
+                            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, 'parameters', StagedInputInvalidLbl, StagedInputNextLbl);
+                            exit(false);
+                        end;
+                        StagedIds.Add(StagingId);
+                        Positions.Add(Index);
+                        Modes.Add(Mode);
+                    end;
+                end;
+            end;
+        if StagedIds.Count() = 0 then
+            exit(true);
+        // Foreign, unknown and used ids read the same: not found. Nothing is used up yet.
+        for Index := 1 to StagedIds.Count() do
+            if not BlobStaging.Exists(StagedIds.Get(Index)) then begin
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::RecordNotFound, StagedParameterName(Positions.Get(Index)), StagingNotFoundLbl, StagingNotFoundNextLbl);
+                exit(false);
+            end;
+        // Every check that does not need the staged content runs before any row is used up.
+        Resolved := Parameters.Clone().AsArray();
+        for Index := 1 to StagedIds.Count() do
+            if Positions.Get(Index) >= 0 then
+                Resolved.Set(Positions.Get(Index), '');
+        Probe := Request.Clone().AsObject();
+        if Probe.Contains('parameters') then
+            Probe.Replace('parameters', Resolved);
+        if Probe.Contains('sqlStagingId') then
+            Probe.Add('sql', '');
+        InvalidParameter := ParseQueryRequest(Source, Probe, not Request.Contains('sqlStagingId'), SQL, Resolved, MaxRows, BlobDecoding, StageRequested);
+        if InvalidParameter <> '' then begin
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, InvalidParameter, InvalidRequestLbl, ReadContractLbl);
+            exit(false);
+        end;
+        // Use up every row in the caller's transaction. A row taken by a concurrent call refuses the request.
+        Resolved := Parameters.Clone().AsArray();
+        for Index := 1 to StagedIds.Count() do begin
+            ParameterName := StagedParameterName(Positions.Get(Index));
+            Clear(TempBlob);
+            if not BlobStaging.Take(StagedIds.Get(Index), TempBlob) then begin
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::RecordNotFound, ParameterName, StagingNotFoundLbl, StagingNotFoundNextLbl);
+                exit(false);
+            end;
+            TotalBytes += TempBlob.Length();
+            if TotalBytes > MaxStagedInputBytes() then begin
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, ParameterName, StrSubstNo(StagedInputTooLargeErr, TotalBytes, MaxStagedInputBytes()), StagedInputTooLargeNextLbl);
+                exit(false);
+            end;
+            if Modes.Get(Index) = 'binary' then begin
+                TempBlob.CreateInStream(InStr);
+                Clear(Binary);
+                Binary.Add('binary', Base64.ToBase64(InStr));
+                Resolved.Set(Positions.Get(Index), Binary);
+            end else begin
+                TempBlob.CreateInStream(InStr, TextEncoding::UTF8);
+                Content := '';
+                InStr.Read(Content);
+                if Positions.Get(Index) < 0 then
+                    Request.Add('sql', Content)
+                else
+                    Resolved.Set(Positions.Get(Index), Content);
+            end;
+        end;
+        Request.Remove('sqlStagingId');
+        if Request.Contains('parameters') then
+            Request.Replace('parameters', Resolved);
+        // Only staged SQL can still fail here; its read-only check needs the content.
+        InvalidParameter := ParseQueryRequest(Source, Request, true, SQL, Resolved, MaxRows, BlobDecoding, StageRequested);
+        if InvalidParameter <> '' then begin
+            if InvalidParameter = 'sql' then
+                InvalidParameter := 'sqlStagingId';
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, InvalidParameter, InvalidRequestLbl, ReadContractLbl);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    local procedure StagedParameterName(Position: Integer): Text
+    begin
+        if Position < 0 then
+            exit('sqlStagingId');
+        exit('parameters');
+    end;
+
+    /// <summary>Reads {"stagingId":"guid"} with an optional "as" of binary (default) or text, and nothing else.</summary>
+    local procedure ReadStagedParameter(Item: JsonObject; var StagingId: Guid; var Mode: Text): Boolean
+    var
+        Token: JsonToken;
+        PropertyName: Text;
+    begin
+        foreach PropertyName in Item.Keys() do
+            if not (PropertyName in ['stagingId', 'as']) then
+                exit(false);
+        if not Item.Get('stagingId', Token) then
+            exit(false);
+        if not ReadGuid(Token, StagingId) then
+            exit(false);
+        Mode := 'binary';
+        if Item.Get('as', Token) then
+            if not ReadString(Token, Mode) then
+                exit(false);
+        exit(Mode in ['binary', 'text']);
+    end;
+
+    /// <summary>True for the resolved binary form {"binary":"base64"}; callers never send it directly.</summary>
+    local procedure IsBinaryParameter(Token: JsonToken): Boolean
+    var
+        Value: JsonToken;
+        Text: Text;
+    begin
+        if not Token.IsObject() then
+            exit(false);
+        if Token.AsObject().Keys().Count() <> 1 then
+            exit(false);
+        if not Token.AsObject().Get('binary', Value) then
+            exit(false);
+        exit(ReadString(Value, Text));
+    end;
+
+    local procedure ReadGuid(Token: JsonToken; var Value: Guid): Boolean
+    var
+        GuidText: Text;
+    begin
+        if not ReadString(Token, GuidText) then
+            exit(false);
+        if StrLen(GuidText) <> 36 then
+            exit(false);
+        if not Evaluate(Value, GuidText) then
+            exit(false);
+        exit(not IsNullGuid(Value));
+    end;
+
+    /// <summary>Largest total staged input per call, 4 MB (4194304 bytes): base64 still fits the 8 MiB agent request bound.</summary>
+    local procedure MaxStagedInputBytes() MaxBytes: BigInteger
+    begin
+        MaxBytes := 4194304;
+        OnGetMaxStagedInputBytes(MaxBytes);
+    end;
+
+    /// <summary>Test seam: lets the test app lower the staged input limit.</summary>
+    /// <param name="MaxBytes">The staged input limit in bytes.</param>
+    [InternalEvent(false)]
+    local procedure OnGetMaxStagedInputBytes(var MaxBytes: BigInteger)
+    begin
+    end;
+
+    /// <summary>Validates the ODBC.Query.Run request without calling the agent.</summary>
+    /// <returns>The name of the first invalid parameter, or empty when the request is valid.</returns>
+    local procedure ParseQueryRequest(Source: Record "ODBC Source ori"; Request: JsonObject; CheckSql: Boolean; var SQL: Text; var Parameters: JsonArray; var MaxRows: Integer; var BlobDecoding: JsonObject; var StageRequested: Boolean): Text
+    var
+        Client: Codeunit "ODBC Client ori";
+        Statement: Codeunit "ODBC Read Statement ori";
+        Token: JsonToken;
+        MaxRowsText: Text;
+        OutputMode: Text;
+    begin
+        if not Request.Get('sql', Token) then
+            exit('sql');
+        if not ReadString(Token, SQL) then
+            exit('sql');
+        if Request.Get('parameters', Token) then begin
+            if not Token.IsArray() then
+                exit('parameters');
+            Parameters := Token.AsArray();
+        end;
+        foreach Token in Parameters do
+            if not (Token.IsValue() or IsBinaryParameter(Token)) then
+                exit('parameters');
+        if Request.Get('output', Token) then begin
+            if not ReadString(Token, OutputMode) then
+                exit('output');
+            case OutputMode of
+                'inline':
+                    StageRequested := false;
+                'staged':
+                    StageRequested := true;
+                else
+                    exit('output');
+            end;
+        end;
+        if CheckSql and not Statement.IsReadOnly(SQL, Parameters.Count()) then
+            exit('sql');
+        MaxRows := Source."Row Cap";
+        if Request.Get('maxRows', Token) then begin
+            if not Token.IsValue() then
+                exit('maxRows');
+            Token.WriteTo(MaxRowsText);
+            if not Evaluate(MaxRows, MaxRowsText, 9) then
+                MaxRows := 0;
+            if (MaxRows < 1) or (MaxRows > Source."Row Cap") then
+                exit('maxRows');
+        end;
+        if Request.Get('blobDecoding', Token) then begin
+            if not Token.IsObject() then
+                exit('blobDecoding');
+            BlobDecoding := Token.AsObject();
+            if not Client.IsValidBlobDecoding(BlobDecoding) then
+                exit('blobDecoding');
+        end;
+        exit('');
+    end;
+
     [TryFunction]
     local procedure TryExecute(MessageType: Enum "Message Type ori"; Source: Record "ODBC Source ori"; Request: JsonObject; var Response: JsonObject; var StageRequested: Boolean)
     var
         Client: Codeunit "ODBC Client ori";
         DatabaseInfo: Codeunit "ODBC Database Info ori";
         Reader: Codeunit "ODBC Reader ori";
-        Statement: Codeunit "ODBC Read Statement ori";
         Items: JsonArray;
         Parameters: JsonArray;
         Columns: JsonArray;
@@ -174,12 +433,11 @@ codeunit 10035521 "ODBC Message Handler ori"
         CleanToken: JsonToken;
         SQL: Text;
         ObjectFilter: Text;
-        MaxRowsText: Text;
         Driver: Text;
         Dbms: Text;
         Version: Text;
         Column: Text;
-        OutputMode: Text;
+        InvalidParameter: Text;
         BlobDecoding: JsonObject;
         DecodingStatus: Text;
         MaxRows: Integer;
@@ -233,70 +491,10 @@ codeunit 10035521 "ODBC Message Handler ori"
                 end;
             MessageType::"ODBC.Query.Run":
                 begin
-                    if not Request.Get('sql', Token) then begin
-                        Response.Add('invalidParameter', 'sql');
+                    InvalidParameter := ParseQueryRequest(Source, Request, true, SQL, Parameters, MaxRows, BlobDecoding, StageRequested);
+                    if InvalidParameter <> '' then begin
+                        Response.Add('invalidParameter', InvalidParameter);
                         exit;
-                    end;
-                    if not ReadString(Token, SQL) then begin
-                        Response.Add('invalidParameter', 'sql');
-                        exit;
-                    end;
-                    if Request.Get('parameters', Token) then begin
-                        if not Token.IsArray() then begin
-                            Response.Add('invalidParameter', 'parameters');
-                            exit;
-                        end;
-                        Parameters := Token.AsArray();
-                    end;
-                    foreach Token in Parameters do
-                        if not Token.IsValue() then begin
-                            Response.Add('invalidParameter', 'parameters');
-                            exit;
-                        end;
-                    if Request.Get('output', Token) then begin
-                        if not ReadString(Token, OutputMode) then begin
-                            Response.Add('invalidParameter', 'output');
-                            exit;
-                        end;
-                        case OutputMode of
-                            'inline':
-                                StageRequested := false;
-                            'staged':
-                                StageRequested := true;
-                            else begin
-                                Response.Add('invalidParameter', 'output');
-                                exit;
-                            end;
-                        end;
-                    end;
-                    if not Statement.IsReadOnly(SQL, Parameters.Count()) then begin
-                        Response.Add('invalidParameter', 'sql');
-                        exit;
-                    end;
-                    MaxRows := Source."Row Cap";
-                    if Request.Get('maxRows', Token) then begin
-                        if not Token.IsValue() then begin
-                            Response.Add('invalidParameter', 'maxRows');
-                            exit;
-                        end;
-                        Token.WriteTo(MaxRowsText);
-                        if not Evaluate(MaxRows, MaxRowsText, 9) then
-                            MaxRows := 0;
-                        if (MaxRows < 1) or (MaxRows > Source."Row Cap") then begin
-                            Response.Add('invalidParameter', 'maxRows');
-                            exit;
-                        end;
-                    end;
-                    if Request.Get('blobDecoding', Token) then begin
-                        if not Token.IsObject() then begin
-                            Response.Add('invalidParameter', 'blobDecoding');
-                            exit;
-                        end;
-                        BlobDecoding := Token.AsObject();
-                        if not Client.IsValidBlobDecoding(BlobDecoding) then begin
-                            Response.Add('invalidParameter', 'blobDecoding');
-                            exit;
-                        end;
                     end;
                     Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
                     if Client.GetDatabaseInfo().Keys().Count() > 0 then begin
@@ -388,6 +586,12 @@ codeunit 10035521 "ODBC Message Handler ori"
         FailedLbl: Label 'The ODBC read could not be completed.', Comment = 'is-IS=Ekki tókst að ljúka ODBC-lestri.';
         CheckSetupLbl: Label 'Check the source setup and agent availability, then retry.', Comment = 'is-IS=Athugaðu uppsetningu uppsprettu og aðgengi miðlara og reyndu aftur.';
         InvalidRequestLbl: Label 'The ODBC read request is invalid.', Comment = 'is-IS=ODBC-lesbeiðnin er ógild.';
+        StagedInputInvalidLbl: Label 'Staged input is invalid. Send sqlStagingId instead of sql, or a parameter {"stagingId":"<id>"} with an optional "as" of binary or text. Each stagingId may be used once per call.', Comment = 'is-IS=Vistað inntak er ógilt. Sendu sqlStagingId í stað sql, eða stika {"stagingId":"<id>"} með valfrjálsu "as" sem er binary eða text. Hvert stagingId má aðeins nota einu sinni í hverju kalli.';
+        StagedInputNextLbl: Label 'Read the parameters chapter of ODBC.Query.Run and send the staged input in the documented form.', Comment = 'is-IS=Lestu stikakafla ODBC.Query.Run og sendu vistaða inntakið á skjalfestu formi.';
+        StagingNotFoundLbl: Label 'The staged content does not exist, is already used or belongs to another user.', Comment = 'is-IS=Vistaða efnið er ekki til, hefur þegar verið notað eða tilheyrir öðrum notanda.';
+        StagingNotFoundNextLbl: Label 'Upload the content again with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging, then retry with the new stagingId.', Comment = 'is-IS=Hladdu efninu upp aftur með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging og reyndu aftur með nýja stagingId.';
+        StagedInputTooLargeErr: Label 'The staged input is %1 bytes, which exceeds the ODBC staged input limit of %2 bytes.', Comment = '%1 = staged input size in bytes, %2 = limit in bytes, is-IS=Vistaða inntakið er %1 bæti, sem er yfir %2 bæta hámarki fyrir vistað ODBC-inntak.';
+        StagedInputTooLargeNextLbl: Label 'Send smaller staged content, for example a shorter value or SQL text, then retry.', Comment = 'is-IS=Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.';
         StagedContentTypeTok: Label 'application/json', Locked = true;
         StagingSourceTok: Label 'ODBC', Locked = true;
         TooLargeErr: Label 'The query result is %1 bytes, which exceeds the Blob Staging limit of %2 bytes.', Comment = '%1 = result size in bytes, %2 = limit in bytes, is-IS=Niðurstaða fyrirspurnarinnar er %1 bæti, sem er yfir %2 bæta hámarki Blob Staging.';
