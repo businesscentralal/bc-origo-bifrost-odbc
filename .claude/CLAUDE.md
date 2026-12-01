@@ -49,12 +49,18 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 10035521 | ODBC Message Handler ori |
 | Codeunit | 10035522 | ODBC Contract Parts ori |
 | Codeunit | 10035523 | ODBC Read Statement ori |
+| Enum | 10035524 | ODBC Database Kind ori |
+| Enum | 10035525 | ODBC Database Role ori |
+| Codeunit | 10035526 | ODBC Database Info ori |
+| Test fixture codeunit | 98151 | ODBC Blob Fixture ori |
+| Test codeunit | 98150 | ODBC Blob Decode Tst ori |
 | Test codeunit | 98140 | ODBC Messages Tst ori |
 | Test API page | 98141 | ODBC MCP Fixture ori |
 | Test codeunit | 98142 | ODBC Staging Cap Stub ori |
 | Test codeunit | 98120 | ODBC Client Tst ori |
 | Test enum extension | 98121 | ODBC Mock Transport ori |
 | Test codeunit | 98122 | ODBC Mock Transport ori |
+| Test codeunit | 98130 | ODBC Agent Crypto Tst ori |
 | Test codeunit | 98102 | ODBC Setup Tst ori |
 | Test codeunit | 98100 | ODBC Scaffold Tst ori |
 | Test permission set | 98101 | ODBC Setup Test ori |

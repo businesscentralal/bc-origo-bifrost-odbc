@@ -35,5 +35,6 @@ permissionset 10035488 "BIFROST ODBCRead ori"
         codeunit "ODBC Query Run Impl ori" = X,
         codeunit "ODBC Message Handler ori" = X,
         codeunit "ODBC Contract Parts ori" = X,
-        codeunit "ODBC Read Statement ori" = X;
+        codeunit "ODBC Read Statement ori" = X,
+        codeunit "ODBC Database Info ori" = X;
 }
