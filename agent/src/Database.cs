@@ -75,6 +75,7 @@ public sealed class Database(Settings settings)
         JsonValueKind.False => false,
         JsonValueKind.Number when value.TryGetInt64(out var number) => number,
         JsonValueKind.Number => value.GetDecimal(),
+        JsonValueKind.Object when Request.IsBinaryParameter(value) => Convert.FromBase64String(value.GetProperty("binary").GetString()!),
         _ => throw new InvalidOperationException("Invalid parameter.")
     };
 

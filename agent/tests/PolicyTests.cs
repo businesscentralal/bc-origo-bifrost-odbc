@@ -164,6 +164,10 @@ public sealed class PolicyTests
     [Theory]
     [InlineData("{}")]
     [InlineData("[]")]
+    [InlineData("{\"binary\":\"not base64!\"}")]
+    [InlineData("{\"binary\":7}")]
+    [InlineData("{\"binary\":\"AAE=\",\"extra\":1}")]
+    [InlineData("{\"stagingId\":\"6f1c2a7e-0b4d-4e5f-9a8b-1c2d3e4f5a6b\"}")]
     public void RejectsNonScalarParameters(string parameter)
     {
         var settings = Settings();
@@ -185,6 +189,17 @@ public sealed class PolicyTests
         Assert.NotNull(value);
         if (json.RootElement.ValueKind == JsonValueKind.String)
             Assert.Equal("X' OR 1=1 --", value);
+    }
+
+    [Theory]
+    [InlineData("AAEC/w==", new byte[] { 0, 1, 2, 255 })]
+    [InlineData("", new byte[0])]
+    public void BindsStagedBinaryParametersAsBytes(string base64, byte[] expected)
+    {
+        var settings = Settings();
+        var request = Request(settings, parameters: "[{\"binary\":\"" + base64 + "\"}]");
+        request.Validate("GET", settings);
+        Assert.Equal(expected, Assert.IsType<byte[]>(Database.ParameterValue(request.Parameters[0])));
     }
 
     [Theory]

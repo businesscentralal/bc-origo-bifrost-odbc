@@ -35,8 +35,24 @@ public sealed class Request
         else if (Parameters.Length != 0)
             throw new InvalidOperationException("Unexpected parameters.");
         foreach (var parameter in Parameters)
-            if (parameter.ValueKind is JsonValueKind.Array or JsonValueKind.Object or JsonValueKind.Undefined)
-                throw new InvalidOperationException("Parameters must be scalar values.");
+            if (parameter.ValueKind is JsonValueKind.Array or JsonValueKind.Undefined ||
+                (parameter.ValueKind == JsonValueKind.Object && !IsBinaryParameter(parameter)))
+                throw new InvalidOperationException("Parameters must be scalar values or binary values.");
+    }
+
+    // BC sends a staged blob parameter as {"binary":"<base64>"}; the agent binds the bytes, never text.
+    public static bool IsBinaryParameter(JsonElement parameter)
+    {
+        if (parameter.ValueKind != JsonValueKind.Object)
+            return false;
+        int count = 0;
+        foreach (var property in parameter.EnumerateObject())
+            if (++count > 1 || property.Name != "binary" || property.Value.ValueKind != JsonValueKind.String)
+                return false;
+        if (count != 1)
+            return false;
+        string value = parameter.GetProperty("binary").GetString()!;
+        return Convert.TryFromBase64String(value, new byte[value.Length * 3 / 4 + 3], out _);
     }
 }
 

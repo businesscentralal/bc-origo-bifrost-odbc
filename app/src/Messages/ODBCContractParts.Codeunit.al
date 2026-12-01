@@ -33,8 +33,9 @@ codeunit 10035522 "ODBC Contract Parts ori"
         if MessageType = MessageType::"ODBC.Schema.Get" then
             Result.Add(Contracts.Parameter('objectFilter', 'string', false, 'Optional catalog table/view filter, passed separately from SQL.'));
         if MessageType = MessageType::"ODBC.Query.Run" then begin
-            Result.Add(Contracts.Parameter('sql', 'string', true, 'One SELECT only. No comments, statement delimiters, SELECT INTO, write, DDL or EXEC keywords. Quoted values and identifiers are supported. The driver must enforce a read-only connection.'));
-            Parameter := Contracts.Parameter('parameters', 'array', false, 'Scalar values or null, in positional ? order. Placeholder count must match. Omitted means an empty array.');
+            Result.Add(Contracts.Parameter('sql', 'string', false, 'Required unless sqlStagingId is sent. One SELECT only. No comments, statement delimiters, SELECT INTO, write, DDL or EXEC keywords. Quoted values and identifiers are supported. The driver must enforce a read-only connection.'));
+            Result.Add(Contracts.Parameter('sqlStagingId', 'string', false, SqlStagingIdParamLbl));
+            Parameter := Contracts.Parameter('parameters', 'array', false, ParametersParamLbl);
             Result.Add(Parameter);
             Parameter := Contracts.Parameter('maxRows', 'integer', false, 'Positive row limit no greater than the configured source Row Cap. Omitted uses Row Cap. Applied at transport and reader.');
             Parameter.Add('minimum', 1);
@@ -120,8 +121,12 @@ codeunit 10035522 "ODBC Contract Parts ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, 'The source does not exist.', 'Use ODBC.Source.List and choose an existing code.'));
         end;
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, 'A parameter, SQL statement, placeholder count or row limit is invalid.', 'Follow the parameters chapter; use one SELECT and a positive maxRows no greater than Row Cap.'));
-        if MessageType = MessageType::"ODBC.Query.Run" then
+        if MessageType = MessageType::"ODBC.Query.Run" then begin
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, LimitErrorWhenLbl, LimitErrorFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, StagedInvalidWhenLbl, StagedInvalidFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, StagedMissingWhenLbl, StagedMissingFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, StagedLimitWhenLbl, StagedLimitFixLbl));
+        end;
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Source blocked, invalid setup, agent unavailable or malformed agent result.', 'Ask an administrator to check source setup and agent availability, then retry.'));
     end;
 
@@ -132,7 +137,10 @@ codeunit 10035522 "ODBC Contract Parts ori"
         if MessageType = MessageType::"ODBC.Source.Test" then
             Result.Add('changes', 'Caches redacted driver and DBMS identity in BC. Never changes the ODBC database.')
         else
-            Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true.');
+            if MessageType = MessageType::"ODBC.Query.Run" then
+                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.')
+            else
+                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true.');
         Result.Add('idempotent', true);
         Result.Add('permissionSet', 'BIFROST ODBCRead ori');
     end;
@@ -154,6 +162,8 @@ codeunit 10035522 "ODBC Contract Parts ori"
                     Result.Add(Contracts.Example('Read products', '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id FROM Products WHERE id = ?","parameters":[7],"maxRows":10}}', '{"status":"Success","columns":["id"],"rows":[{"id":7}],"rowCount":1,"truncated":false,"staged":false}'));
                     Result.Add(Contracts.Example(LegacyExampleLbl, '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT Description FROM LegacyNotes","blobDecoding":{"mode":"listed","columns":{"Description":"text"},"codePage":861}}}', '{"status":"Success","blobDecoding":"supported","columns":["Description"],"rows":[{"Description":{"kind":"text","encoding":"codepage-861","text":"þðæö","bytes":4}}],"rowCount":1,"truncated":false,"staged":false}'));
                     Result.Add(Contracts.Example(BlobExampleLbl, '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT Note FROM Notes","blobDecoding":{"mode":"listed","columns":{"Note":"binarywriter-text"}}}}', '{"status":"Success","blobDecoding":"supported","rows":[{"Note":{"kind":"text","encoding":"nav-compressed+binarywriter-utf8","text":"Hello!","bytes":7}}]}'));
+                    Result.Add(Contracts.Example(StagedInputExampleLbl, '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id FROM Documents WHERE checksum = sha256(?)","parameters":[{"stagingId":"9b2e4c1a-5d6f-4a7b-8c9d-0e1f2a3b4c5d","as":"binary"}]}}', '{"status":"Success","staged":false,"columns":["id"],"rows":[{"id":12}],"rowCount":1,"truncated":false}'));
+                    Result.Add(Contracts.Example(StagedSqlExampleLbl, '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sqlStagingId":"3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f","parameters":[2026]}}', '{"status":"Success","staged":false,"columns":["year","total"],"rows":[{"year":2026,"total":1250.5}],"rowCount":1,"truncated":false}'));
                     Result.Add(Contracts.Example(StagedExampleLbl, '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id, name FROM Products","maxRows":5000,"output":"staged"}}', '{"status":"Success","staged":true,"stagingId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","rowCount":5000,"columns":["id","name"],"contentType":"application/json","byteSize":181234,"truncated":false}'));
                 end;
         end;
@@ -200,6 +210,16 @@ codeunit 10035522 "ODBC Contract Parts ori"
         RowsFieldLbl: Label 'Inline only. Objects keyed by column name; scalar JSON types and null are preserved; binary columns are base64 unless blobDecoding is enabled.', Comment = 'is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.';
         LimitErrorWhenLbl: Label 'The result is larger than the Blob Staging limit of 25 MB (26214400 bytes). The message names the size and the limit.', Comment = 'is-IS=Niðurstaðan er stærri en 25 MB (26214400 bæta) hámark Blob Staging. Skilaboðin nefna stærðina og hámarkið.';
         LimitErrorFixLbl: Label 'Lower maxRows or filter the SELECT with a WHERE clause or fewer columns, then retry.', Comment = 'is-IS=Lækkaðu maxRows eða síaðu SELECT-setninguna með WHERE-skilyrði eða færri dálkum og reyndu aftur.';
+        SqlStagingIdParamLbl: Label 'Blob Staging id whose UTF-8 content is the SQL text, instead of sql (send one of them, not both). Upload with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging. The same read-only SELECT rules apply. The row is used up by the call, also when the staged SQL is then refused.', Comment = 'is-IS=Blob Staging-auðkenni þar sem UTF-8 innihaldið er SQL-textinn, í stað sql (sendu annað, ekki bæði). Hladdu upp með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging. Sömu reglur um SELECT-lestur gilda. Línan nýtist upp í kallinu, einnig þegar vistaða SQL-setningunni er síðan hafnað.';
+        ParametersParamLbl: Label 'Values in positional ? order: scalars, null, or a staged value {"stagingId":"<id>","as":"binary|text"}. binary (default) binds the staged bytes as a binary value; text binds the UTF-8 content as text. Each stagingId once per call; at most 4 MB (4194304 bytes) of staged input per call. Placeholder count must match. Omitted means an empty array.', Comment = 'is-IS=Gildi í röð ? stika: einföld gildi, null eða vistað gildi {"stagingId":"<id>","as":"binary|text"}. binary (sjálfgefið) bindur vistuðu bætin sem tvíundargildi; text bindur UTF-8 innihaldið sem texta. Hvert stagingId einu sinni í kalli; að hámarki 4 MB (4194304 bæti) af vistuðu inntaki í kalli. Fjöldi stika verður að passa. Sleppt þýðir tómt fylki.';
+        StagedInvalidWhenLbl: Label 'Staged input has the wrong form: both sql and sqlStagingId, an id that is not a GUID, an unknown key or "as" value, or the same stagingId twice.', Comment = 'is-IS=Vistað inntak er á röngu formi: bæði sql og sqlStagingId, auðkenni sem er ekki GUID, óþekktur lykill eða "as"-gildi, eða sama stagingId tvisvar.';
+        StagedInvalidFixLbl: Label 'Send sqlStagingId instead of sql, or a parameter {"stagingId":"<id>"} with an optional "as" of binary or text.', Comment = 'is-IS=Sendu sqlStagingId í stað sql, eða stika {"stagingId":"<id>"} með valfrjálsu "as" sem er binary eða text.';
+        StagedMissingWhenLbl: Label 'A staged id does not exist, is already used or belongs to another user. All three cases read the same. Nothing is sent to the agent and no staged row is used up.', Comment = 'is-IS=Vistað auðkenni er ekki til, hefur þegar verið notað eða tilheyrir öðrum notanda. Öll þrjú tilvikin líta eins út. Ekkert er sent til miðlarans og engin vistuð lína nýtist upp.';
+        StagedMissingFixLbl: Label 'Upload the content again with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging, then retry with the new stagingId.', Comment = 'is-IS=Hladdu efninu upp aftur með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging og reyndu aftur með nýja stagingId.';
+        StagedLimitWhenLbl: Label 'The staged input of the call is larger than 4 MB (4194304 bytes). The message names the size and the limit. The staged rows were used up by the call.', Comment = 'is-IS=Vistað inntak kallsins er stærra en 4 MB (4194304 bæti). Skilaboðin nefna stærðina og hámarkið. Vistuðu línurnar nýttust upp í kallinu.';
+        StagedLimitFixLbl: Label 'Send smaller staged content, for example a shorter value or SQL text, then retry.', Comment = 'is-IS=Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.';
+        StagedInputExampleLbl: Label 'Bind a staged file as a binary parameter', Comment = 'is-IS=Binda vistaða skrá sem tvíundarstika';
+        StagedSqlExampleLbl: Label 'Run long SQL text from Blob Staging', Comment = 'is-IS=Keyra langan SQL-texta úr Blob Staging';
         StagedExampleLbl: Label 'Stage a large result', Comment = 'is-IS=Vista stóra niðurstöðu';
         WorkflowQueryStepLbl: Label 'Step 10: run the query with output staged. Set Result Log Paths to stagingId>stagingId so step 20 can read @10.stagingId.', Comment = 'is-IS=Skref 10: keyrðu fyrirspurnina með output staged. Stilltu Niðurstöðuskráningarslóðir á stagingId>stagingId svo skref 20 geti lesið @10.stagingId.';
         WorkflowConsumerStepLbl: Label 'Step 20: pass "stagingId": "@10.stagingId" to any type that takes a stagingId, for example to store the result as a memory.', Comment = 'is-IS=Skref 20: sendu "stagingId": "@10.stagingId" í hvaða tegund sem tekur stagingId, t.d. til að vista niðurstöðuna sem minni.';

@@ -33,6 +33,27 @@ in positional `?` order; its length must match the placeholders. `maxRows` is a 
 Row Cap; omitted uses Row Cap. Both source modes send `readOnly=true`. Results contain `columns`, `rows`,
 `rowCount` and `truncated`; JSON nulls and scalar types are preserved.
 
+### Staged input (Blob Staging)
+
+A caller can send content from Foundation Blob Staging instead of inline text. Upload it with
+`Storage.Upload.Begin`, `Storage.Upload.Append` and `Storage.Upload.CommitToStaging`, then pass the `stagingId`:
+
+```json
+{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sqlStagingId":"3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f","parameters":[{"stagingId":"9b2e4c1a-5d6f-4a7b-8c9d-0e1f2a3b4c5d","as":"binary"},2026]}}
+```
+
+- `sqlStagingId` replaces `sql` (send one of them). The UTF-8 content is the SQL text, and the same read-only SELECT rules apply.
+- A parameter `{"stagingId":"<id>","as":"binary|text"}` takes the place of one positional value. `binary` (the default)
+  binds the bytes as a binary value; `text` binds the UTF-8 content as text. Each id may be used once per call.
+- Staged rows belong to the user and company that created them. Unknown, used and foreign ids are all refused with the
+  same `RecordNotFound`, before anything is sent to the agent and before any row is used up.
+- The rows are used up (Blob Staging `Take`) in the call's transaction, after every check that does not need the content.
+  The two checks that do need the content (the 4 MB / 4194304-byte limit on the call's total staged input, and the
+  read-only check of staged SQL) refuse after the rows are used up.
+- BC sends a staged binary value to the agent as `{"binary":"<base64>"}`; large requests use the existing blob transport
+  offload. Callers never see that form, and cannot send it themselves.
+- Agents stay read-only: staged input is only SQL text or a parameter value for one SELECT.
+
 Write/DDL/EXEC keywords, SELECT INTO, comments, statement delimiters, ambiguous dollar/backslash quoting and a second top-level SELECT are refused
 before transport with `InvalidParameter`. The conservative guard may refuse SQL that a driver could read safely;
 the agent/driver must also enforce read-only access. Unknown sources return `RecordNotFound`; blocked sources
