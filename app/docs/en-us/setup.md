@@ -1,0 +1,44 @@
+---
+title: Set up Bifröst ODBC
+audience: admin, developer
+keywords: ODBC, Azure Relay, setup, local agent
+locale: en-us
+---
+
+# Set up Bifröst ODBC
+
+Administrators use this guide to connect Business Central to an ODBC data source through the local Windows agent. Business Central sends requests over Azure Relay; the agent opens the database connection. An ODBC driver is the software that translates requests for the chosen database, and a DSN is a saved driver configuration.
+
+This app is unreleased. Help stays in this repository and requires repository access; no ODBC pages are published on the public documentation site. The help links become available on the default branch when this change is merged.
+
+## Prepare access
+
+Install Bifrost Foundation and Bifrost ODBC. Complete Foundation setup and its Terms of Use. Assign the appropriate Foundation role and ODBC permissions: **BIFROST ODBCFull ori** maintains setup, while **BIFROST ODBCRead ori** reads setup and runs read operations. Have an Azure administrator provision the resources and a Windows/database administrator install the agent. The database identity must enforce read-only access independently of SQL validation.
+
+## Connect the components
+
+1. Follow [Prepare Azure Relay and Blob storage](azure-setup.md). Keep the relay hostname, hybrid connection name, policy name, storage account and container names; exchange secrets only through the approved secret channel.
+2. Search Business Central for **ODBC Relay Connections** (Alt+Q). Choose **New**, enter a code such as `DEMO-RELAY`, and fill in the [relay card](../../Help/en-US/odbc-relay-connection.md). Use **Set SAS key** for the key; never put it in Description.
+3. If using Azure Blob for large transport payloads, search for **ODBC Blob Containers**, choose **New**, and fill in the [container card](../../Help/en-US/odbc-blob-container.md). The container must already exist in Azure.
+4. Search for **ODBC Sources**, choose **New**, and fill in the [source card](../../Help/en-US/odbc-source.md). Select the relay and optional container. Keep **Read only** enabled. Use the dedicated actions to store the connection string and AES key; enter the matching AES vector.
+5. [Install and configure the local agent](local-agent.md) with the same relay, source connection, AES key/vector and optional container. Give each source/security boundary its own listener and key.
+6. On the source card choose **Validate setup**. This checks required local setup; it does not contact Azure or test the database. Resolve the first named missing item, then repeat.
+7. In an authorized test environment, use the installed connection-test operation to verify the route to the agent, then inspect the driver and database detection fields on the source card. Read the schema before running a small parameterized query against approved demo data. See [Read operations](message-types.md).
+
+## Set access and limits
+
+| Setting | Effect |
+| --- | --- |
+| Read only | Enabled by default. Refuses writes through the AL API. Assistant operations remain read-only even if an administrator clears this field. |
+| Blocked | Prevents use of the source. The source may still appear in the source list. |
+| Row cap | Defaults to 10,000; must be positive. A query may ask for fewer rows but cannot raise the source cap. The bundled agent also caps results at 10,000. Inspect truncation before treating a result as complete. |
+| Timeout (s) | Defaults to 60; must be positive. The bundled agent limits each request to 60 seconds, so a larger source setting cannot extend that limit. |
+| Inline result limit (KB) | Defaults to 1,024; range 1–15,360. Larger results go to Foundation Blob Staging and return a reference. This is different from the optional Azure container used during transport. Agent size limits still apply. |
+
+## Check the result
+
+A working connection test reports the driver and DBMS identity. Database detection can also identify NAV/BC, collation, code page, platform version, database role and companies. Changing the stored connection invalidates this cache; repeat the connection test to refresh it. Unknown detection alone does not prove that the connection failed.
+
+A masked field or **Has key** indicator proves only that a value is stored. It does not prove that a key is correct or unexpired. If validation succeeds but a real read fails, follow [Troubleshooting](troubleshooting.md). Delete demo records and temporary results created during your checks. Keep credentials out of support requests and screenshots.
+
+Next: use the [local-agent installation guide](local-agent.md) for service installation, rotation and cleanup.

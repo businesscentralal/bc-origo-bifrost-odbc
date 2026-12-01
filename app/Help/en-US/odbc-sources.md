@@ -1,0 +1,9 @@
+# ODBC Sources
+
+Administrators find configured ODBC sources here. Open **ODBC Sources** with Alt+Q. A source joins a relay connection, optional blob container, protected database connection and limits.
+
+The list shows **Code**, **Description**, **Relay connection**, **Read only** and **Blocked**. A blocked source stays visible but cannot be used. The list itself is read-only.
+
+Choose **New** or open a record to complete the [source card](odbc-source.md). Keep read-only access enabled for assistants; their operations always read only. Next: validate setup on the card before testing connectivity.
+
+[Setup guide](../../docs/en-us/setup.md).

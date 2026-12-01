@@ -6,6 +6,7 @@ namespace Origo.Bifrost.ODBC;
 page 10035495 "ODBC Relay Connections ori"
 {
     Caption = 'ODBC Relay Connections', Comment = 'is-IS=ODBC relay-tengingar';
+    ContextSensitiveHelpPage = 'odbc-relay-connections.md';
     PageType = List;
     ApplicationArea = All;
     UsageCategory = Administration;

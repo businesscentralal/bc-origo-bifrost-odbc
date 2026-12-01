@@ -1,0 +1,31 @@
+---
+title: ODBC-lesaðgerðir
+audience: admin, developer
+keywords: ODBC, Azure Relay, setup, local agent
+locale: is-is
+---
+
+# ODBC-lesaðgerðir
+
+Samþættingaraðilar nota þessar aðgerðir til að finna uppsettar uppsprettur og lesa gögn þeirra. Þetta yfirlit er aðeins í kóðageymslu forritsins og er ekki efni fyrir opinbera vefinn. Lestu gildandi skilgreiningu í **Bifrost Message Types**, með uppgötvunartólum MCP eða með `Help.MessageTypes.Get` og `Help.Implementation.Get`. Uppsetta forritið er heimildin fyrir stikum, dæmum og villum; þessi síða útskýrir hvenær nota á hverja aðgerð.
+
+| Skilaboðategund | Tilgangur og notkun |
+| --- | --- |
+| `ODBC.Source.List` | Sýnir kóða og lýsingar uppsettra uppspretta, hvort þær séu læstar eða eingöngu til lestrar og vistuð opinber auðkenni rekils og gagnagrunns. Notaðu hana til að velja uppsprettu. Læstar uppsprettur sjást en ekki er hægt að kalla á þær. Tengistrengir, DSN, upplýsingar um relay/blob og lyklar eru ekki birt. |
+| `ODBC.Source.Test` | Tengist í gegnum staðbundna miðlarann, skilar auðkenni rekils og gagnagrunnskerfis ásamt mældum tíma og endurnýjar vistaða gagnagrunnsgreiningu. Notaðu hana eftir uppsetningu eða breytingu á tengingu. Þetta er raunveruleg tengiprófun, ólíkt staðbundnu aðgerðinni Sannreyna uppsetningu á spjaldi uppsprettu. |
+| `ODBC.Schema.Get` | Les töflur og sýnir ásamt dálkum, þar á meðal heiti, tegundir og hvort null sé leyft, með upplýsingum um SQL-mállýsku gagnagrunns. Notaðu hana áður en SQL er samið; valkvæð afmörkun takmarkar lýsigagnabeiðnina. |
+| `ODBC.Query.Run` | Keyrir eina SELECT-fyrirspurn með stikum í röð og takmörkuðum línufjölda. Skilar dálkum og gildum með gagnategundum eða tilvísun í Blob Staging í Foundation. Notaðu hana til lestrar eftir að uppspretta og lýsigögn hafa verið skoðuð. Hún getur skilað NAV/BC-auðkenni og afkóðað studda BLOB-reiti. |
+
+## Lesa með öruggum hætti
+
+Notaðu `?`-stika í röð fyrir gildi; ekki skeyta inntaki inn í SQL. Skilaboðategundir aðstoðarmanna eru alltaf eingöngu til lestrar, jafnvel á uppsprettu sem leyfir AL-skrif. Engin ODBC-skilaboðategund skrifar gögn. Gagnagrunnsheimildir verða einnig að tryggja eingöngu lestur.
+
+Fyrirspurnaraðgerðin hafnar mörgum skipunum, athugasemdum og skrif-, DDL- og EXEC-skipunum utan gæsalappa. Tóm niðurstaða inniheldur samt lýsigögn dálka. Athugaðu `truncated` þegar niðurstöður ná hámarki; beiðni um fleiri línur en stillt hámark mistekst í stað þess að hækka mörkin. Takmarkanir rekils, stærðarmörk og tímamörk gilda einnig.
+
+## Meðhöndla stórar niðurstöður og NAV/BC BLOB-gögn
+
+Bein niðurstaða er sjálfgefin. Þegar sérstaklega er óskað eftir vistun, eða bein niðurstaða fer yfir hámark uppsprettunnar, eru JSON-gögn vistuð í Blob Staging í Foundation og `stagingId` skilað; línurnar fylgja þá ekki einnig beint með svarinu. Notaðu uppsettar aðgerðir fyrir vistuð gögn samkvæmt lifandi hjálp til að vinna með tilvísunina. Vistun fer ekki fram hjá stærðarmörkum staðbundna miðlarans eða Foundation.
+
+Á greindum NAV/BC-uppsprettum er sjálfvirk afkóðun valin þegar valkostum fyrir BLOB-afkóðun er sleppt. Aðrir gagnagrunnar halda hráum gildum. Slökktu sérstaklega á afkóðun til að halda hráu Base64 eða veldu þekkta dálka og rétt texta- eða tvíundarsnið. Eldri NAV-texti getur þurft tilgreint OEM/ANSI-stafasett; ekki giska út frá útliti fárra stafa. Eldri miðlarar geta tilkynnt að afkóðun sé ekki studd; skoðaðu stöðuna áður en þú gerir ráð fyrir að gildi hafi verið afkóðað.
+
+Næst: skoðaðu gildandi skilgreiningu í **Bifrost Message Types** og byrjaðu á litlum lestri á samþykktum sýnigögnum. Notaðu [Úrræðaleit](troubleshooting.md) fyrir villur í uppsetningu og takmörkunum.

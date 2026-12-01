@@ -1,0 +1,29 @@
+# ODBC-uppspretta
+
+Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsprettur** með Alt+Q og veldu **Nýtt** eða opnaðu færslu.
+
+| Reitur eða hópur | Notkun |
+| --- | --- |
+| Kóði og Lýsing | Innri auðkenning og lýsing án leyndarmála, til dæmis `DEMO-ODBC`. |
+| Flutningsleið | Veldu Relay fyrir staðbundna miðlarann. |
+| Relay-tenging | Veldu fyrirliggjandi [relay-tengingu](odbc-relay-connection.md). |
+| Blob-gámur | Valkvæður [Azure-gámur](odbc-blob-container.md) fyrir stór gögn í flutningi; stilltu sama gám í þjónustunni. |
+| Heiti rekils / gagnagrunnskerfis | Skrifvarið auðkenni úr síðustu tengiprófun. |
+| Greining gagnagrunns | Skrifvarin tegund gagnagrunns, röðun, stafasett, útgáfa kerfis, hlutverk, fyrirtæki og greiningartími. Breytt tenging ógildir vistuð gildi; endurnýjaðu með tengiprófun. |
+| Eingöngu lestur | Sjálfgefið virkt. Hafnar AL-skrifum; afmerking heimilar aðstoðarmönnum ekki að skrifa. |
+| Læst | Hindrar notkun uppsprettunnar. |
+| Hámark lína | Jákvætt gildi, sjálfgefið 10.000. Meðfylgjandi miðlari skilar einnig mest 10.000 línum. |
+| Tímamörk (sek.) | Jákvætt gildi, sjálfgefið 60. Meðfylgjandi miðlari fer ekki yfir 60 sekúndur. |
+| Hámark beinnar niðurstöðu (KB) | 1–15.360, sjálfgefið 1.024. Stærri svör eru vistuð í Blob Staging í Foundation og skila tilvísun. |
+| Tengistrengur til / AES-lykill til | Sýna hvort leyndarmál séu vistuð, ekki gildin eða hvort þau séu rétt. |
+| AES-upphafsvigur | Base64-gildi fyrir 16 bæta vigur, nákvæmlega sama gildi og í þjónustunni. Vigurinn er ekki leynilegur. |
+
+## Aðgerðir
+
+- **Setja tengistreng**: vistaðu `<odbc-connection>` í [leynireitnum](odbc-secret-entry.md). Gildið verður að samsvara samþykktri tengingu þjónustunnar nákvæmlega.
+- **Setja AES-lykil**: vistaðu `<base64-aes-key>` í sama glugga. Lykillinn og upphafsvigurinn verða að samsvara þjónustunni.
+- **Sannreyna uppsetningu**: athugar að uppspretta sé ekki læst og nauðsynlegar tengistillingar og leyndarmál séu til staðar. Hún athugar einnig leyndarmál valins blob-gáms. Aðgerðin tengist hvorki Azure né gagnagrunninum; tengiprófun þarf sérstaklega.
+
+Næst: fylgdu [uppsetningarleiðbeiningunni](../../docs/is-is/setup.md) fyrir örugga tengiprófun. Sjá [Úrræðaleit](../../docs/is-is/troubleshooting.md) ef sannprófun eða lestur mistekst.
+
+[Uppsetningarleiðbeining](../../docs/is-is/setup.md).
