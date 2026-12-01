@@ -93,6 +93,11 @@ if ($pages.Count -eq 0) {
     if ($helpUrl -cne $expected) { $problems.Add("app.json contextSensitiveHelpUrl is '$helpUrl' - it must be $expected") }
     foreach ($dir in $enDir, $isDir) {
         if (-not (Test-Path -LiteralPath $dir)) { throw "Help folder not found: $dir" }
+        if ($repositoryHelp) {
+            # GitHub paths are case-sensitive even when validation runs on Windows.
+            $folderNames = @(Get-ChildItem -LiteralPath (Split-Path $dir) -Directory | ForEach-Object { $_.Name })
+            if ($folderNames -cnotcontains (Split-Path $dir -Leaf)) { throw "Help folder not found with exact BC locale casing: $dir" }
+        }
     }
     foreach ($page in $pages) {
         $header = $page.Header
