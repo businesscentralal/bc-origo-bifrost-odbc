@@ -295,7 +295,8 @@ codeunit 10035506 "ODBC Client ori"
             Source."Row Cap" := MaxRows;
         Request.Add('rowCap', Source."Row Cap");
         Request.Add('timeoutSeconds', Source."Timeout (s)");
-        EncryptedConnection := SecretMgt.EncryptConnection(Source);
+        if Source."Database Alias" = '' then
+            EncryptedConnection := SecretMgt.EncryptConnection(Source);
         Transport := Source.Transport;
         if not TrySend(Transport, Source, Operation, Request, EncryptedConnection, Response) then
             Error(TransportErr, GetLastErrorText());

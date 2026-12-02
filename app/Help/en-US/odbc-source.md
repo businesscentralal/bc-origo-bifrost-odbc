@@ -16,6 +16,7 @@ Administrators configure a source’s connection and read limits here. Open **OD
 | Timeout (s) | Positive value, default 60. The bundled agent does not exceed 60 seconds. |
 | Inline result limit (KB) | 1–15,360, default 1,024. Larger results are stored in Foundation Blob Staging and return a reference. |
 | Has connection string / Has AES key | Whether secrets are stored, not their values or validity. |
+| Database alias | Alias configured on Local SQL Agent 1.0.49 or later. When set, requests use the sealed v2 envelope: the encryption key (action **Set agent encryption key**) is the agent's `Encryption:Key` (16, 24 or 32 characters, used as UTF-8 bytes), and the connection string and AES vector are not used. Validation reports a clear error when the key length is wrong. |
 | AES vector | Base64 value representing a 16-byte vector, exactly matching the service. The vector is not secret. |
 
 ## Actions
