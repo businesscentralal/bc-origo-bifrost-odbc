@@ -1224,6 +1224,14 @@ codeunit 98140 "ODBC Messages Tst ori"
             AssertNoSecrets(Contract.AsToken());
             Clear(Contract);
         end;
+        // Story #24: Source.List must distinguish configured policy from alias wire enforcement.
+        Contracts.GetContract(Enum::"Message Type ori"::"ODBC.Source.List", Contract);
+        Contract.GetObject('response').WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains('Legacy agent queries send readOnly=true'), 'Source list explains legacy read-only enforcement');
+        Assert.IsTrue(ContractText.Contains('agent database login (db_datareader)'), 'Source list explains alias read-only enforcement');
+        Assert.IsTrue(ContractText.Contains('v2 payload does not send readOnly'), 'Source list does not promise an unsupported alias wire field');
+        Assert.IsFalse(ContractText.Contains('Agent queries always use readOnly=true'), 'Source list removes the universal readOnly claim');
+        Clear(Contract);
         // Story #18: the query contract declares output, the staged response fields and the playbook workflow.
         Contracts.GetContract(Enum::"Message Type ori"::"ODBC.Query.Run", Contract);
         Contract.WriteTo(ContractText);

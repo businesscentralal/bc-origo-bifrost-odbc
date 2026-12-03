@@ -68,7 +68,7 @@ codeunit 10035522 "ODBC Contract Parts ori"
                     Children.Add(Contracts.ResponseField('description', 'string', 'Source description.'));
                     Children.Add(Contracts.ResponseField('driverName', 'string', 'Driver from the last successful source test, or empty.'));
                     Children.Add(Contracts.ResponseField('dbmsName', 'string', 'DBMS from the last successful source test, or empty.'));
-                    Children.Add(Contracts.ResponseField('readOnly', 'boolean', 'Configured source policy. Agent queries always use readOnly=true.'));
+                    Children.Add(Contracts.ResponseField('readOnly', 'boolean', 'Configured source policy. Legacy agent queries send readOnly=true. Alias sources require Read Only and rely on the agent database login (db_datareader); the v2 payload does not send readOnly.'));
                     Children.Add(Contracts.ResponseField('blocked', 'boolean', 'Blocked sources are listed but cannot be called.'));
                     Children.Add(Contracts.ResponseField('databaseInfo', 'object', DatabaseInfoLbl));
                     ResponseField := Contracts.ResponseField('sources', 'array', 'Configured sources only; never connection strings, DSNs, relay/blob details or keys.');
