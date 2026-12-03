@@ -133,6 +133,29 @@ codeunit 98144 "ODBC Envelope Tst ori"
         Assert.ExpectedError('XODBCENV');
     end;
 
+    /// <summary>The MAC framing encodes the full four-byte ciphertext length across 64 KiB.</summary>
+    [Test]
+    procedure MacLengthBoundary()
+    begin
+        // [SCENARIO] Independent AES/HMAC vectors cover below, at and above a 65536-byte field.
+        VerifyLongVector(65519, 'iGoWELl+VAuExZhsz8S2/SEU2nZEcWk61Xj2GRVGFPY=');
+        VerifyLongVector(65520, 'nGm+v7Ih4Qb0IZ3vY6pqZmseQjg6IIv+mIR/nRJgPqE=');
+        VerifyLongVector(65536, 'DpGKnVaVEbcAQqT0ITyHS3xe2tQVBIeiK5jJctb68+I=');
+    end;
+
+    local procedure VerifyLongVector(PlainLength: Integer; ExpectedMac: Text)
+    var
+        Envelope: Codeunit "ODBC Envelope ori";
+        CipherText: Text;
+        Mac: Text;
+    begin
+        // [GIVEN] A fixed test key, IV, timestamp and an ASCII payload at the boundary.
+        // [WHEN] The payload is sealed with the v2 wire format.
+        Envelope.SealWith(KeyLbl, RequestIdLbl, TimestampLbl, IvLbl, PadStr('', PlainLength, 'x'), CipherText, Mac);
+        // [THEN] The MAC agrees with an independent four-byte big-endian reference.
+        Assert.AreEqual(ExpectedMac, Mac, 'MAC at plain length ' + Format(PlainLength, 0, 9));
+    end;
+
     local procedure VerifyAlias(LanguageId: Integer)
     var
         Relay: Record "ODBC Relay Connection ori";

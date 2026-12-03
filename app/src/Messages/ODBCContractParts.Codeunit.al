@@ -138,9 +138,9 @@ codeunit 73741182 "ODBC Contract Parts ori"
             MessageType::"ODBC.Source.Test":
                 Result.Add('changes', 'Caches redacted driver and DBMS identity in BC. Never changes the ODBC database.');
             MessageType::"ODBC.Query.Run":
-                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.');
+                Result.Add('changes', 'No database writes. Sources without a database alias send readOnly=true. For a source with a database alias, read-only enforcement comes from the agent database login (db_datareader); writes, parameters and blobDecoding are refused, and the row cap applies after the agent returns all rows, so use TOP or FETCH FIRST. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.');
             else
-                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true. For a source with a database alias, read-only enforcement comes from the agent database login (db_datareader); writes, parameters and blobDecoding are refused, and the row cap applies after the agent returns all rows, so use TOP or FETCH FIRST.');
+                Result.Add('changes', 'No database writes.');
         end;
         Result.Add('idempotent', true);
         Result.Add('permissionSet', 'BIFROST ODBCRead ori');

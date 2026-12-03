@@ -1227,6 +1227,10 @@ codeunit 98140 "ODBC Messages Tst ori"
         // Story #18: the query contract declares output, the staged response fields and the playbook workflow.
         Contracts.GetContract(Enum::"Message Type ori"::"ODBC.Query.Run", Contract);
         Contract.WriteTo(ContractText);
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('agent database login (db_datareader)'), 'Query effect explains alias read-only enforcement');
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('writes, parameters and blobDecoding are refused'), 'Query effect explains alias refusals');
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('TOP or FETCH FIRST'), 'Query effect explains alias row-cap limitation');
+        Assert.IsFalse(Contract.GetObject('effect').GetText('changes').Contains('Every transport operation uses readOnly=true'), 'Query effect does not promise an unsupported alias wire field');
         Assert.IsTrue(ContractText.Contains('"output"'), 'output parameter');
         Assert.IsTrue(ContractText.Contains('"stagingId"'), 'stagingId response field');
         Assert.IsTrue(ContractText.Contains('"byteSize"'), 'byteSize response field');

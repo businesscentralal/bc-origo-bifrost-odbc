@@ -138,9 +138,9 @@ codeunit 73741175 "ODBC Envelope ori"
         Value: Integer;
     begin
         Length := Field.Count();
-        Message.Add(0);
-        Message.Add(0);
-        Message.Add(Length div 256);
+        Message.Add(Length div 16777216);
+        Message.Add((Length div 65536) mod 256);
+        Message.Add((Length div 256) mod 256);
         Message.Add(Length mod 256);
         foreach Value in Field do
             Message.Add(Value);
