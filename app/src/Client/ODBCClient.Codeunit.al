@@ -282,6 +282,15 @@ codeunit 73741170 "ODBC Client ori"
             Error(InvalidLimitsErr);
         if (Source."Database Alias" <> '') and (Operation = 'GetSchema') then
             Error(AliasSchemaErr);
+        if Source."Database Alias" <> '' then begin
+            // The v2 sealed payload carries only dbAlias, query and queryFileId, so refuse what the agent cannot honour.
+            if (Operation = 'Execute') or not Source."Read Only" then
+                Error(AliasReadOnlyErr, SourceCode);
+            if Parameters.Count() > 0 then
+                Error(AliasParametersErr);
+            if BlobDecoding.Keys().Count() > 0 then
+                Error(AliasBlobDecodingErr);
+        end;
         Request.Add('query', '');
         if Operation = 'GetSchema' then
             Request.Add('objectFilter', SQL)
@@ -388,6 +397,9 @@ codeunit 73741170 "ODBC Client ori"
     end;
 
     var
+        AliasReadOnlyErr: Label 'The ODBC source %1 uses a database alias: only read-only queries are possible and the source must be Read Only. Write protection comes from the agent database login.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.';
+        AliasParametersErr: Label 'Query parameters are not supported for sources that use a database alias. Put the values in the SQL text.', Comment = 'is-IS=Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.';
+        AliasBlobDecodingErr: Label 'blobDecoding is not supported for sources that use a database alias.', Comment = 'is-IS=blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.';
         AliasIdentitySqlTok: Label 'SELECT N''Microsoft SQL Server'' AS dbmsName, CAST(SERVERPROPERTY(''ProductVersion'') AS nvarchar(50)) AS dbmsVersion', Locked = true;
         AliasDriverNameTok: Label 'Local SQL Agent', Locked = true;
         AliasSchemaErr: Label 'Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.', Comment = 'is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.';

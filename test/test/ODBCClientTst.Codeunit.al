@@ -420,6 +420,54 @@ codeunit 98120 "ODBC Client Tst ori"
         VerifyAliasSchemaRefused(1039);
     end;
 
+    /// <summary>Alias source refuses writes, parameters and blobDecoding in English.</summary>
+    [Test]
+    procedure Scenario_Alias_Refusals_English()
+    begin
+        VerifyAliasRefusals(1033);
+    end;
+
+    /// <summary>Alias source refuses writes, parameters and blobDecoding in Icelandic.</summary>
+    [Test]
+    procedure Scenario_Alias_Refusals_Icelandic()
+    begin
+        VerifyAliasRefusals(1039);
+    end;
+
+    local procedure VerifyAliasRefusals(LanguageId: Integer)
+    var
+        Source: Record "ODBC Source ori";
+        Reader: Codeunit "ODBC Reader ori";
+        Parameters: JsonArray;
+        NoParameters: JsonArray;
+        BlobDecoding: JsonObject;
+        DecodingStatus: Text;
+        Request: JsonObject;
+    begin
+        // [SCENARIO] An alias source cannot honour readOnly, parameters or blobDecoding in the v2 payload, so each is refused without a call.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        Mock.SetResponse('{"queryResult":[{"Ok":1}]}');
+        Source.Get('XODBCAPI');
+        Source."Read Only" := false;
+        Source.Modify();
+        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
+        AssertClearError(LanguageId, 'only read-only queries', 'aðeins er hægt að lesa');
+        // asserterror rolled the fixture back: seed it again for the next refusal.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        Parameters.Add(1);
+        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', Parameters, Reader);
+        AssertClearError(LanguageId, 'parameters are not supported', 'breytur eru ekki studdar');
+        Initialize(LanguageId);
+        MakeAliasSource();
+        BlobDecoding.Add('mode', 'none');
+        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, 1, BlobDecoding, Reader, DecodingStatus);
+        AssertClearError(LanguageId, 'blobDecoding is not supported', 'blobDecoding er ekki stutt');
+        Assert.AreEqual(0, Mock.GetRequest(Request), 'No agent call for refused requests');
+        Cleanup();
+    end;
+
     local procedure VerifyAliasAgentResult(LanguageId: Integer)
     var
         Reader: Codeunit "ODBC Reader ori";

@@ -303,6 +303,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn skilaði ógildu svari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType InvalidResponseErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 3746810831" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source %1 uses a database alias: only read-only queries are possible and the source must be Read Only. Write protection comes from the agent database login.</source>
+          <target>ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasReadOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 3776759123" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Query parameters are not supported for sources that use a database alias. Put the values in the SQL text.</source>
+          <target>Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasParametersErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 2380827627" size-unit="char" translate="yes" xml:space="preserve">
+          <source>blobDecoding is not supported for sources that use a database alias.</source>
+          <target>blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasBlobDecodingErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 1989955958" size-unit="char" translate="yes" xml:space="preserve">
           <source>Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.</source>
           <target>Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</target>
@@ -664,9 +682,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType BlobNotFoundErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 471558038 - NamedType 3766071455" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The AES key of %1 must be the Local SQL Agent Encryption:Key: 16, 24 or 32 characters (UTF-8 bytes) when a database alias is used.</source>
-          <target>AES-lykill %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=AES-lykill %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</note>
+          <source>The agent encryption key of %1 must be the Local SQL Agent Encryption:Key: 16, 24 or 32 characters (UTF-8 bytes) when a database alias is used.</source>
+          <target>Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType InvalidEnvelopeKeyErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 471558038 - NamedType 3786550694" size-unit="char" translate="yes" xml:space="preserve">

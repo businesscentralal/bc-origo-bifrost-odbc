@@ -28,3 +28,5 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 Næst: fylgdu [uppsetningarleiðbeiningunni](../../docs/is-is/setup.md) fyrir örugga tengiprófun. Sjá [Úrræðaleit](../../docs/is-is/troubleshooting.md) ef sannprófun eða lestur mistekst.
 
 [Uppsetningarleiðbeining](../../docs/is-is/setup.md).
+
+Uppspretta með gagnagrunnsauknefni er eingöngu til lestrar vegna innskráningar miðlarans: v2-umslagið ber aðeins auknefnið og fyrirspurnina, því er Execute, fyrirspurnarbreytum og blobDecoding hafnað og línuhámarkið gildir eftir að miðlarinn hefur skilað öllum línum. Notaðu TOP eða FETCH FIRST í fyrirspurninni. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans (db_datareader).
