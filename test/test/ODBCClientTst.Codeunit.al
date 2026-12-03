@@ -453,12 +453,22 @@ codeunit 98120 "ODBC Client Tst ori"
         Source.Modify();
         asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
         AssertClearError(LanguageId, 'only read-only queries', 'aðeins er hægt að lesa');
+        Assert.AreEqual(0, Mock.GetRequest(Request), 'Non-read-only alias source must not call the agent');
         // asserterror rolled the fixture back: seed it again for the next refusal.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        Source.Get('XODBCAPI');
+        Source."Read Only" := false;
+        Source.Modify();
+        asserterror Client.Execute('XODBCAPI', 'UPDATE demo SET id = 1', NoParameters);
+        AssertClearError(LanguageId, 'only read-only queries', 'aðeins er hægt að lesa');
+        Assert.AreEqual(0, Mock.GetRequest(Request), 'Alias Execute must not call the agent even when Read Only is off');
         Initialize(LanguageId);
         MakeAliasSource();
         Parameters.Add(1);
         asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', Parameters, Reader);
         AssertClearError(LanguageId, 'parameters are not supported', 'breytur eru ekki studdar');
+        Assert.AreEqual(0, Mock.GetRequest(Request), 'Alias query parameters must not call the agent');
         Initialize(LanguageId);
         MakeAliasSource();
         BlobDecoding.Add('mode', 'none');
