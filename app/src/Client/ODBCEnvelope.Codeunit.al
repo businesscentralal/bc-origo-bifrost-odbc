@@ -1,7 +1,6 @@
 namespace Origo.Bifrost.ODBC;
 
 using System.Security.Encryption;
-using System.Reflection;
 using System.Text;
 using System.Utilities;
 
@@ -106,11 +105,9 @@ codeunit 73741175 "ODBC Envelope ori"
     end;
 
     local procedure UtcTimestamp(): Text
-    var
-        TypeHelper: Codeunit "Type Helper";
     begin
         // Format 9 (XML) never applies the user's time zone; the value is already UTC.
-        exit(CopyStr(Format(TypeHelper.GetCurrUTCDateTime(), 0, 9), 1, 19) + 'Z');
+        exit(CopyStr(Format(CurrentDateTime(), 0, 9), 1, 19) + 'Z');
     end;
 
     local procedure RandomIvBase64(): Text
