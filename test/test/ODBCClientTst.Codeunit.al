@@ -457,7 +457,7 @@ codeunit 98120 "ODBC Client Tst ori"
         Initialize(LanguageId);
         MakeAliasSource();
         asserterror Client.GetSchema('XODBCAPI', 'dem%', Result);
-        Assert.ExpectedError('database alias');
+        AssertClearError(LanguageId, 'database alias', 'gagnagrunnsauknefni');
         Cleanup();
     end;
 
@@ -469,7 +469,7 @@ codeunit 98120 "ODBC Client Tst ori"
         Source."Database Alias" := 'localhost-master';
         Source."AES Vector" := '';
         Source.Modify(true);
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey, FakeKey);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
     end;
 
     local procedure VerifyConnection(LanguageId: Integer)
