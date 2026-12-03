@@ -453,11 +453,14 @@ codeunit 98120 "ODBC Client Tst ori"
         Source.Modify();
         asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
         AssertClearError(LanguageId, 'only read-only queries', 'aðeins er hægt að lesa');
-        Source."Read Only" := true;
-        Source.Modify();
+        // asserterror rolled the fixture back: seed it again for the next refusal.
+        Initialize(LanguageId);
+        MakeAliasSource();
         Parameters.Add(1);
         asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', Parameters, Reader);
         AssertClearError(LanguageId, 'parameters are not supported', 'breytur eru ekki studdar');
+        Initialize(LanguageId);
+        MakeAliasSource();
         BlobDecoding.Add('mode', 'none');
         asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, 1, BlobDecoding, Reader, DecodingStatus);
         AssertClearError(LanguageId, 'blobDecoding is not supported', 'blobDecoding er ekki stutt');
