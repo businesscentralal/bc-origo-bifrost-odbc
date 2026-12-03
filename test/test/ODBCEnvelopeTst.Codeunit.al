@@ -2,6 +2,7 @@ namespace Origo.Bifrost.ODBC.Test;
 
 using Origo.Bifrost.ODBC;
 using System.TestLibraries.Utilities;
+using System.Reflection;
 
 /// <summary>Issue #24: Local SQL Agent 1.0.49 v2 sealed envelope against fixed vectors from the agent's RequestEnvelopeVerifier.Seal, and dbAlias validation.</summary>
 codeunit 98144 "ODBC Envelope Tst ori"
@@ -31,6 +32,21 @@ codeunit 98144 "ODBC Envelope Tst ori"
     procedure KnownVectorIcelandic()
     begin
         VerifyVector(1039);
+    end;
+
+    /// <summary>The envelope timestamp is the current UTC time whatever the user time zone is.</summary>
+    [Test]
+    procedure TimestampIsUtcNow()
+    var
+        Envelope: Codeunit "ODBC Envelope ori";
+        TypeHelper: Codeunit "Type Helper";
+        Result: JsonObject;
+        Stamp: DateTime;
+    begin
+        Envelope.Seal(KeyLbl, 'localhost-master', 'SELECT 1', Result);
+        Assert.IsTrue(Result.GetText('timestamp').EndsWith('Z'), 'Z suffix');
+        Evaluate(Stamp, Result.GetText('timestamp'), 9);
+        Assert.IsTrue(Abs(TypeHelper.GetCurrUTCDateTime() - Stamp) < 5000, 'Timestamp is UTC now within 5 s');
     end;
 
     /// <summary>A sealed envelope carries only the v2 fields and no plain alias, query or connection string.</summary>

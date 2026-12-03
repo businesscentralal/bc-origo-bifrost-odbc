@@ -109,7 +109,8 @@ codeunit 10035511 "ODBC Envelope ori"
     var
         TypeHelper: Codeunit "Type Helper";
     begin
-        exit(Format(TypeHelper.GetCurrUTCDateTime(), 0, '<Year4>-<Month,2>-<Day,2>T<Hours24,2>:<Minutes,2>:<Seconds,2>Z'));
+        // Format 9 (XML) never applies the user's time zone; the value is already UTC.
+        exit(CopyStr(Format(TypeHelper.GetCurrUTCDateTime(), 0, 9), 1, 19) + 'Z');
     end;
 
     local procedure RandomIvBase64(): Text
@@ -118,6 +119,7 @@ codeunit 10035511 "ODBC Envelope ori"
         Hex: Text;
         Index: Integer;
     begin
+        // A GUID keeps 122 random bits (version and variant are fixed); enough for a CBC IV with encrypt-then-MAC.
         Hex := DelChr(Format(CreateGuid()), '=', '{}-');
         for Index := 0 to 15 do
             Bytes.Add(HexValue(Hex[2 * Index + 1]) * 16 + HexValue(Hex[2 * Index + 2]));

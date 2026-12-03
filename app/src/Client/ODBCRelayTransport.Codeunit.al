@@ -52,7 +52,7 @@ codeunit 10035509 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         Relay.Get(Source."Relay Connection Code");
         ValidateEndpoint(Relay);
         Endpoint := 'https://' + Relay."Relay Namespace" + '/' + Relay."Hybrid Connection Name";
-        if Source."Blob Container Code" <> '' then
+        if (Source."Blob Container Code" <> '') and (Source."Database Alias" = '') then
             BlobTransport.Initialize(Source);
         if Source."Database Alias" <> '' then begin
             // Local SQL Agent 1.0.49: the top level carries only the v2 envelope fields.

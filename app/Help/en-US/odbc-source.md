@@ -28,3 +28,5 @@ Administrators configure a source’s connection and read limits here. Open **OD
 Next: follow the [setup guide](../../docs/en-us/setup.md) for a safe connection check. See [Troubleshooting](../../docs/en-us/troubleshooting.md) if validation or a read fails.
 
 [Setup guide](../../docs/en-us/setup.md).
+
+A source with a database alias is read-only by agent login: the v2 envelope carries only the alias and the query, so Execute, query parameters and blobDecoding are refused, and the row cap is applied after the agent returned all rows. Use TOP or FETCH FIRST in the query. Write protection comes from the database login of the agent (db_datareader).
