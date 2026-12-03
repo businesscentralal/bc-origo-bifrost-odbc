@@ -10,50 +10,50 @@ Origo / AppSource
 Origo.Bifrost.ODBC (tests: Origo.Bifrost.ODBC.Test)
 
 ## Object ID Range
-App:   10035485-10035534 (Public 1; registered in the OneDrive object-range workbook 25.11.2026, Gunnar's decision card d-20261125-sql-object-range)
+App:   73741150-73741189 (ranges artifact, Gunnar 03.12.2026; moved from 10035485-10035534, which now belongs to Orchestrator)
 Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 
 | Type | ID | Name |
 | --- | --- | --- |
-| Codeunit | 10035485 | ODBC Registration ori |
-| Permission set | 10035486 | BIFROST ODBC ori |
-| Permission set | 10035487 | BIFROST ODBCFull ori |
-| Permission set | 10035488 | BIFROST ODBCRead ori |
-| Permission set extension | 10035489 | ODBC Full Role ori |
-| Permission set extension | 10035490 | ODBC Read Role ori |
-| Enum | 10035500 | ODBC Blob Auth Type ori |
-| Table | 10035491 | ODBC Relay Connection ori |
-| Table | 10035492 | ODBC Blob Container ori |
-| Table | 10035493 | ODBC Source ori |
-| Page | 10035494 | ODBC Relay Connection Card ori |
-| Page | 10035495 | ODBC Relay Connections ori |
-| Page | 10035496 | ODBC Blob Container Card ori |
-| Page | 10035497 | ODBC Blob Containers ori |
-| Page | 10035498 | ODBC Source Card ori |
-| Page | 10035499 | ODBC Sources ori |
-| Codeunit | 10035501 | ODBC Secret Mgt ori |
-| Codeunit | 10035502 | ODBC Setup Validation ori |
-| Page | 10035503 | ODBC Secret Entry ori |
-| Enum | 10035504 | ODBC Secret Kind ori |
-| Codeunit | 10035506 | ODBC Client ori |
-| Codeunit | 10035507 | ODBC Reader ori |
+| Codeunit | 73741150 | ODBC Registration ori |
+| Permission set | 73741151 | BIFROST ODBC ori |
+| Permission set | 73741152 | BIFROST ODBCFull ori |
+| Permission set | 73741153 | BIFROST ODBCRead ori |
+| Permission set extension | 73741154 | ODBC Full Role ori |
+| Permission set extension | 73741155 | ODBC Read Role ori |
+| Enum | 73741165 | ODBC Blob Auth Type ori |
+| Table | 73741156 | ODBC Relay Connection ori |
+| Table | 73741157 | ODBC Blob Container ori |
+| Table | 73741158 | ODBC Source ori |
+| Page | 73741159 | ODBC Relay Connection Card ori |
+| Page | 73741160 | ODBC Relay Connections ori |
+| Page | 73741161 | ODBC Blob Container Card ori |
+| Page | 73741162 | ODBC Blob Containers ori |
+| Page | 73741163 | ODBC Source Card ori |
+| Page | 73741164 | ODBC Sources ori |
+| Codeunit | 73741166 | ODBC Secret Mgt ori |
+| Codeunit | 73741167 | ODBC Setup Validation ori |
+| Page | 73741168 | ODBC Secret Entry ori |
+| Enum | 73741169 | ODBC Secret Kind ori |
+| Codeunit | 73741170 | ODBC Client ori |
+| Codeunit | 73741171 | ODBC Reader ori |
 | Interface | (no ID) | ODBC Transport ori |
-| Enum | 10035508 | ODBC Transport ori |
-| Codeunit | 10035509 | ODBC Relay Transport ori |
-| Codeunit | 10035511 | ODBC Envelope ori |
-| Codeunit | 10035510 | ODBC Blob Transport ori |
-| Enum extension | 10035516 | ODBC Message Type ori |
-| Codeunit | 10035517 | ODBC Src List Impl ori |
-| Codeunit | 10035518 | ODBC Src Test Impl ori |
-| Codeunit | 10035519 | ODBC Schema Get Impl ori |
-| Codeunit | 10035520 | ODBC Query Run Impl ori |
-| Codeunit | 10035521 | ODBC Message Handler ori |
-| Codeunit | 10035522 | ODBC Contract Parts ori |
-| Codeunit | 10035523 | ODBC Read Statement ori |
-| Page extension | 10035524 | ODBC Bifrost ori (Bifrost ori, Related → Bifrost ODBC Setup) |
-| Enum | 10035524 | ODBC Database Kind ori |
-| Enum | 10035525 | ODBC Database Role ori |
-| Codeunit | 10035526 | ODBC Database Info ori |
+| Enum | 73741172 | ODBC Transport ori |
+| Codeunit | 73741173 | ODBC Relay Transport ori |
+| Codeunit | 73741175 | ODBC Envelope ori |
+| Codeunit | 73741174 | ODBC Blob Transport ori |
+| Enum extension | 73741176 | ODBC Message Type ori |
+| Codeunit | 73741177 | ODBC Src List Impl ori |
+| Codeunit | 73741178 | ODBC Src Test Impl ori |
+| Codeunit | 73741179 | ODBC Schema Get Impl ori |
+| Codeunit | 73741180 | ODBC Query Run Impl ori |
+| Codeunit | 73741181 | ODBC Message Handler ori |
+| Codeunit | 73741182 | ODBC Contract Parts ori |
+| Codeunit | 73741183 | ODBC Read Statement ori |
+| Page extension | 73741184 | ODBC Bifrost ori (Bifrost ori, Related → Bifrost ODBC Setup) |
+| Enum | 73741184 | ODBC Database Kind ori |
+| Enum | 73741185 | ODBC Database Role ori |
+| Codeunit | 73741186 | ODBC Database Info ori |
 | Test fixture codeunit | 98151 | ODBC Blob Fixture ori |
 | Test codeunit | 98150 | ODBC Blob Decode Tst ori |
 | Test codeunit | 98140 | ODBC Messages Tst ori |

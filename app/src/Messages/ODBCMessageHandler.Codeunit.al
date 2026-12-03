@@ -5,7 +5,7 @@ using System.Text;
 using System.Utilities;
 
 /// <summary>Validates agent requests before transport and returns only redacted, typed read results.</summary>
-codeunit 10035521 "ODBC Message Handler ori"
+codeunit 73741181 "ODBC Message Handler ori"
 {
     Access = Internal;
 

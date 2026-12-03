@@ -10,7 +10,7 @@ using System.Utilities;
 /// MAC input is "v2", requestId, timestamp, IV and ciphertext, each prefixed with its 4-byte big-endian length.
 /// MAC key is HMAC-SHA256(key bytes, "origo-sqlagent-v2-mac"). The key is the agent's Encryption:Key, used as its UTF-8 bytes.
 /// </summary>
-codeunit 10035511 "ODBC Envelope ori"
+codeunit 73741175 "ODBC Envelope ori"
 {
     Access = Internal;
     InherentPermissions = X;

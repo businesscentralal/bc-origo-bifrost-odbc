@@ -3,7 +3,7 @@
 **App name:** Bifrost ODBC
 **Publisher:** Origo — **Version:** 28.0.0.0 — **Target:** Cloud (BC 28.0, runtime 17.0)
 **App ID:** `a83ef9e7-287e-4a1d-922c-c30686c4fd5d` — **Test app ID:** `9ba2022b-f908-46b7-a42d-312f204d0e15`
-**Object ID range:** 10035485–10035534 (tests 98100–98199) — **Namespace:** `Origo.Bifrost.ODBC`
+**Object ID range:** 73741150–73741189 (tests 98100–98199) — **Namespace:** `Origo.Bifrost.ODBC`
 
 Bifrost ODBC lets an agent read data from any ODBC data source next to the customer's Business Central — SQL Server,
 Oracle, MySQL, PostgreSQL, DB2, Access, Excel and others — through the Bifröst local agent and Azure Relay. Business

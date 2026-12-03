@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Lists the ODBC Relay Connections records.
 /// </summary>
-page 10035495 "ODBC Relay Connections ori"
+page 73741160 "ODBC Relay Connections ori"
 {
     Caption = 'ODBC Relay Connections', Comment = 'is-IS=ODBC relay-tengingar';
     ContextSensitiveHelpPage = 'odbc-relay-connections.md';

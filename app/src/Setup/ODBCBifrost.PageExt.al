@@ -5,7 +5,7 @@ using Origo.Bifrost;
 /// <summary>
 /// Adds the ODBC setup to the Related menu of the Bifröst page, right after Bifrost Setup.
 /// </summary>
-pageextension 10035524 "ODBC Bifrost ori" extends "Bifrost ori"
+pageextension 73741184 "ODBC Bifrost ori" extends "Bifrost ori"
 {
     actions
     {

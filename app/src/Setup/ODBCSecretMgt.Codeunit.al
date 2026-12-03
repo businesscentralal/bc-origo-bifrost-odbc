@@ -5,7 +5,7 @@ namespace Origo.Bifrost.ODBC;
 /// No procedure of this codeunit is public: secrets can be set, tested for presence and deleted,
 /// but only the app's own transport (later stories) may read them.
 /// </summary>
-codeunit 10035501 "ODBC Secret Mgt ori"
+codeunit 73741166 "ODBC Secret Mgt ori"
 {
     Access = Internal;
     InherentPermissions = X;

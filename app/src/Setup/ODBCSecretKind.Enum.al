@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// The kinds of secret the ODBC setup keeps in IsolatedStorage. Secrets are never stored in tables.
 /// </summary>
-enum 10035504 "ODBC Secret Kind ori"
+enum 73741169 "ODBC Secret Kind ori"
 {
     Extensible = false;
     Access = Public;

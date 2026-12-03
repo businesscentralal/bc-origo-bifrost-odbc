@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Lists the ODBC Blob Containers records.
 /// </summary>
-page 10035497 "ODBC Blob Containers ori"
+page 73741162 "ODBC Blob Containers ori"
 {
     Caption = 'ODBC Blob Containers', Comment = 'is-IS=ODBC blob-gámar';
     ContextSensitiveHelpPage = 'odbc-blob-containers.md';

@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 using System.Azure.Storage;
 
 /// <summary>Internal blob staging. Blob identifiers are generated GUIDs, never caller-controlled URLs.</summary>
-codeunit 10035510 "ODBC Blob Transport ori"
+codeunit 73741174 "ODBC Blob Transport ori"
 {
     Access = Internal;
     InherentPermissions = X;

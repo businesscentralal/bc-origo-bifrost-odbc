@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Card for one ODBC Relay Connection record. The secret is entered through a dialog and is never shown again.
 /// </summary>
-page 10035494 "ODBC Relay Connection Card ori"
+page 73741159 "ODBC Relay Connection Card ori"
 {
     Caption = 'ODBC Relay Connection', Comment = 'is-IS=ODBC relay-tenging';
     ContextSensitiveHelpPage = 'odbc-relay-connection.md';

@@ -4,7 +4,7 @@ namespace Origo.Bifrost.ODBC;
 /// A named ODBC data source next to the customer's Business Central, reached through a relay connection.
 /// The connection string or DSN and the AES key are kept in IsolatedStorage only.
 /// </summary>
-table 10035493 "ODBC Source ori"
+table 73741158 "ODBC Source ori"
 {
     Caption = 'ODBC Source', Comment = 'is-IS=ODBC-uppspretta';
     DataClassification = CustomerContent;

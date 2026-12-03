@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>Public, parameterized ODBC API. All operations use the source transport and emit one metadata-only event.</summary>
-codeunit 10035506 "ODBC Client ori"
+codeunit 73741170 "ODBC Client ori"
 {
     Access = Public;
     InherentPermissions = X;

@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Read-only Bifrost ODBC role. Reads the ODBC setup (relay connections, blob containers, sources); never edits it and never exposes secrets.
 /// </summary>
-permissionset 10035488 "BIFROST ODBCRead ori"
+permissionset 73741153 "BIFROST ODBCRead ori"
 {
     Assignable = true;
     Access = Public;

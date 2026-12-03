@@ -4,7 +4,7 @@ namespace Origo.Bifrost.ODBC;
 /// An Azure Relay hybrid connection through which Business Central reaches the Bifrost local agent.
 /// The SAS key is kept in IsolatedStorage only.
 /// </summary>
-table 10035491 "ODBC Relay Connection ori"
+table 73741156 "ODBC Relay Connection ori"
 {
     Caption = 'ODBC Relay Connection', Comment = 'is-IS=ODBC relay-tenging';
     DataClassification = CustomerContent;

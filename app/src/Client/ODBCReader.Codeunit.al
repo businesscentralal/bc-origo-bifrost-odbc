@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>Forward-only cursor over agent rows. Read must succeed before accessing a value.</summary>
-codeunit 10035507 "ODBC Reader ori"
+codeunit 73741171 "ODBC Reader ori"
 {
     Access = Public;
     InherentPermissions = X;
