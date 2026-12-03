@@ -280,11 +280,15 @@ codeunit 10035506 "ODBC Client ori"
             Error(EmptySqlErr);
         if (Source."Row Cap" < 1) or (Source."Timeout (s)" < 1) then
             Error(InvalidLimitsErr);
+        if (Source."Database Alias" <> '') and (Operation = 'GetSchema') then
+            Error(AliasSchemaErr);
         Request.Add('query', '');
         if Operation = 'GetSchema' then
             Request.Add('objectFilter', SQL)
         else
             Request.Replace('query', SQL);
+        if (Source."Database Alias" <> '') and (Operation = 'TestConnection') then
+            Request.Replace('query', AliasIdentitySqlTok);
         Request.Add('parameters', Parameters);
         if (Operation <> 'TestConnection') and (Source."Database Kind" <> Source."Database Kind"::Unknown) then
             Request.Add('databaseInfo', DatabaseInfo.Export(Source));
@@ -300,6 +304,8 @@ codeunit 10035506 "ODBC Client ori"
         Transport := Source.Transport;
         if not TrySend(Transport, Source, Operation, Request, EncryptedConnection, Response) then
             Error(TransportErr, GetLastErrorText());
+        if Source."Database Alias" <> '' then
+            NormalizeAgentResponse(Operation, Response);
         if Response.Get('error', Token) then
             if not Token.AsValue().IsNull() then
                 if Token.AsValue().AsText() <> '' then
@@ -330,6 +336,31 @@ codeunit 10035506 "ODBC Client ori"
         end;
     end;
 
+    local procedure NormalizeAgentResponse(Operation: Text; var Response: JsonObject)
+    var
+        Token: JsonToken;
+        Row: JsonToken;
+        Rows: JsonArray;
+    begin
+        // Local SQL Agent 1.0.49 answers {"queryResult":[{column:value}],"nonQueryResult":null}.
+        if Response.Contains('rows') or not Response.Get('queryResult', Token) then
+            exit;
+        if not Token.IsArray() then
+            Error(InvalidResponseErr);
+        Rows := Token.AsArray();
+        Response.Add('rows', Rows.Clone());
+        if Operation <> 'TestConnection' then
+            exit;
+        if Rows.Count() <> 1 then
+            Error(InvalidResponseErr);
+        Rows.Get(0, Row);
+        if not Row.IsObject() then
+            Error(InvalidResponseErr);
+        Response.Add('driverName', AliasDriverNameTok);
+        Response.Add('dbmsName', Row.AsObject().GetText('dbmsName'));
+        Response.Add('dbmsVersion', Row.AsObject().GetText('dbmsVersion'));
+    end;
+
     [TryFunction]
     local procedure TrySend(Transport: Interface "ODBC Transport ori"; Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Response: JsonObject)
     begin
@@ -357,6 +388,9 @@ codeunit 10035506 "ODBC Client ori"
     end;
 
     var
+        AliasIdentitySqlTok: Label 'SELECT N''Microsoft SQL Server'' AS dbmsName, CAST(SERVERPROPERTY(''ProductVersion'') AS nvarchar(50)) AS dbmsVersion', Locked = true;
+        AliasDriverNameTok: Label 'Local SQL Agent', Locked = true;
+        AliasSchemaErr: Label 'Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.', Comment = 'is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.';
         LastDatabaseInfo: JsonObject;
         ReadOnlyErr: Label 'The ODBC source %1 is read only. Execute is not allowed.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er eingöngu til lestrar. Execute er ekki leyft.';
         InvalidBlobDecodingErr: Label 'Enter a valid blobDecoding mode and column format.', Comment = 'is-IS=Sláðu inn gildan blobDecoding-ham og dálkasnið.';

@@ -392,6 +392,86 @@ codeunit 98120 "ODBC Client Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Database alias source: Local SQL Agent queryResult in English.</summary>
+    [Test]
+    procedure Scenario_Alias_AgentResult_English()
+    begin
+        VerifyAliasAgentResult(1033);
+    end;
+
+    /// <summary>Database alias source: Local SQL Agent queryResult in Icelandic.</summary>
+    [Test]
+    procedure Scenario_Alias_AgentResult_Icelandic()
+    begin
+        VerifyAliasAgentResult(1039);
+    end;
+
+    /// <summary>Database alias source: schema discovery is refused in English.</summary>
+    [Test]
+    procedure Scenario_Alias_SchemaRefused_English()
+    begin
+        VerifyAliasSchemaRefused(1033);
+    end;
+
+    /// <summary>Database alias source: schema discovery is refused in Icelandic.</summary>
+    [Test]
+    procedure Scenario_Alias_SchemaRefused_Icelandic()
+    begin
+        VerifyAliasSchemaRefused(1039);
+    end;
+
+    local procedure VerifyAliasAgentResult(LanguageId: Integer)
+    var
+        Reader: Codeunit "ODBC Reader ori";
+        NoParameters: JsonArray;
+        Request: JsonObject;
+        Driver: Text;
+        Dbms: Text;
+        Version: Text;
+    begin
+        // [SCENARIO] Local SQL Agent 1.0.49 answers {"queryResult":[...]}; it is read as rows, TestConnection uses an identity query.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        Mock.SetResponse('{"queryResult":[{"dbmsName":"Microsoft SQL Server","dbmsVersion":"16.0.1"}],"nonQueryResult":null}');
+        Client.TestConnection('XODBCAPI', Driver, Dbms, Version);
+        Assert.AreEqual('Microsoft SQL Server', Dbms, 'DBMS');
+        Assert.AreEqual('16.0.1', Version, 'Version');
+        Assert.AreEqual('Local SQL Agent', Driver, 'Driver');
+        Mock.GetRequest(Request);
+        Assert.IsTrue(Request.GetText('query').StartsWith('SELECT'), 'Identity query sent');
+        Mock.SetResponse('{"queryResult":[{"Ok":1},{"Ok":2},{"Ok":3}],"nonQueryResult":null}');
+        Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
+        Assert.AreEqual(2, Reader.RowCount(), 'Row cap applies');
+        Assert.IsTrue(Reader.IsTruncated(), 'Truncated');
+        Mock.SetResponse('{"queryResult":[],"nonQueryResult":null}');
+        Client.Query('XODBCAPI', 'SELECT 1 AS Ok WHERE 1 = 0', NoParameters, Reader);
+        Assert.AreEqual(0, Reader.RowCount(), 'Empty result');
+        Cleanup();
+    end;
+
+    local procedure VerifyAliasSchemaRefused(LanguageId: Integer)
+    var
+        Result: JsonArray;
+    begin
+        // [SCENARIO] The v2 agent only runs queries, so schema discovery gives a clear error instead of sending the filter as SQL.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        asserterror Client.GetSchema('XODBCAPI', 'dem%', Result);
+        Assert.ExpectedError('database alias');
+        Cleanup();
+    end;
+
+    local procedure MakeAliasSource()
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        Source.Get('XODBCAPI');
+        Source."Database Alias" := 'localhost-master';
+        Source."AES Vector" := '';
+        Source.Modify(true);
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey, FakeKey);
+    end;
+
     local procedure VerifyConnection(LanguageId: Integer)
     var
         Source: Record "ODBC Source ori";

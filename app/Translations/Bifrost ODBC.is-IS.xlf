@@ -303,6 +303,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn skilaði ógildu svari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType InvalidResponseErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 1989955958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.</source>
+          <target>Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasSchemaErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 534126485" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC source %1 is read only. Execute is not allowed.</source>
           <target>ODBC-uppsprettan %1 er eingöngu til lestrar. Execute er ekki leyft.</target>

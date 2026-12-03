@@ -134,13 +134,14 @@ codeunit 10035522 "ODBC Contract Parts ori"
     procedure Effect(MessageType: Enum "Message Type ori") Result: JsonObject
     begin
         Result.Add('effect', 'read');
-        if MessageType = MessageType::"ODBC.Source.Test" then
-            Result.Add('changes', 'Caches redacted driver and DBMS identity in BC. Never changes the ODBC database.')
-        else
-            if MessageType = MessageType::"ODBC.Query.Run" then
-                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.')
+        case MessageType of
+            MessageType::"ODBC.Source.Test":
+                Result.Add('changes', 'Caches redacted driver and DBMS identity in BC. Never changes the ODBC database.');
+            MessageType::"ODBC.Query.Run":
+                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.');
             else
                 Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true.');
+        end;
         Result.Add('idempotent', true);
         Result.Add('permissionSet', 'BIFROST ODBCRead ori');
     end;
