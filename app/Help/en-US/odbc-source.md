@@ -16,6 +16,7 @@ Administrators configure a source’s connection and read limits here. Open **OD
 | Timeout (s) | Positive value, default 60. The bundled agent does not exceed 60 seconds. |
 | Inline result limit (KB) | 1–15,360, default 1,024. Larger results are stored in Foundation Blob Staging and return a reference. |
 | Has connection string / Has AES key | Whether secrets are stored, not their values or validity. |
+| Database alias | Alias configured on Local SQL Agent 1.0.49 or later. When set, requests use the sealed v2 envelope: the encryption key (action **Set agent encryption key**) is the agent's `Encryption:Key` (16, 24 or 32 characters, used as UTF-8 bytes), and the connection string and AES vector are not used. Validation reports a clear error when the key length is wrong. |
 | AES vector | Base64 value representing a 16-byte vector, exactly matching the service. The vector is not secret. |
 
 ## Actions
@@ -27,3 +28,5 @@ Administrators configure a source’s connection and read limits here. Open **OD
 Next: follow the [setup guide](../../docs/en-us/setup.md) for a safe connection check. See [Troubleshooting](../../docs/en-us/troubleshooting.md) if validation or a read fails.
 
 [Setup guide](../../docs/en-us/setup.md).
+
+A source with a database alias is read-only by agent login: the v2 envelope carries only the alias and the query, so Execute, query parameters and blobDecoding are refused, and the row cap is applied after the agent returned all rows. Use TOP or FETCH FIRST in the query. Write protection comes from the database login of the agent (db_datareader).

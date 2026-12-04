@@ -40,6 +40,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Interface | (no ID) | ODBC Transport ori |
 | Enum | 10035508 | ODBC Transport ori |
 | Codeunit | 10035509 | ODBC Relay Transport ori |
+| Codeunit | 10035511 | ODBC Envelope ori |
 | Codeunit | 10035510 | ODBC Blob Transport ori |
 | Enum extension | 10035516 | ODBC Message Type ori |
 | Codeunit | 10035517 | ODBC Src List Impl ori |
@@ -59,6 +60,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Test API page | 98141 | ODBC MCP Fixture ori |
 | Test codeunit | 98142 | ODBC Staging Cap Stub ori |
 | Test codeunit | 98143 | ODBC Bifrost Tst ori |
+| Test codeunit | 98144 | ODBC Envelope Tst ori |
 | Test codeunit | 98120 | ODBC Client Tst ori |
 | Test enum extension | 98121 | ODBC Mock Transport ori |
 | Test codeunit | 98122 | ODBC Mock Transport ori |

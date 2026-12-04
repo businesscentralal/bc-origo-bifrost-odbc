@@ -2,7 +2,7 @@
   "id": "a83ef9e7-287e-4a1d-922c-c30686c4fd5d",
   "name": "Bifrost ODBC",
   "publisher": "Origo",
-  "version": "28.0.0.0",
+  "version": "28.0.0.1",
   "brief": "Bifrost ODBC - read any ODBC data source through the local agent",
   "description": "Bifröst message types and an AL API that let an agent read data from any ODBC data source next to the customer's Business Central, through the Bifröst local agent and Azure Relay. Read-only for agents.",
   "url": "https://www.origo.is/",

@@ -2,7 +2,7 @@
   "id": "9ba2022b-f908-46b7-a42d-312f204d0e15",
   "name": "Bifrost ODBC - Tests",
   "publisher": "Origo",
-  "version": "28.0.0.0",
+  "version": "28.0.0.1",
   "brief": "Bifrost ODBC - Tests",
   "description": "Tests for Bifrost ODBC.",
   "privacyStatement": "https://www.origo.is/um-origo/stefnur/personuverndarstefna",
@@ -21,7 +21,7 @@
       "id": "a83ef9e7-287e-4a1d-922c-c30686c4fd5d",
       "name": "Bifrost ODBC",
       "publisher": "Origo",
-      "version": "28.0.0.0"
+      "version": "28.0.0.1"
     },
     {
       "id": "5d86850b-0d76-4eca-bd7b-951ad998e997",

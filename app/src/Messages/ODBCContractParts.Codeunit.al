@@ -68,7 +68,7 @@ codeunit 10035522 "ODBC Contract Parts ori"
                     Children.Add(Contracts.ResponseField('description', 'string', 'Source description.'));
                     Children.Add(Contracts.ResponseField('driverName', 'string', 'Driver from the last successful source test, or empty.'));
                     Children.Add(Contracts.ResponseField('dbmsName', 'string', 'DBMS from the last successful source test, or empty.'));
-                    Children.Add(Contracts.ResponseField('readOnly', 'boolean', 'Configured source policy. Agent queries always use readOnly=true.'));
+                    Children.Add(Contracts.ResponseField('readOnly', 'boolean', 'Configured source policy. Legacy agent queries send readOnly=true. Alias sources require Read Only and rely on the agent database login (db_datareader); the v2 payload does not send readOnly.'));
                     Children.Add(Contracts.ResponseField('blocked', 'boolean', 'Blocked sources are listed but cannot be called.'));
                     Children.Add(Contracts.ResponseField('databaseInfo', 'object', DatabaseInfoLbl));
                     ResponseField := Contracts.ResponseField('sources', 'array', 'Configured sources only; never connection strings, DSNs, relay/blob details or keys.');
@@ -134,13 +134,14 @@ codeunit 10035522 "ODBC Contract Parts ori"
     procedure Effect(MessageType: Enum "Message Type ori") Result: JsonObject
     begin
         Result.Add('effect', 'read');
-        if MessageType = MessageType::"ODBC.Source.Test" then
-            Result.Add('changes', 'Caches redacted driver and DBMS identity in BC. Never changes the ODBC database.')
-        else
-            if MessageType = MessageType::"ODBC.Query.Run" then
-                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.')
+        case MessageType of
+            MessageType::"ODBC.Source.Test":
+                Result.Add('changes', 'Caches redacted driver and DBMS identity in BC. Never changes the ODBC database.');
+            MessageType::"ODBC.Query.Run":
+                Result.Add('changes', 'No database writes. Sources without a database alias send readOnly=true. For a source with a database alias, read-only enforcement comes from the agent database login (db_datareader); writes, parameters and blobDecoding are refused, and the row cap applies after the agent returns all rows, so use TOP or FETCH FIRST. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.');
             else
-                Result.Add('changes', 'No database writes. Every transport operation uses readOnly=true.');
+                Result.Add('changes', 'No database writes.');
+        end;
         Result.Add('idempotent', true);
         Result.Add('permissionSet', 'BIFROST ODBCRead ori');
     end;
