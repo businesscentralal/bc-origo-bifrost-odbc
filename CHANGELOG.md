@@ -5,6 +5,7 @@ All notable changes to Bifrost ODBC are documented here.
 ## [Unreleased]
 
 ### Fixed
+- #24: Align the Icelandic Database Alias tooltip with the agent encryption key action. [TRANSLATED]
 - #24 review amendment: clarify Source.List readOnly metadata for legacy requests and alias sources, whose read-only enforcement relies on the agent database login.
 - #24 review amendment: put alias read-only enforcement, refused options and row-cap guidance on the ODBC.Query.Run effect contract; encode all four bytes of v2 MAC field lengths, with independent vectors across 64 KiB. Bump product/tests to 28.0.0.1.
 

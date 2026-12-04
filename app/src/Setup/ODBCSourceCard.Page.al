@@ -114,7 +114,7 @@ page 10035498 "ODBC Source Card ori"
                 }
                 field("Database Alias"; Rec."Database Alias")
                 {
-                    ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, the agent encryption key is the agent Encryption:Key (16, 24 or 32 characters), the connection string and AES vector are not used, and requests use the sealed v2 envelope.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er AES-lykillinn Encryption:Key frá miðlaranum (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.';
+                    ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, the agent encryption key is the agent Encryption:Key (16, 24 or 32 characters), the connection string and AES vector are not used, and requests use the sealed v2 envelope.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.';
                 }
                 field("AES Vector"; Rec."AES Vector")
                 {

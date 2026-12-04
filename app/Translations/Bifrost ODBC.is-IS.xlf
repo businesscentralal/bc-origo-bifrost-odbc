@@ -279,6 +279,30 @@
           <note from="Developer" annotates="general" priority="2">%1 = redacted agent message; is-IS=ODBC-miðlarinn tilkynnti: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AgentErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 2380827627" size-unit="char" translate="yes" xml:space="preserve">
+          <source>blobDecoding is not supported for sources that use a database alias.</source>
+          <target>blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasBlobDecodingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 3776759123" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Query parameters are not supported for sources that use a database alias. Put the values in the SQL text.</source>
+          <target>Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasParametersErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 3746810831" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source %1 uses a database alias: only read-only queries are possible and the source must be Read Only. Write protection comes from the agent database login.</source>
+          <target>ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasReadOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 1989955958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.</source>
+          <target>Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasSchemaErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 2039475378" size-unit="char" translate="yes" xml:space="preserve">
           <source>Enter a non-empty ODBC SQL statement.</source>
           <target>Sláðu inn ODBC SQL-setningu sem er ekki tóm.</target>
@@ -302,30 +326,6 @@
           <target>ODBC-miðlarinn skilaði ógildu svari.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn skilaði ógildu svari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType InvalidResponseErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 3746810831" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The ODBC source %1 uses a database alias: only read-only queries are possible and the source must be Read Only. Write protection comes from the agent database login.</source>
-          <target>ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasReadOnlyErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 3776759123" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Query parameters are not supported for sources that use a database alias. Put the values in the SQL text.</source>
-          <target>Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasParametersErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 2380827627" size-unit="char" translate="yes" xml:space="preserve">
-          <source>blobDecoding is not supported for sources that use a database alias.</source>
-          <target>blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasBlobDecodingErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 1989955958" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.</source>
-          <target>Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasSchemaErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 534126485" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC source %1 is read only. Execute is not allowed.</source>
@@ -1085,8 +1085,8 @@
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 3664595917 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, the agent encryption key is the agent Encryption:Key (16, 24 or 32 characters), the connection string and AES vector are not used, and requests use the sealed v2 envelope.</source>
-          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er AES-lykillinn Encryption:Key frá miðlaranum (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er AES-lykillinn Encryption:Key frá miðlaranum (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</note>
+          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Database Alias - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 1829576918 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
