@@ -6,7 +6,7 @@ using Origo.Bifrost;
 /// Registers Bifrost ODBC with Foundation for application discovery and setup notifications.
 /// Only temporary application metadata is added; Foundation owns all setup notifications.
 /// </summary>
-codeunit 73741150 "ODBC Registration ori"
+codeunit 73741260 "ODBC Registration ori"
 {
     Access = Internal;
     InherentPermissions = X;

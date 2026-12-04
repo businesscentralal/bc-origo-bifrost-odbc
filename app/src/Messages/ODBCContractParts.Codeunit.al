@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 using Origo.Bifrost;
 
 /// <summary>Public contract chapters for the four queued, licence-metered ODBC read types.</summary>
-codeunit 73741182 "ODBC Contract Parts ori"
+codeunit 73741292 "ODBC Contract Parts ori"
 {
     Access = Internal;
 

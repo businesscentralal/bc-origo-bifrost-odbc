@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Card for one ODBC Blob Container record. The secret is entered through a dialog and is never shown again.
 /// </summary>
-page 73741161 "ODBC Blob Container Card ori"
+page 73741271 "ODBC Blob Container Card ori"
 {
     Caption = 'ODBC Blob Container', Comment = 'is-IS=ODBC blob-gámur';
     ContextSensitiveHelpPage = 'odbc-blob-container.md';

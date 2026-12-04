@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 using Origo.Bifrost;
 
 /// <summary>Reads tables, views and columns from an ODBC source.</summary>
-codeunit 73741179 "ODBC Schema Get Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+codeunit 73741289 "ODBC Schema Get Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
     Access = Internal;
 

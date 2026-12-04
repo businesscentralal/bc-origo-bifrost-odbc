@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>Database kind reported by the source probe.</summary>
-enum 73741184 "ODBC Database Kind ori"
+enum 73741294 "ODBC Database Kind ori"
 {
     Extensible = true;
     value(0; Unknown)

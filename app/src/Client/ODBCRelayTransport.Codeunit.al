@@ -4,7 +4,7 @@ using System.Security.Encryption;
 using System.Utilities;
 
 /// <summary>Azure Relay transport. SQL travels in a JSON body so dependency URLs never contain SQL or connection data.</summary>
-codeunit 73741173 "ODBC Relay Transport ori" implements "ODBC Transport ori"
+codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
 {
     Access = Internal;
     InherentPermissions = X;

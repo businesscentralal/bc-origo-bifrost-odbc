@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 using Origo.Bifrost;
 
 /// <summary>Tests a source and stores its database kind, collation, code page, platform version, role and companies.</summary>
-codeunit 73741178 "ODBC Src Test Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+codeunit 73741288 "ODBC Src Test Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
     Access = Internal;
 

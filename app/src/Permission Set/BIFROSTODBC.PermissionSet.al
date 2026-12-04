@@ -4,7 +4,7 @@ namespace Origo.Bifrost.ODBC;
 /// Grants Bifrost ODBC scaffold execution without access to external data sources.
 /// Message types add their own permissions here as they are built.
 /// </summary>
-permissionset 73741151 "BIFROST ODBC ori"
+permissionset 73741261 "BIFROST ODBC ori"
 {
     Assignable = true;
     Access = Public;

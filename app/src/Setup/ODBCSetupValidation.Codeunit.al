@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Checks that an ODBC source is complete enough to be used: not blocked, with a relay connection and all required secrets.
 /// </summary>
-codeunit 73741167 "ODBC Setup Validation ori"
+codeunit 73741277 "ODBC Setup Validation ori"
 {
     Access = Public;
     InherentPermissions = X;

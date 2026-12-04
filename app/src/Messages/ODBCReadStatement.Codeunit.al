@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>Conservatively accepts one SELECT before any transport call. Quoted data is not interpreted as SQL.</summary>
-codeunit 73741183 "ODBC Read Statement ori"
+codeunit 73741293 "ODBC Read Statement ori"
 {
     Access = Internal;
 

@@ -1209,7 +1209,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Ordinal: Integer;
         ContractText: Text;
     begin
-        for Ordinal := 73741177 to 73741180 do begin
+        for Ordinal := 73741287 to 73741290 do begin
             MessageType := Enum::"Message Type ori".FromInteger(Ordinal);
             Implementation := MessageType;
             Assert.AreEqual(Enum::"Msg Direction ori"::Outbound, Implementation.GetMessageDirection(), 'Read direction');
@@ -1365,7 +1365,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Reply: JsonObject;
         Ordinal: Integer;
     begin
-        for Ordinal := 73741178 to 73741180 do begin
+        for Ordinal := 73741288 to 73741290 do begin
             MessageType := Enum::"Message Type ori".FromInteger(Ordinal);
             Reply := Invoke(MessageType, '{"source":"XUNKNOWN"}');
             AssertProblem(Reply, 'RecordNotFound');
@@ -1429,7 +1429,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Ordinal: Integer;
     begin
         Mock.Fail();
-        for Ordinal := 73741178 to 73741180 do begin
+        for Ordinal := 73741288 to 73741290 do begin
             MessageType := Enum::"Message Type ori".FromInteger(Ordinal);
             Reply := Invoke(MessageType, '{"source":"XODBCMSG","sql":"SELECT id FROM demo"}');
             AssertProblem(Reply, 'PreconditionFailed');

@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Dialog for entering one secret. The value is masked, handed to the caller as SecretText and never shown again.
 /// </summary>
-page 73741168 "ODBC Secret Entry ori"
+page 73741278 "ODBC Secret Entry ori"
 {
     Caption = 'Enter Secret', Comment = 'is-IS=Setja inn leyndarmál';
     ContextSensitiveHelpPage = 'odbc-secret-entry.md';

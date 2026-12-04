@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>Extensible transport selection; tests add their mock implementation in the test app.</summary>
-enum 73741172 "ODBC Transport ori" implements "ODBC Transport ori"
+enum 73741282 "ODBC Transport ori" implements "ODBC Transport ori"
 {
     Extensible = true;
     DefaultImplementation = "ODBC Transport ori" = "ODBC Relay Transport ori";
