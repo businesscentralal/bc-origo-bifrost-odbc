@@ -24,4 +24,8 @@ enum 10035504 "ODBC Secret Kind ori"
     {
         Caption = 'AES key', Comment = 'is-IS=AES-lykill';
     }
+    value(4; EnvelopeKey)
+    {
+        Caption = 'Agent encryption key', Comment = 'is-IS=Dulkóðunarlykill miðlara';
+    }
 }

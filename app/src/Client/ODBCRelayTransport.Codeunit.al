@@ -47,18 +47,26 @@ codeunit 10035509 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         Body: Text;
         SecretBody: SecretText;
         Endpoint: Text;
+        Sealed: JsonObject;
     begin
         Relay.Get(Source."Relay Connection Code");
         ValidateEndpoint(Relay);
         Endpoint := 'https://' + Relay."Relay Namespace" + '/' + Relay."Hybrid Connection Name";
-        Request.Add('operation', Operation);
-        if Source."Blob Container Code" <> '' then begin
+        if (Source."Blob Container Code" <> '') and (Source."Database Alias" = '') then
             BlobTransport.Initialize(Source);
-            Request.Add('responseViaBlob', true);
+        if Source."Database Alias" <> '' then begin
+            // Local SQL Agent 1.0.49: the top level carries only the v2 envelope fields.
+            Envelope.Seal(SecretMgt.GetEnvelopeKey(Source.SystemId), Source."Database Alias", Request.GetText('query'), Sealed);
+            Sealed.WriteTo(Body);
+            SecretBody := Body;
+        end else begin
+            Request.Add('operation', Operation);
+            if Source."Blob Container Code" <> '' then
+                Request.Add('responseViaBlob', true);
+            Request.WriteTo(Body);
+            SecretBody := SecretStrSubstNo('%1,"dbConnectionString":"%2"}', CopyStr(Body, 1, StrLen(Body) - 1), EncryptedConnection);
         end;
-        Request.WriteTo(Body);
-        SecretBody := SecretStrSubstNo('%1,"dbConnectionString":"%2"}', CopyStr(Body, 1, StrLen(Body) - 1), EncryptedConnection);
-        if (StrLen(Body) > 65536) and (Source."Blob Container Code" <> '') then begin
+        if (Source."Database Alias" = '') and (StrLen(Body) > 65536) and (Source."Blob Container Code" <> '') then begin
             BlobTransport.Upload(SecretBody, RequestFileId);
             Clear(Request);
             Request.Add('queryFileId', RequestFileId);
@@ -115,7 +123,6 @@ codeunit 10035509 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     [NonDebuggable]
     local procedure CreateAuthorization(Relay: Record "ODBC Relay Connection ori"; Endpoint: Text): SecretText
     var
-        SecretMgt: Codeunit "ODBC Secret Mgt ori";
         Cryptography: Codeunit "Cryptography Management";
         Uri: Codeunit Uri;
         SigningKey: SecretText;
@@ -134,6 +141,8 @@ codeunit 10035509 "ODBC Relay Transport ori" implements "ODBC Transport ori"
 
     var
         BlobTransport: Codeunit "ODBC Blob Transport ori";
+        Envelope: Codeunit "ODBC Envelope ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
         RequestFileId: Text;
         ResponseFileId: Text;
         TransportErr: Label 'The ODBC relay request failed. Check the relay, agent and timeout settings.', Comment = 'is-IS=ODBC relay-beiðni mistókst. Athugaðu relay, miðlara og tímamörk.';

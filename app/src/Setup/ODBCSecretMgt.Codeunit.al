@@ -84,6 +84,32 @@ codeunit 10035501 "ODBC Secret Mgt ori"
             Clear(Value);
     end;
 
+    /// <summary>Returns the agent encryption key as text for v2 envelope sealing only (never logged or returned to callers).</summary>
+    /// <param name="OwnerId">Owner of the secret.</param>
+    /// <returns>The stored AES key text, or empty when missing.</returns>
+    [NonDebuggable]
+    procedure GetEnvelopeKey(OwnerId: Guid) Value: Text
+    begin
+        if not IsolatedStorage.Get(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), DataScope::Company, Value) then
+            Clear(Value);
+    end;
+
+    /// <summary>Stores the Local SQL Agent Encryption:Key. It is kept as encrypted text because the v2 envelope needs its UTF-8 bytes; the platform offers no unwrap for SecretText in the cloud. An empty value removes it.</summary>
+    /// <param name="OwnerId">SystemId of the source.</param>
+    /// <param name="Value">The agent Encryption:Key.</param>
+    [NonDebuggable]
+    procedure SetEnvelopeKey(OwnerId: Guid; Value: Text)
+    begin
+        if Value = '' then begin
+            DeleteSecret(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey);
+            exit;
+        end;
+        if EncryptionEnabled() then
+            IsolatedStorage.SetEncrypted(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), Value, DataScope::Company)
+        else
+            IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), Value, DataScope::Company);
+    end;
+
     /// <summary>Removes every exact stored secret from a bounded, untrusted diagnostic without unwrapping credentials.</summary>
     /// <param name="Source">Source whose secrets must be removed.</param>
     /// <param name="Message">Untrusted diagnostic.</param>

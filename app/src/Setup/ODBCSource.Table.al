@@ -84,6 +84,11 @@ table 10035493 "ODBC Source ori"
         {
             Caption = 'AES vector', Comment = 'is-IS=AES-upphafsvigur';
         }
+        field(21; "Database Alias"; Text[100])
+        {
+            Caption = 'Database alias', Comment = 'is-IS=Gagnagrunnsalias';
+            ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, requests use the sealed v2 envelope.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð.';
+        }
         field(6; "Read Only"; Boolean)
         {
             Caption = 'Read only', Comment = 'is-IS=Eingöngu lestur';

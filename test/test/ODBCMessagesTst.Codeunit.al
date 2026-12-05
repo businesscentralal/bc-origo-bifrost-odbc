@@ -1224,9 +1224,21 @@ codeunit 98140 "ODBC Messages Tst ori"
             AssertNoSecrets(Contract.AsToken());
             Clear(Contract);
         end;
+        // Story #24: Source.List must distinguish configured policy from alias wire enforcement.
+        Contracts.GetContract(Enum::"Message Type ori"::"ODBC.Source.List", Contract);
+        Contract.GetObject('response').WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains('Legacy agent queries send readOnly=true'), 'Source list explains legacy read-only enforcement');
+        Assert.IsTrue(ContractText.Contains('agent database login (db_datareader)'), 'Source list explains alias read-only enforcement');
+        Assert.IsTrue(ContractText.Contains('v2 payload does not send readOnly'), 'Source list does not promise an unsupported alias wire field');
+        Assert.IsFalse(ContractText.Contains('Agent queries always use readOnly=true'), 'Source list removes the universal readOnly claim');
+        Clear(Contract);
         // Story #18: the query contract declares output, the staged response fields and the playbook workflow.
         Contracts.GetContract(Enum::"Message Type ori"::"ODBC.Query.Run", Contract);
         Contract.WriteTo(ContractText);
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('agent database login (db_datareader)'), 'Query effect explains alias read-only enforcement');
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('writes, parameters and blobDecoding are refused'), 'Query effect explains alias refusals');
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('TOP or FETCH FIRST'), 'Query effect explains alias row-cap limitation');
+        Assert.IsFalse(Contract.GetObject('effect').GetText('changes').Contains('Every transport operation uses readOnly=true'), 'Query effect does not promise an unsupported alias wire field');
         Assert.IsTrue(ContractText.Contains('"output"'), 'output parameter');
         Assert.IsTrue(ContractText.Contains('"stagingId"'), 'stagingId response field');
         Assert.IsTrue(ContractText.Contains('"byteSize"'), 'byteSize response field');

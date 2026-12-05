@@ -153,6 +153,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtæki</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Companies - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 3664595917 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, requests use the sealed v2 envelope.</source>
+          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Database Alias - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 3664595917 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Database alias</source>
+          <target>Gagnagrunnsalias</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gagnagrunnsalias</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Database Alias - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2306967109 - Field 2070787023 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies whether the last probe identified a NAV/BC database.</source>
           <target>Tilgreinir hvort síðasta greining fann NAV/BC-gagnagrunn.</target>
@@ -266,6 +278,30 @@
           <target>ODBC-miðlarinn tilkynnti: %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = redacted agent message; is-IS=ODBC-miðlarinn tilkynnti: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AgentErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 2380827627" size-unit="char" translate="yes" xml:space="preserve">
+          <source>blobDecoding is not supported for sources that use a database alias.</source>
+          <target>blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasBlobDecodingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 3776759123" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Query parameters are not supported for sources that use a database alias. Put the values in the SQL text.</source>
+          <target>Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasParametersErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 3746810831" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source %1 uses a database alias: only read-only queries are possible and the source must be Read Only. Write protection comes from the agent database login.</source>
+          <target>ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasReadOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 518279145 - NamedType 1989955958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.</source>
+          <target>Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasSchemaErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 2039475378" size-unit="char" translate="yes" xml:space="preserve">
           <source>Enter a non-empty ODBC SQL statement.</source>
@@ -644,6 +680,12 @@
           <target>Blob-gámurinn %2 í ODBC-uppsprettunni %1 er ekki til.</target>
           <note from="Developer" annotates="general" priority="2">%1 = source code, %2 = blob container code; is-IS=Blob-gámurinn %2 í ODBC-uppsprettunni %1 er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType BlobNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 471558038 - NamedType 3766071455" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The agent encryption key of %1 must be the Local SQL Agent Encryption:Key: 16, 24 or 32 characters (UTF-8 bytes) when a database alias is used.</source>
+          <target>Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType InvalidEnvelopeKeyErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 471558038 - NamedType 3786550694" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC source %1 has no relay connection.</source>
@@ -1041,6 +1083,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control AES Vector - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 4203541481 - Control 3664595917 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, the agent encryption key is the agent Encryption:Key (16, 24 or 32 characters), the connection string and AES vector are not used, and requests use the sealed v2 envelope.</source>
+          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Database Alias - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Page 4203541481 - Control 1829576918 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies whether an AES key is stored. It is never shown.</source>
           <target>Tilgreinir hvort AES-lykill er geymdur. Hann er aldrei sýndur.</target>
@@ -1089,6 +1137,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Setja tengistreng</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetConnectionString - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 4203541481 - Action 4273948941 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Enters the Local SQL Agent Encryption:Key (16, 24 or 32 characters) used with a database alias. It is kept in isolated storage and is never shown again.</source>
+          <target>Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir) sem er notaður með gagnagrunnsalias. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir) sem er notaður með gagnagrunnsalias. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetEnvelopeKey - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 4203541481 - Action 4273948941 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set agent encryption key</source>
+          <target>Setja dulkóðunarlykil miðlara</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setja dulkóðunarlykil miðlara</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetEnvelopeKey - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 4203541481 - Action 2570329715 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Checks that the source is not blocked and that the relay connection and all secrets are set.</source>
           <target>Athugar að uppsprettan sé ekki læst og að relay-tenging og öll leyndarmál séu til staðar.</target>
@@ -1136,6 +1196,18 @@
           <target>Tilgreinir relay-tenginguna sem notuð er til að ná í uppsprettuna.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir relay-tenginguna sem notuð er til að ná í uppsprettuna.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Sources ori - Control Relay Connection Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 3296823759 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the ODBC sources, where Bifrost ODBC is set up.</source>
+          <target>Opna ODBC-uppsprettur þar sem Bifröst ODBC er sett upp.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna ODBC-uppsprettur þar sem Bifröst ODBC er sett upp.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCSetup - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 3296823759 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Bifrost ODBC Setup</source>
+          <target>Uppsetning Bifröst ODBC</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning Bifröst ODBC</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCSetup - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 475453119 - EnumValue 607187570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Account key</source>
@@ -1209,6 +1281,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tengistrengur eða DSN</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Secret Kind ori - EnumValue ConnectionString - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 256748268 - EnumValue 4077033819 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Agent encryption key</source>
+          <target>Dulkóðunarlykill miðlara</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dulkóðunarlykill miðlara</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Secret Kind ori - EnumValue EnvelopeKey - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 256748268 - EnumValue 680490935 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Relay SAS key</source>
           <target>SAS-lykill relay</target>
@@ -1238,18 +1316,6 @@
           <target>Bifröst - ODBC (lestur)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (lestur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="PageExtension 1576754283 - Action 3296823759 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>Open the ODBC sources, where Bifrost ODBC is set up.</source>
-          <target>Opna ODBC-uppsprettur þar sem Bifröst ODBC er sett upp.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Opna ODBC-uppsprettur þar sem Bifröst ODBC er sett upp.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCSetup - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="PageExtension 1576754283 - Action 3296823759 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>Bifrost ODBC Setup</source>
-          <target>Uppsetning Bifröst ODBC</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning Bifröst ODBC</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCSetup - Property Caption</note>
         </trans-unit>
       </group>
     </body>

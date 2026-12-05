@@ -32,6 +32,14 @@ page 10035503 "ODBC Secret Entry ori"
         exit(SecretInput);
     end;
 
+    /// <summary>Returns the entered value as text, for the one secret the v2 envelope needs as bytes.</summary>
+    /// <returns>The entered text.</returns>
+    [NonDebuggable]
+    procedure GetSecretText(): Text
+    begin
+        exit(SecretInput);
+    end;
+
     var
         SecretInput: Text[1000];
 }

@@ -16,6 +16,7 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Tímamörk (sek.) | Jákvætt gildi, sjálfgefið 60. Meðfylgjandi miðlari fer ekki yfir 60 sekúndur. |
 | Hámark beinnar niðurstöðu (KB) | 1–15.360, sjálfgefið 1.024. Stærri svör eru vistuð í Blob Staging í Foundation og skila tilvísun. |
 | Tengistrengur til / AES-lykill til | Sýna hvort leyndarmál séu vistuð, ekki gildin eða hvort þau séu rétt. |
+| Gagnagrunnsalias | Alias sem er stillt á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð: dulkóðunarlykillinn (aðgerðin **Setja dulkóðunarlykil miðlara**) er `Encryption:Key` frá miðlaranum (16, 24 eða 32 stafir, notað sem UTF-8 bæti) og tengistrengur og AES-upphafsvigur eru ekki notuð. Sannreyning gefur skýra villu ef lengd lykilsins er röng. |
 | AES-upphafsvigur | Base64-gildi fyrir 16 bæta vigur, nákvæmlega sama gildi og í þjónustunni. Vigurinn er ekki leynilegur. |
 
 ## Aðgerðir
@@ -27,3 +28,5 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 Næst: fylgdu [uppsetningarleiðbeiningunni](../../docs/is-is/setup.md) fyrir örugga tengiprófun. Sjá [Úrræðaleit](../../docs/is-is/troubleshooting.md) ef sannprófun eða lestur mistekst.
 
 [Uppsetningarleiðbeining](../../docs/is-is/setup.md).
+
+Uppspretta með gagnagrunnsauknefni er eingöngu til lestrar vegna innskráningar miðlarans: v2-umslagið ber aðeins auknefnið og fyrirspurnina, því er Execute, fyrirspurnarbreytum og blobDecoding hafnað og línuhámarkið gildir eftir að miðlarinn hefur skilað öllum línum. Notaðu TOP eða FETCH FIRST í fyrirspurninni. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans (db_datareader).
