@@ -6,7 +6,7 @@ All notable changes to Bifrost ODBC are documented here.
 
 ### Changed
 
-- #26: Renumbered the app from 10035485–10035534 to 73741260–73741299 (37 objects, 73741260–73741296; test range 98100–98199 unchanged). No behaviour change. Environments with the old build must uninstall the app with its data before installing this build (table IDs changed). `tools/check-object-ids.sh` fails when an app object is outside the range.
+- #26: Renumbered the app from 10035485–10035534 to 73741260–73741299 (37 objects, 73741260–73741296; test range 98100–98199 unchanged). No behaviour change. Environments with the old build must uninstall the app with its data before installing this build (table IDs changed). `tools/check-object-ids.sh` fails when an app object is outside the range. Test codeunit 98105 "ODBC Object Range Tst ori" runs the same range check in the test suite.
 
 ### Fixed
 - #24 review amendment: put alias read-only enforcement, refused options and row-cap guidance on the ODBC.Query.Run effect contract; encode all four bytes of v2 MAC field lengths, with independent vectors across 64 KiB. Bump product/tests to 28.0.0.1.
