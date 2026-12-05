@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>Database role reported by the source probe.</summary>
-enum 10035525 "ODBC Database Role ori"
+enum 73741295 "ODBC Database Role ori"
 {
     Extensible = true;
     value(0; Single)

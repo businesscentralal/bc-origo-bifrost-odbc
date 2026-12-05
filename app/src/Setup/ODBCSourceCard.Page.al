@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Card for one ODBC source. The connection string or DSN and the AES key are entered through a dialog and are never shown again.
 /// </summary>
-page 10035498 "ODBC Source Card ori"
+page 73741273 "ODBC Source Card ori"
 {
     Caption = 'ODBC Source', Comment = 'is-IS=ODBC-uppspretta';
     ContextSensitiveHelpPage = 'odbc-source.md';

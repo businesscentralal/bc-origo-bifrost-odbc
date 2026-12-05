@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 using Origo.Bifrost;
 
 /// <summary>Lists configured sources and their stored database detection without connection details.</summary>
-codeunit 10035517 "ODBC Src List Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+codeunit 73741287 "ODBC Src List Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
     Access = Internal;
 
