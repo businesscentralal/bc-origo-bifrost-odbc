@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// How Business Central authenticates against the Azure Blob container used for large results.
 /// </summary>
-enum 10035500 "ODBC Blob Auth Type ori"
+enum 73741275 "ODBC Blob Auth Type ori"
 {
     Extensible = true;
     Access = Public;
