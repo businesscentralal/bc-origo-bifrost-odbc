@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Full Bifrost ODBC role. Edits the ODBC setup. Secrets are entered through a dialog and are never shown.
 /// </summary>
-permissionset 10035487 "BIFROST ODBCFull ori"
+permissionset 73741262 "BIFROST ODBCFull ori"
 {
     Assignable = true;
     Access = Public;

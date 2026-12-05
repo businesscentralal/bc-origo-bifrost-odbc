@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// An Azure Blob container for results too large for the relay. The secret is kept in IsolatedStorage only.
 /// </summary>
-table 10035492 "ODBC Blob Container ori"
+table 73741267 "ODBC Blob Container ori"
 {
     Caption = 'ODBC Blob Container', Comment = 'is-IS=ODBC blob-gámur';
     DataClassification = CustomerContent;

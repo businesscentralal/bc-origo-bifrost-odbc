@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>Stores and exports source detection without credentials or connection details.</summary>
-codeunit 10035526 "ODBC Database Info ori"
+codeunit 73741296 "ODBC Database Info ori"
 {
     Access = Internal;
 

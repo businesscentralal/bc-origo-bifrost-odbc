@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 /// <summary>
 /// Lists the ODBC Sources records.
 /// </summary>
-page 10035499 "ODBC Sources ori"
+page 73741274 "ODBC Sources ori"
 {
     Caption = 'ODBC Sources', Comment = 'is-IS=ODBC-uppsprettur';
     ContextSensitiveHelpPage = 'odbc-sources.md';
