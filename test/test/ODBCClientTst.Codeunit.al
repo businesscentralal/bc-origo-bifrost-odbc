@@ -392,131 +392,304 @@ codeunit 98120 "ODBC Client Tst ori"
         Cleanup();
     end;
 
-    /// <summary>Database alias source: Local SQL Agent queryResult in English.</summary>
+    /// <summary>Issue #28 AC14: Alias Query with parameters returns the mock agent rows (English).</summary>
     [Test]
-    procedure Scenario_Alias_AgentResult_English()
+    procedure Scenario_AC14_AliasQuery_English()
     begin
-        VerifyAliasAgentResult(1033);
+        VerifyAliasQuery(1033);
     end;
 
-    /// <summary>Database alias source: Local SQL Agent queryResult in Icelandic.</summary>
+    /// <summary>Issue #28 AC14: Alias Query with parameters returns the mock agent rows (Icelandic).</summary>
     [Test]
-    procedure Scenario_Alias_AgentResult_Icelandic()
+    procedure Scenario_AC14_AliasQuery_Icelandic()
     begin
-        VerifyAliasAgentResult(1039);
+        VerifyAliasQuery(1039);
     end;
 
-    /// <summary>Database alias source: schema discovery is refused in English.</summary>
+    /// <summary>Issue #28 AC15: Alias Execute on a source that is not Read Only returns affectedRows (English).</summary>
     [Test]
-    procedure Scenario_Alias_SchemaRefused_English()
+    procedure Scenario_AC15_AliasExecute_English()
     begin
-        VerifyAliasSchemaRefused(1033);
+        VerifyAliasExecute(1033);
     end;
 
-    /// <summary>Database alias source: schema discovery is refused in Icelandic.</summary>
+    /// <summary>Issue #28 AC15: Alias Execute on a source that is not Read Only returns affectedRows (Icelandic).</summary>
     [Test]
-    procedure Scenario_Alias_SchemaRefused_Icelandic()
+    procedure Scenario_AC15_AliasExecute_Icelandic()
     begin
-        VerifyAliasSchemaRefused(1039);
+        VerifyAliasExecute(1039);
     end;
 
-    /// <summary>Alias source refuses writes, parameters and blobDecoding in English.</summary>
+    /// <summary>Issue #28 AC16: Alias GetSchema returns the agent objects array (English).</summary>
     [Test]
-    procedure Scenario_Alias_Refusals_English()
+    procedure Scenario_AC16_AliasSchema_English()
     begin
-        VerifyAliasRefusals(1033);
+        VerifyAliasSchema(1033);
     end;
 
-    /// <summary>Alias source refuses writes, parameters and blobDecoding in Icelandic.</summary>
+    /// <summary>Issue #28 AC16: Alias GetSchema returns the agent objects array (Icelandic).</summary>
     [Test]
-    procedure Scenario_Alias_Refusals_Icelandic()
+    procedure Scenario_AC16_AliasSchema_Icelandic()
     begin
-        VerifyAliasRefusals(1039);
+        VerifyAliasSchema(1039);
     end;
 
-    local procedure VerifyAliasRefusals(LanguageId: Integer)
+    /// <summary>Issue #28 AC17: Alias TestConnection returns the agent identity (English).</summary>
+    [Test]
+    procedure Scenario_AC17_AliasIdentity_English()
+    begin
+        VerifyAliasIdentity(1033);
+    end;
+
+    /// <summary>Issue #28 AC17: Alias TestConnection returns the agent identity (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC17_AliasIdentity_Icelandic()
+    begin
+        VerifyAliasIdentity(1039);
+    end;
+
+    /// <summary>Issue #28 AC19: Execute on a Read Only alias source fails before transport (English).</summary>
+    [Test]
+    procedure Scenario_AC19_ReadOnlyAlias_English()
+    begin
+        VerifyReadOnlyAlias(1033);
+    end;
+
+    /// <summary>Issue #28 AC19: Execute on a Read Only alias source fails before transport (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC19_ReadOnlyAlias_Icelandic()
+    begin
+        VerifyReadOnlyAlias(1039);
+    end;
+
+    /// <summary>Issue #28 AC21: A 1.0.49-shaped alias response is refused (English).</summary>
+    [Test]
+    procedure Scenario_AC21_OldAgentRefused_English()
+    begin
+        VerifyOldAgentRefused(1033);
+    end;
+
+    /// <summary>Issue #28 AC21: A 1.0.49-shaped alias response is refused (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC21_OldAgentRefused_Icelandic()
+    begin
+        VerifyOldAgentRefused(1039);
+    end;
+
+    /// <summary>Issue #28 AC22: After an old-agent refusal the reader holds no rows (English).</summary>
+    [Test]
+    procedure Scenario_AC22_NoRowsKept_English()
+    begin
+        VerifyNoRowsKept(1033);
+    end;
+
+    /// <summary>Issue #28 AC22: After an old-agent refusal the reader holds no rows (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC22_NoRowsKept_Icelandic()
+    begin
+        VerifyNoRowsKept(1039);
+    end;
+
+    /// <summary>Issue #28 AC23: After an old-agent refusal the transport was called once (English).</summary>
+    [Test]
+    procedure Scenario_AC23_NoStripRetry_English()
+    begin
+        VerifyNoStripRetry(1033);
+    end;
+
+    /// <summary>Issue #28 AC23: After an old-agent refusal the transport was called once (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC23_NoStripRetry_Icelandic()
+    begin
+        VerifyNoStripRetry(1039);
+    end;
+
+    /// <summary>Issue #28 AC24: Negative affectedRows is an invalid response (English).</summary>
+    [Test]
+    procedure Scenario_AC24_NegativeAffectedRows_English()
+    begin
+        VerifyNegativeAffectedRows(1033);
+    end;
+
+    /// <summary>Issue #28 AC24: Negative affectedRows is an invalid response (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC24_NegativeAffectedRows_Icelandic()
+    begin
+        VerifyNegativeAffectedRows(1039);
+    end;
+
+    /// <summary>Issue #28 AC25: Non-array objects is an invalid response (English).</summary>
+    [Test]
+    procedure Scenario_AC25_ObjectsNotArray_English()
+    begin
+        VerifyObjectsNotArray(1033);
+    end;
+
+    /// <summary>Issue #28 AC25: Non-array objects is an invalid response (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC25_ObjectsNotArray_Icelandic()
+    begin
+        VerifyObjectsNotArray(1039);
+    end;
+
+    local procedure VerifyAliasQuery(LanguageId: Integer)
     var
-        Source: Record "ODBC Source ori";
         Reader: Codeunit "ODBC Reader ori";
         Parameters: JsonArray;
-        NoParameters: JsonArray;
-        BlobDecoding: JsonObject;
-        DecodingStatus: Text;
         Request: JsonObject;
     begin
-        // [SCENARIO] An alias source cannot honour readOnly, parameters or blobDecoding in the v2 payload, so each is refused without a call.
+        // [SCENARIO] AC14: parameters are no longer refused for alias sources; the 1.0.53 rows reach the reader.
         Initialize(LanguageId);
         MakeAliasSource();
-        Mock.SetResponse('{"queryResult":[{"Ok":1}]}');
-        Source.Get('XODBCAPI');
-        Source."Read Only" := false;
-        Source.Modify();
-        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
-        AssertClearError(LanguageId, 'only read-only queries', 'aðeins er hægt að lesa');
-        Assert.AreEqual(0, Mock.GetRequest(Request), 'Non-read-only alias source must not call the agent');
-        // asserterror rolled the fixture back: seed it again for the next refusal.
-        Initialize(LanguageId);
-        MakeAliasSource();
-        Source.Get('XODBCAPI');
-        Source."Read Only" := false;
-        Source.Modify();
-        asserterror Client.Execute('XODBCAPI', 'UPDATE demo SET id = 1', NoParameters);
-        AssertClearError(LanguageId, 'only read-only queries', 'aðeins er hægt að lesa');
-        Assert.AreEqual(0, Mock.GetRequest(Request), 'Alias Execute must not call the agent even when Read Only is off');
-        Initialize(LanguageId);
-        MakeAliasSource();
-        Parameters.Add(1);
-        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', Parameters, Reader);
-        AssertClearError(LanguageId, 'parameters are not supported', 'breytur eru ekki studdar');
-        Assert.AreEqual(0, Mock.GetRequest(Request), 'Alias query parameters must not call the agent');
-        Initialize(LanguageId);
-        MakeAliasSource();
-        BlobDecoding.Add('mode', 'none');
-        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, 1, BlobDecoding, Reader, DecodingStatus);
-        AssertClearError(LanguageId, 'blobDecoding is not supported', 'blobDecoding er ekki stutt');
-        Assert.AreEqual(0, Mock.GetRequest(Request), 'No agent call for refused requests');
+        Parameters.Add(7);
+        Parameters.Add('Þing');
+        Mock.SetResponse('{"columns":["Ok"],"rows":[{"Ok":1}],"truncated":false}');
+        Client.Query('XODBCAPI', 'SELECT 1 AS Ok WHERE ? = ? ', Parameters, Reader);
+        Assert.AreEqual(1, Reader.RowCount(), 'Agent rows');
+        Assert.AreEqual(1, Mock.GetRequest(Request), 'One agent call');
+        Assert.AreEqual(2, Request.GetArray('parameters').Count(), 'Parameters passed to the transport');
+        Assert.IsTrue(Request.GetBoolean('readOnly'), 'Query is read-only');
         Cleanup();
     end;
 
-    local procedure VerifyAliasAgentResult(LanguageId: Integer)
+    local procedure VerifyAliasExecute(LanguageId: Integer)
     var
-        Reader: Codeunit "ODBC Reader ori";
         NoParameters: JsonArray;
         Request: JsonObject;
+    begin
+        // [SCENARIO] AC15: AL Execute on an alias source that is not Read Only returns the agent affectedRows.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        SetAliasReadOnly(false);
+        Mock.SetResponse('{"affectedRows":3}');
+        Assert.AreEqual(3, Client.Execute('XODBCAPI', 'UPDATE demo SET id = 1', NoParameters), 'affectedRows');
+        Mock.GetRequest(Request);
+        Assert.IsFalse(Request.GetBoolean('readOnly'), 'Execute is not read-only');
+        Cleanup();
+    end;
+
+    local procedure VerifyAliasSchema(LanguageId: Integer)
+    var
+        Result: JsonArray;
+    begin
+        // [SCENARIO] AC16: schema discovery is no longer refused for alias sources.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        Mock.SetResponse('{"objects":[{"name":"demo","type":"TABLE","columns":[]},{"name":"demo2","type":"VIEW","columns":[]}]}');
+        Client.GetSchema('XODBCAPI', 'dem%', Result);
+        Assert.AreEqual(2, Result.Count(), 'Agent objects');
+        Cleanup();
+    end;
+
+    local procedure VerifyAliasIdentity(LanguageId: Integer)
+    var
         Driver: Text;
         Dbms: Text;
         Version: Text;
     begin
-        // [SCENARIO] Local SQL Agent 1.0.49 answers {"queryResult":[...]}; it is read as rows, TestConnection uses an identity query.
+        // [SCENARIO] AC17: the identity comes from the agent, not from a BC-built identity query.
         Initialize(LanguageId);
         MakeAliasSource();
-        Mock.SetResponse('{"queryResult":[{"dbmsName":"Microsoft SQL Server","dbmsVersion":"16.0.1"}],"nonQueryResult":null}');
+        Mock.SetResponse('{"driverName":"ODBC Driver 18 for SQL Server","dbmsName":"Microsoft SQL Server","dbmsVersion":"16.00.1000"}');
         Client.TestConnection('XODBCAPI', Driver, Dbms, Version);
+        Assert.AreEqual('ODBC Driver 18 for SQL Server', Driver, 'Driver');
         Assert.AreEqual('Microsoft SQL Server', Dbms, 'DBMS');
-        Assert.AreEqual('16.0.1', Version, 'Version');
-        Assert.AreEqual('Local SQL Agent', Driver, 'Driver');
-        Mock.GetRequest(Request);
-        Assert.IsTrue(Request.GetText('query').StartsWith('SELECT'), 'Identity query sent');
-        Mock.SetResponse('{"queryResult":[{"Ok":1},{"Ok":2},{"Ok":3}],"nonQueryResult":null}');
-        Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
-        Assert.AreEqual(2, Reader.RowCount(), 'Row cap applies');
-        Assert.IsTrue(Reader.IsTruncated(), 'Truncated');
-        Mock.SetResponse('{"queryResult":[],"nonQueryResult":null}');
-        Client.Query('XODBCAPI', 'SELECT 1 AS Ok WHERE 1 = 0', NoParameters, Reader);
-        Assert.AreEqual(0, Reader.RowCount(), 'Empty result');
+        Assert.AreEqual('16.00.1000', Version, 'Version');
         Cleanup();
     end;
 
-    local procedure VerifyAliasSchemaRefused(LanguageId: Integer)
+    local procedure VerifyReadOnlyAlias(LanguageId: Integer)
+    var
+        NoParameters: JsonArray;
+        Request: JsonObject;
+    begin
+        // [SCENARIO] AC19: the Read Only Execute guard stays and runs before any transport call.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        SetAliasReadOnly(true);
+        Mock.SetResponse('{"affectedRows":1}');
+        asserterror Client.Execute('XODBCAPI', 'UPDATE demo SET id = 1', NoParameters);
+        AssertClearError(LanguageId, 'is read only', 'eingöngu til lestrar');
+        Assert.AreEqual(0, Mock.GetRequest(Request), 'No agent call');
+        Cleanup();
+    end;
+
+    local procedure VerifyOldAgentRefused(LanguageId: Integer)
+    var
+        Reader: Codeunit "ODBC Reader ori";
+    begin
+        // [SCENARIO] AC21: a pre-1.0.53 agent ignored the sealed policies and answered queryResult; BC refuses it.
+        RunOldAgentQuery(LanguageId, Reader);
+        AssertClearError(LanguageId, '1.0.53', '1.0.53');
+        Assert.IsFalse(GetLastErrorText().Contains('SELECT'), 'No SQL in the error');
+        Cleanup();
+    end;
+
+    local procedure VerifyNoRowsKept(LanguageId: Integer)
+    var
+        Reader: Codeunit "ODBC Reader ori";
+    begin
+        // [SCENARIO] AC22: the refused rows are not kept in the reader.
+        RunOldAgentQuery(LanguageId, Reader);
+        Assert.AreEqual(0, Reader.RowCount(), 'No rows kept');
+        Cleanup();
+    end;
+
+    local procedure VerifyNoStripRetry(LanguageId: Integer)
+    var
+        Reader: Codeunit "ODBC Reader ori";
+        Request: JsonObject;
+    begin
+        // [SCENARIO] AC23: BC never retries without the sealed policies.
+        RunOldAgentQuery(LanguageId, Reader);
+        Assert.AreEqual(1, Mock.GetRequest(Request), 'Exactly one agent call');
+        Cleanup();
+    end;
+
+    local procedure RunOldAgentQuery(LanguageId: Integer; var Reader: Codeunit "ODBC Reader ori")
+    var
+        NoParameters: JsonArray;
+    begin
+        Initialize(LanguageId);
+        MakeAliasSource();
+        Mock.SetResponse('{"queryResult":[{"Ok":1},{"Ok":2}],"nonQueryResult":null}');
+        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
+    end;
+
+    local procedure VerifyNegativeAffectedRows(LanguageId: Integer)
+    var
+        NoParameters: JsonArray;
+    begin
+        // [SCENARIO] AC24: a negative affectedRows is an invalid agent response.
+        Initialize(LanguageId);
+        MakeAliasSource();
+        SetAliasReadOnly(false);
+        Mock.SetResponse('{"affectedRows":-1}');
+        asserterror Client.Execute('XODBCAPI', 'UPDATE demo SET id = 1', NoParameters);
+        AssertClearError(LanguageId, 'invalid response', 'ógildu svari');
+        Cleanup();
+    end;
+
+    local procedure VerifyObjectsNotArray(LanguageId: Integer)
     var
         Result: JsonArray;
     begin
-        // [SCENARIO] The v2 agent only runs queries, so schema discovery gives a clear error instead of sending the filter as SQL.
+        // [SCENARIO] AC25: an objects value that is not an array is an invalid agent response.
         Initialize(LanguageId);
         MakeAliasSource();
+        Mock.SetResponse('{"objects":"demo"}');
         asserterror Client.GetSchema('XODBCAPI', 'dem%', Result);
-        AssertClearError(LanguageId, 'database alias', 'gagnagrunnsauknefni');
+        AssertClearError(LanguageId, 'invalid response', 'ógildu svari');
         Cleanup();
+    end;
+
+    local procedure SetAliasReadOnly(ReadOnly: Boolean)
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        Source.Get('XODBCAPI');
+        Source."Read Only" := ReadOnly;
+        Source.Modify();
     end;
 
     local procedure MakeAliasSource()

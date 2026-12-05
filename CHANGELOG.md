@@ -4,6 +4,9 @@ All notable changes to Bifrost ODBC are documented here.
 
 ## [Unreleased]
 
+### Changed
+- #28 (follow-up to #24): alias sources need Local SQL Agent 1.0.53 or later. `ODBC Relay Transport ori` (10035509) builds the body in the new internal `BuildRequest` (the exact body `TrySend` sends) and seals `operation`, `readOnly`, `rowCap`, `timeoutSeconds`, `parameters`, `blobDecoding` and `objectFilter` with `dbAlias`, `query` and `queryFileId`; `ODBC Envelope ori` (10035511) gets a three-argument `Seal(EnvelopeKey; Payload; var Envelope)` and the four-argument `Seal` delegates to it. `ODBC Client ori` (10035506) drops the alias refusals (Execute, parameters, blobDecoding, GetSchema) and the BC-built identity query; the Read Only Execute guard stays. A 2xx alias answer without the per-operation 1.0.53 fields fails with the new `AliasAgentVersionErr` (no rows kept, no retry without policies); negative `affectedRows` or non-array `objects` fail with the invalid-response error. Contract texts (10035522) and `odbc-source.md` (en-US, is-IS) say readOnly=true is sealed. No new object IDs; tests 98120, 98140, 98144 (AC01-AC27). Live release gate RG1-RG3 is owner-run after merge. [TRANSLATED]
+
 ### Fixed
 - #24: Align the Icelandic Database Alias tooltip with the agent encryption key action. [TRANSLATED]
 - #24 review amendment: clarify Source.List readOnly metadata for legacy requests and alias sources, whose read-only enforcement relies on the agent database login.

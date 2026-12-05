@@ -348,6 +348,84 @@ codeunit 98140 "ODBC Messages Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Issue #28 AC20: ODBC.Query.Run UPDATE on an alias source that is not Read Only returns InvalidParameter/sql before transport (English).</summary>
+    [Test]
+    procedure Scenario_AC20_UpdateRefused_English()
+    begin
+        VerifyAliasUpdateRefused(1033);
+    end;
+
+    /// <summary>Issue #28 AC26: the ODBC.Query.Run contract says readOnly=true is sealed for alias sources (English).</summary>
+    [Test]
+    procedure Scenario_AC26_QueryRunContract_English()
+    begin
+        VerifySealedContract(1033, Enum::"Message Type ori"::"ODBC.Query.Run");
+    end;
+
+    /// <summary>Issue #28 AC27: the ODBC.Schema.Get contract says readOnly=true is sealed for alias sources (English).</summary>
+    [Test]
+    procedure Scenario_AC27_SchemaGetContract_English()
+    begin
+        VerifySealedContract(1033, Enum::"Message Type ori"::"ODBC.Schema.Get");
+    end;
+
+    /// <summary>Issue #28 AC20: ODBC.Query.Run UPDATE on an alias source that is not Read Only returns InvalidParameter/sql before transport (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC20_UpdateRefused_Icelandic()
+    begin
+        VerifyAliasUpdateRefused(1039);
+    end;
+
+    /// <summary>Issue #28 AC26: the ODBC.Query.Run contract says readOnly=true is sealed for alias sources (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC26_QueryRunContract_Icelandic()
+    begin
+        VerifySealedContract(1039, Enum::"Message Type ori"::"ODBC.Query.Run");
+    end;
+
+    /// <summary>Issue #28 AC27: the ODBC.Schema.Get contract says readOnly=true is sealed for alias sources (Icelandic).</summary>
+    [Test]
+    procedure Scenario_AC27_SchemaGetContract_Icelandic()
+    begin
+        VerifySealedContract(1039, Enum::"Message Type ori"::"ODBC.Schema.Get");
+    end;
+
+    local procedure VerifyAliasUpdateRefused(LanguageId: Integer)
+    var
+        Source: Record "ODBC Source ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Reply: JsonObject;
+    begin
+        // [SCENARIO] Agents stay read-only on alias sources even when the source is not Read Only.
+        Initialize(LanguageId);
+        Source.Get('XODBCMSG');
+        Source."Database Alias" := 'localhost-master';
+        Source."AES Vector" := '';
+        Source."Read Only" := false;
+        Source.Modify(true);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"UPDATE demo SET id=1"}');
+        AssertProblem(Reply, 'InvalidParameter');
+        if Reply.Contains('parameter') then
+            Assert.AreEqual('sql', Reply.GetText('parameter'), 'Refused parameter')
+        else
+            Assert.AreEqual('sql', Reply.GetText('field'), 'Refused parameter');
+        AssertCalls(0);
+        Cleanup();
+    end;
+
+    local procedure VerifySealedContract(LanguageId: Integer; MessageType: Enum "Message Type ori")
+    var
+        Contracts: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+    begin
+        Initialize(LanguageId);
+        Contracts.GetContract(MessageType, Contract);
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('readOnly=true is sealed'), 'Effect says readOnly=true is sealed for alias sources');
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('1.0.53'), 'Effect names the minimum agent version');
+        Cleanup();
+    end;
+
     /// <summary>Refuses Insert before transport in LCID 1033.</summary>
     [Test]
     procedure RefuseInsert_1033()
@@ -1227,18 +1305,14 @@ codeunit 98140 "ODBC Messages Tst ori"
         // Story #24: Source.List must distinguish configured policy from alias wire enforcement.
         Contracts.GetContract(Enum::"Message Type ori"::"ODBC.Source.List", Contract);
         Contract.GetObject('response').WriteTo(ContractText);
-        Assert.IsTrue(ContractText.Contains('Legacy agent queries send readOnly=true'), 'Source list explains legacy read-only enforcement');
-        Assert.IsTrue(ContractText.Contains('agent database login (db_datareader)'), 'Source list explains alias read-only enforcement');
-        Assert.IsTrue(ContractText.Contains('v2 payload does not send readOnly'), 'Source list does not promise an unsupported alias wire field');
+        Assert.IsTrue(ContractText.Contains('Agent queries send readOnly=true'), 'Source list explains read-only enforcement');
+        Assert.IsTrue(ContractText.Contains('readOnly=true is sealed inside the v2 payload'), 'Source list explains sealed alias read-only enforcement (#28)');
         Assert.IsFalse(ContractText.Contains('Agent queries always use readOnly=true'), 'Source list removes the universal readOnly claim');
         Clear(Contract);
         // Story #18: the query contract declares output, the staged response fields and the playbook workflow.
         Contracts.GetContract(Enum::"Message Type ori"::"ODBC.Query.Run", Contract);
         Contract.WriteTo(ContractText);
-        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('agent database login (db_datareader)'), 'Query effect explains alias read-only enforcement');
-        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('writes, parameters and blobDecoding are refused'), 'Query effect explains alias refusals');
-        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('TOP or FETCH FIRST'), 'Query effect explains alias row-cap limitation');
-        Assert.IsFalse(Contract.GetObject('effect').GetText('changes').Contains('Every transport operation uses readOnly=true'), 'Query effect does not promise an unsupported alias wire field');
+        Assert.IsFalse(Contract.GetObject('effect').GetText('changes').Contains('are refused'), 'Query effect lists no alias refusals (#28)');
         Assert.IsTrue(ContractText.Contains('"output"'), 'output parameter');
         Assert.IsTrue(ContractText.Contains('"stagingId"'), 'stagingId response field');
         Assert.IsTrue(ContractText.Contains('"byteSize"'), 'byteSize response field');
