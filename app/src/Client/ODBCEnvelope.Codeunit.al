@@ -23,6 +23,19 @@ codeunit 73741285 "ODBC Envelope ori"
     procedure Seal(EnvelopeKey: Text; DbAlias: Text; Query: Text; var Envelope: JsonObject)
     var
         Payload: JsonObject;
+    begin
+        Payload.Add('dbAlias', DbAlias);
+        Payload.Add('query', Query);
+        Payload.Add('queryFileId', EmptyGuidTok);
+        Seal(EnvelopeKey, Payload, Envelope);
+    end;
+
+    /// <summary>Seals a complete payload (Local SQL Agent 1.0.53 SealedSqlPayload) into a v2 envelope with a fresh request ID, timestamp and IV.</summary>
+    /// <param name="EnvelopeKey">The agent's Encryption:Key (16, 24 or 32 UTF-8 bytes).</param>
+    /// <param name="Payload">Payload to seal: dbAlias, query, queryFileId and the operation fields.</param>
+    /// <param name="Envelope">Receives v, requestId, timestamp, iv, sealed and mac only.</param>
+    procedure Seal(EnvelopeKey: Text; Payload: JsonObject; var Envelope: JsonObject)
+    var
         Plain: Text;
         RequestId: Text;
         CipherText: Text;
@@ -33,9 +46,6 @@ codeunit 73741285 "ODBC Envelope ori"
         RequestId := DelChr(Format(CreateGuid()), '=', '{}');
         Timestamp := UtcTimestamp();
         IvBase64 := RandomIvBase64();
-        Payload.Add('dbAlias', DbAlias);
-        Payload.Add('query', Query);
-        Payload.Add('queryFileId', EmptyGuidTok);
         Payload.WriteTo(Plain);
         SealWith(EnvelopeKey, RequestId, Timestamp, IvBase64, Plain, CipherText, Mac);
         Clear(Envelope);

@@ -280,24 +280,11 @@ codeunit 73741280 "ODBC Client ori"
             Error(EmptySqlErr);
         if (Source."Row Cap" < 1) or (Source."Timeout (s)" < 1) then
             Error(InvalidLimitsErr);
-        if (Source."Database Alias" <> '') and (Operation = 'GetSchema') then
-            Error(AliasSchemaErr);
-        if Source."Database Alias" <> '' then begin
-            // The v2 sealed payload carries only dbAlias, query and queryFileId, so refuse what the agent cannot honour.
-            if (Operation = 'Execute') or not Source."Read Only" then
-                Error(AliasReadOnlyErr, SourceCode);
-            if Parameters.Count() > 0 then
-                Error(AliasParametersErr);
-            if BlobDecoding.Keys().Count() > 0 then
-                Error(AliasBlobDecodingErr);
-        end;
         Request.Add('query', '');
         if Operation = 'GetSchema' then
             Request.Add('objectFilter', SQL)
         else
             Request.Replace('query', SQL);
-        if (Source."Database Alias" <> '') and (Operation = 'TestConnection') then
-            Request.Replace('query', AliasIdentitySqlTok);
         Request.Add('parameters', Parameters);
         if (Operation <> 'TestConnection') and (Source."Database Kind" <> Source."Database Kind"::Unknown) then
             Request.Add('databaseInfo', DatabaseInfo.Export(Source));
@@ -313,12 +300,12 @@ codeunit 73741280 "ODBC Client ori"
         Transport := Source.Transport;
         if not TrySend(Transport, Source, Operation, Request, EncryptedConnection, Response) then
             Error(TransportErr, GetLastErrorText());
-        if Source."Database Alias" <> '' then
-            NormalizeAgentResponse(Operation, Response);
         if Response.Get('error', Token) then
             if not Token.AsValue().IsNull() then
                 if Token.AsValue().AsText() <> '' then
                     Error(AgentErr, Token.AsValue().AsText());
+        if Source."Database Alias" <> '' then
+            CheckAliasResponse(Operation, Response);
         case Operation of
             'Query':
                 Reader.Initialize(Response, Source."Row Cap");
@@ -338,36 +325,32 @@ codeunit 73741280 "ODBC Client ori"
                 end;
             'GetSchema':
                 begin
-                    Token := Response.GetArray('objects').AsToken();
+                    if not Response.Get('objects', Token) then
+                        Error(InvalidResponseErr);
                     if not Token.IsArray() then
                         Error(InvalidResponseErr);
                 end;
         end;
     end;
 
-    local procedure NormalizeAgentResponse(Operation: Text; var Response: JsonObject)
-    var
-        Token: JsonToken;
-        Row: JsonToken;
-        Rows: JsonArray;
+    local procedure CheckAliasResponse(Operation: Text; Response: JsonObject)
     begin
-        // Local SQL Agent 1.0.49 answers {"queryResult":[{column:value}],"nonQueryResult":null}.
-        if Response.Contains('rows') or not Response.Get('queryResult', Token) then
-            exit;
-        if not Token.IsArray() then
-            Error(InvalidResponseErr);
-        Rows := Token.AsArray();
-        Response.Add('rows', Rows.Clone());
-        if Operation <> 'TestConnection' then
-            exit;
-        if Rows.Count() <> 1 then
-            Error(InvalidResponseErr);
-        Rows.Get(0, Row);
-        if not Row.IsObject() then
-            Error(InvalidResponseErr);
-        Response.Add('driverName', AliasDriverNameTok);
-        Response.Add('dbmsName', Row.AsObject().GetText('dbmsName'));
-        Response.Add('dbmsVersion', Row.AsObject().GetText('dbmsVersion'));
+        // Local SQL Agent 1.0.53 answers sealed payloads in the per-operation contract. An older agent ignores the sealed
+        // policies and answers {"queryResult":...}: refuse it, keep no rows and never retry without the policies.
+        case Operation of
+            'Query':
+                if not Response.Contains('rows') then
+                    Error(AliasAgentVersionErr);
+            'Execute':
+                if not Response.Contains('affectedRows') then
+                    Error(AliasAgentVersionErr);
+            'GetSchema':
+                if not Response.Contains('objects') then
+                    Error(AliasAgentVersionErr);
+            'TestConnection':
+                if not (Response.Contains('driverName') and Response.Contains('dbmsName') and Response.Contains('dbmsVersion')) then
+                    Error(AliasAgentVersionErr);
+        end;
     end;
 
     [TryFunction]
@@ -397,12 +380,6 @@ codeunit 73741280 "ODBC Client ori"
     end;
 
     var
-        AliasReadOnlyErr: Label 'The ODBC source %1 uses a database alias: only read-only queries are possible and the source must be Read Only. Write protection comes from the agent database login.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.';
-        AliasParametersErr: Label 'Query parameters are not supported for sources that use a database alias. Put the values in the SQL text.', Comment = 'is-IS=Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.';
-        AliasBlobDecodingErr: Label 'blobDecoding is not supported for sources that use a database alias.', Comment = 'is-IS=blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.';
-        AliasIdentitySqlTok: Label 'SELECT N''Microsoft SQL Server'' AS dbmsName, CAST(SERVERPROPERTY(''ProductVersion'') AS nvarchar(50)) AS dbmsVersion', Locked = true;
-        AliasDriverNameTok: Label 'Local SQL Agent', Locked = true;
-        AliasSchemaErr: Label 'Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.', Comment = 'is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.';
         LastDatabaseInfo: JsonObject;
         ReadOnlyErr: Label 'The ODBC source %1 is read only. Execute is not allowed.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er eingöngu til lestrar. Execute er ekki leyft.';
         InvalidBlobDecodingErr: Label 'Enter a valid blobDecoding mode and column format.', Comment = 'is-IS=Sláðu inn gildan blobDecoding-ham og dálkasnið.';
@@ -410,5 +387,6 @@ codeunit 73741280 "ODBC Client ori"
         InvalidLimitsErr: Label 'The ODBC row cap and timeout must be positive.', Comment = 'is-IS=Hámark ODBC-lína og tímamörk verða að vera jákvæð.';
         TransportErr: Label 'The ODBC transport failed: %1', Comment = '%1 = redacted transport diagnostic; is-IS=ODBC-flutningur mistókst: %1';
         AgentErr: Label 'The ODBC agent reported: %1', Comment = '%1 = redacted agent message; is-IS=ODBC-miðlarinn tilkynnti: %1';
+        AliasAgentVersionErr: Label 'The ODBC agent answered in an older format. Sources with a database alias need Local SQL Agent 1.0.53 or later.', Comment = 'is-IS=ODBC-miðlarinn svaraði á eldra sniði. Uppsprettur með gagnagrunnsalias þurfa Local SQL Agent 1.0.53 eða nýrri.';
         InvalidResponseErr: Label 'The ODBC agent returned an invalid response.', Comment = 'is-IS=ODBC-miðlarinn skilaði ógildu svari.';
 }

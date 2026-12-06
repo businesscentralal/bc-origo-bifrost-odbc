@@ -47,25 +47,14 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         Body: Text;
         SecretBody: SecretText;
         Endpoint: Text;
-        Sealed: JsonObject;
+        Method: Text;
     begin
         Relay.Get(Source."Relay Connection Code");
         ValidateEndpoint(Relay);
         Endpoint := 'https://' + Relay."Relay Namespace" + '/' + Relay."Hybrid Connection Name";
         if (Source."Blob Container Code" <> '') and (Source."Database Alias" = '') then
             BlobTransport.Initialize(Source);
-        if Source."Database Alias" <> '' then begin
-            // Local SQL Agent 1.0.49: the top level carries only the v2 envelope fields.
-            Envelope.Seal(SecretMgt.GetEnvelopeKey(Source.SystemId), Source."Database Alias", Request.GetText('query'), Sealed);
-            Sealed.WriteTo(Body);
-            SecretBody := Body;
-        end else begin
-            Request.Add('operation', Operation);
-            if Source."Blob Container Code" <> '' then
-                Request.Add('responseViaBlob', true);
-            Request.WriteTo(Body);
-            SecretBody := SecretStrSubstNo('%1,"dbConnectionString":"%2"}', CopyStr(Body, 1, StrLen(Body) - 1), EncryptedConnection);
-        end;
+        BuildRequest(Source, Operation, Request, EncryptedConnection, Body, SecretBody, Method);
         if (Source."Database Alias" = '') and (StrLen(Body) > 65536) and (Source."Blob Container Code" <> '') then begin
             BlobTransport.Upload(SecretBody, RequestFileId);
             Clear(Request);
@@ -83,10 +72,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         Headers.Add('Content-Type', 'application/json');
         Message.Content := Content;
         Message.SetRequestUri(Endpoint);
-        if Operation = 'Execute' then
-            Message.Method := 'PUT'
-        else
-            Message.Method := 'GET';
+        Message.Method := Method;
         Message.GetHeaders(Headers);
         Headers.Add('ServiceBusAuthorization', CreateAuthorization(Relay, Endpoint));
         Client.Timeout(Source."Timeout (s)" * 1000);
@@ -106,6 +92,60 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
             if not Response.ReadFrom(Body) then
                 Error(TransportErr);
         end;
+    end;
+
+    /// <summary>Builds the relay body and HTTP method without sending anything. TrySend sends exactly this body.</summary>
+    /// <param name="Source">Validated source.</param>
+    /// <param name="Operation">API operation.</param>
+    /// <param name="Request">Request payload built by ODBC Client.</param>
+    /// <param name="EncryptedConnection">AES ciphertext of the connection string (legacy sources only).</param>
+    /// <param name="Body">Plain JSON: the v2 envelope (alias) or the request before dbConnectionString is appended (legacy).</param>
+    /// <param name="SecretBody">The body that is sent.</param>
+    /// <param name="Method">PUT for Execute, GET otherwise.</param>
+    internal procedure BuildRequest(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Body: Text; var SecretBody: SecretText; var Method: Text)
+    var
+        Payload: JsonObject;
+        Sealed: JsonObject;
+        Token: JsonToken;
+    begin
+        Clear(Body);
+        Clear(SecretBody);
+        if Operation = 'Execute' then
+            Method := 'PUT'
+        else
+            Method := 'GET';
+        if Source."Database Alias" <> '' then begin
+            // Local SQL Agent 1.0.53 SealedSqlPayload: the operation fields travel inside the sealed payload; the top level carries only the v2 envelope.
+            Payload.Add('dbAlias', Source."Database Alias");
+            if Request.Get('query', Token) then
+                Payload.Add('query', Token.AsValue().AsText())
+            else
+                Payload.Add('query', '');
+            Payload.Add('queryFileId', EmptyGuidTok);
+            Payload.Add('operation', Operation);
+            Payload.Add('readOnly', Operation <> 'Execute');
+            Payload.Add('rowCap', Source."Row Cap");
+            if Request.Get('rowCap', Token) then
+                Payload.Replace('rowCap', Token.AsValue().AsInteger());
+            Payload.Add('timeoutSeconds', Source."Timeout (s)");
+            if Request.Get('parameters', Token) then
+                Payload.Add('parameters', Token.Clone())
+            else
+                Payload.Add('parameters', EmptyParameters);
+            if Request.Get('blobDecoding', Token) then
+                Payload.Add('blobDecoding', Token.Clone());
+            if Request.Get('objectFilter', Token) then
+                Payload.Add('objectFilter', Token.AsValue().AsText());
+            Envelope.Seal(SecretMgt.GetEnvelopeKey(Source.SystemId), Payload, Sealed);
+            Sealed.WriteTo(Body);
+            SecretBody := Body;
+            exit;
+        end;
+        Request.Add('operation', Operation);
+        if Source."Blob Container Code" <> '' then
+            Request.Add('responseViaBlob', true);
+        Request.WriteTo(Body);
+        SecretBody := SecretStrSubstNo('%1,"dbConnectionString":"%2"}', CopyStr(Body, 1, StrLen(Body) - 1), EncryptedConnection);
     end;
 
     local procedure ValidateEndpoint(Relay: Record "ODBC Relay Connection ori")
@@ -145,6 +185,8 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
         RequestFileId: Text;
         ResponseFileId: Text;
+        EmptyParameters: JsonArray;
+        EmptyGuidTok: Label '00000000-0000-0000-0000-000000000000', Locked = true;
         TransportErr: Label 'The ODBC relay request failed. Check the relay, agent and timeout settings.', Comment = 'is-IS=ODBC relay-beiðni mistókst. Athugaðu relay, miðlara og tímamörk.';
         CleanupErr: Label 'The ODBC request completed but temporary blob cleanup failed.', Comment = 'is-IS=ODBC-beiðninni lauk en hreinsun tímabundinna blob-gagna mistókst.';
 }

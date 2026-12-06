@@ -279,29 +279,11 @@
           <note from="Developer" annotates="general" priority="2">%1 = redacted agent message; is-IS=ODBC-miðlarinn tilkynnti: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AgentErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 2380827627" size-unit="char" translate="yes" xml:space="preserve">
-          <source>blobDecoding is not supported for sources that use a database alias.</source>
-          <target>blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=blobDecoding er ekki stutt fyrir uppsprettur með gagnagrunnsauknefni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasBlobDecodingErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 3776759123" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Query parameters are not supported for sources that use a database alias. Put the values in the SQL text.</source>
-          <target>Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirspurnarbreytur eru ekki studdar fyrir uppsprettur með gagnagrunnsauknefni. Settu gildin í SQL-textann.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasParametersErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 3746810831" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The ODBC source %1 uses a database alias: only read-only queries are possible and the source must be Read Only. Write protection comes from the agent database login.</source>
-          <target>ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=ODBC-uppsprettan %1 notar gagnagrunnsauknefni: aðeins er hægt að lesa og uppsprettan verður að vera Read Only. Skrifvörnin kemur frá gagnagrunnsinnskráningu miðlarans.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasReadOnlyErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 1989955958" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Schema discovery is not available for sources that use a database alias. Use ODBC.Query.Run with INFORMATION_SCHEMA queries.</source>
-          <target>Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að sækja gagnagrunnsskema fyrir uppsprettur með gagnagrunnsauknefni. Notaðu ODBC.Query.Run með INFORMATION_SCHEMA-fyrirspurnum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasSchemaErr</note>
+        <trans-unit id="Codeunit 518279145 - NamedType 3265337164" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC agent answered in an older format. Sources with a database alias need Local SQL Agent 1.0.53 or later.</source>
+          <target>ODBC-miðlarinn svaraði á eldra sniði. Uppsprettur með gagnagrunnsalias þurfa Local SQL Agent 1.0.53 eða nýrri.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn svaraði á eldra sniði. Uppsprettur með gagnagrunnsalias þurfa Local SQL Agent 1.0.53 eða nýrri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasAgentVersionErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 2039475378" size-unit="char" translate="yes" xml:space="preserve">
           <source>Enter a non-empty ODBC SQL statement.</source>

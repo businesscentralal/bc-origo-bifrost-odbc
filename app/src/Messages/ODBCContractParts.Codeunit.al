@@ -68,7 +68,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
                     Children.Add(Contracts.ResponseField('description', 'string', 'Source description.'));
                     Children.Add(Contracts.ResponseField('driverName', 'string', 'Driver from the last successful source test, or empty.'));
                     Children.Add(Contracts.ResponseField('dbmsName', 'string', 'DBMS from the last successful source test, or empty.'));
-                    Children.Add(Contracts.ResponseField('readOnly', 'boolean', 'Configured source policy. Legacy agent queries send readOnly=true. Alias sources require Read Only and rely on the agent database login (db_datareader); the v2 payload does not send readOnly.'));
+                    Children.Add(Contracts.ResponseField('readOnly', 'boolean', 'Configured source policy. Agent queries send readOnly=true; for alias sources readOnly=true is sealed inside the v2 payload (Local SQL Agent 1.0.53 or later).'));
                     Children.Add(Contracts.ResponseField('blocked', 'boolean', 'Blocked sources are listed but cannot be called.'));
                     Children.Add(Contracts.ResponseField('databaseInfo', 'object', DatabaseInfoLbl));
                     ResponseField := Contracts.ResponseField('sources', 'array', 'Configured sources only; never connection strings, DSNs, relay/blob details or keys.');
@@ -138,7 +138,9 @@ codeunit 73741292 "ODBC Contract Parts ori"
             MessageType::"ODBC.Source.Test":
                 Result.Add('changes', 'Caches redacted driver and DBMS identity in BC. Never changes the ODBC database.');
             MessageType::"ODBC.Query.Run":
-                Result.Add('changes', 'No database writes. Sources without a database alias send readOnly=true. For a source with a database alias, read-only enforcement comes from the agent database login (db_datareader); writes, parameters and blobDecoding are refused, and the row cap applies after the agent returns all rows, so use TOP or FETCH FIRST. Staged input (sqlStagingId or a stagingId parameter) is used up by the call.');
+                Result.Add('changes', 'No database writes. Every query sends readOnly=true; for alias sources readOnly=true is sealed inside the v2 payload with the row cap, timeout, parameters and blobDecoding (Local SQL Agent 1.0.53 or later). Staged input (sqlStagingId or a stagingId parameter) is used up by the call.');
+            MessageType::"ODBC.Schema.Get":
+                Result.Add('changes', 'No database writes. Schema discovery sends readOnly=true; for alias sources readOnly=true is sealed inside the v2 payload with the object filter (Local SQL Agent 1.0.53 or later).');
             else
                 Result.Add('changes', 'No database writes.');
         end;
