@@ -41,4 +41,6 @@ Tengiprófun sem tekst skilar auðkenni rekils og gagnagrunnskerfis. Greining ge
 
 Falinn reitur eða vísirinn **Lykill til** sýnir aðeins að gildi sé vistað. Hann staðfestir ekki að lykill sé réttur eða enn í gildi. Ef sannprófun tekst en lestur mistekst skaltu fylgja [Úrræðaleit](troubleshooting.md). Fjarlægðu sýnifærslur og tímabundnar niðurstöður sem þú bjóst til við prófun. Ekki setja aðgangsupplýsingar í þjónustubeiðnir eða skjámyndir.
 
+Bifröst ODBC skilar uppsetningarstöðu sinni (relay-tengingu og tilbúinni uppsprettu) til `Help.Apps.Get`, svo umboðsmaður geti spurt hvað vantar enn.
+
 Næst: fylgdu [leiðbeiningum um staðbundna miðlarann](local-agent.md) fyrir uppsetningu þjónustu, endurnýjun leyndarmála og hreinsun.

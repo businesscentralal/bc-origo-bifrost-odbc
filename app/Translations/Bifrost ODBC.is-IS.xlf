@@ -1299,6 +1299,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (lestur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCRead ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 3685302218" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call ODBC.Source.List to see the ODBC sources you can read.</source>
+          <target>Kallaðu á ODBC.Source.List til að sjá ODBC-uppsprettur sem þú getur lesið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu á ODBC.Source.List til að sjá ODBC-uppsprettur sem þú getur lesið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextReadyLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 3011966394" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open ODBC Relay Connections and create a relay connection with its namespace, hybrid connection name, SAS key name and SAS key.</source>
+          <target>Opnaðu ODBC-relay-tengingar og stofnaðu relay-tengingu með nafnrými, nafni hybrid-tengingar, SAS-lyklaheiti og SAS-lykli.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu ODBC-relay-tengingar og stofnaðu relay-tengingu með nafnrými, nafni hybrid-tengingar, SAS-lyklaheiti og SAS-lykli.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextRelayLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 1594274972" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open ODBC Sources and create a source that uses the relay connection, with its connection details and secrets.</source>
+          <target>Opnaðu ODBC-uppsprettur og stofnaðu uppsprettu sem notar relay-tenginguna, með tengiupplýsingum og leyndarmálum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu ODBC-uppsprettur og stofnaðu uppsprettu sem notar relay-tenginguna, með tengiupplýsingum og leyndarmálum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextSourceLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 2717189880" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC access is read only: agents can read data but never change it.</source>
+          <target>ODBC-aðgangur er skrifvarinn: umboðsmenn geta lesið gögn en aldrei breytt þeim.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-aðgangur er skrifvarinn: umboðsmenn geta lesið gögn en aldrei breytt þeim.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType ReadOnlyNoteLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 566334645" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create a relay connection</source>
+          <target>Stofna relay-tengingu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofna relay-tengingu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType RelayStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 492083504" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 ODBC source(s) are ready to read.</source>
+          <target>%1 ODBC-uppspretta/-uppsprettur eru tilbúnar til lestrar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of ready sources; is-IS=%1 ODBC-uppspretta/-uppsprettur eru tilbúnar til lestrar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType SourceCountNoteLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 2723839127" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create an ODBC source</source>
+          <target>Stofna ODBC-uppsprettu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofna ODBC-uppsprettu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType SourceStepLbl</note>
+        </trans-unit>
       </group>
     </body>
   </file>
