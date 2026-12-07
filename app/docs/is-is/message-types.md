@@ -28,4 +28,14 @@ Bein niðurstaða er sjálfgefin. Þegar sérstaklega er óskað eftir vistun, e
 
 Á greindum NAV/BC-uppsprettum er sjálfvirk afkóðun valin þegar valkostum fyrir BLOB-afkóðun er sleppt. Aðrir gagnagrunnar halda hráum gildum. Slökktu sérstaklega á afkóðun til að halda hráu Base64 eða veldu þekkta dálka og rétt texta- eða tvíundarsnið. Eldri NAV-texti getur þurft tilgreint OEM/ANSI-stafasett; ekki giska út frá útliti fárra stafa. Eldri miðlarar geta tilkynnt að afkóðun sé ekki studd; skoðaðu stöðuna áður en þú gerir ráð fyrir að gildi hafi verið afkóðað.
 
+Fyrir NAV/BC-texta-BLOB ræður UTF-8 eða UTF-16LE/BE-bætaraðarmerki (BOM) og er fjarlægt. Annars gengur `codePage` dálks framar `codePage` fyrirspurnar. Án beggja stillinga notar hvert gildi strangt UTF-8 ef gilt, annars MS-DOS 850, sem er sjálfgefið fyrir NAV/BC-textastrauma. Stafasett röðunar uppsprettu er aðeins lýsigagn. BinaryWriter-athugasemdir nota áfram UTF-8.
+
+Windows-texti þarf tiltekið stafasett 1252. Bætin ein geta ekki greint áreiðanlega á milli 1252 og 850: án þeirrar stillingar eru Windows-bæti sem eru ekki gilt UTF-8 afkóðuð sem 850. Þessi listed-stilling les Windows-dálk við hlið dálks sem notar sjálfgefið UTF-8/850:
+
+```json
+{"mode":"listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}
+```
+
+Fyrri sniðstrengur dálks er áfram gildur. Hlutir mega aðeins hafa `format` og valfrjálst `codePage` (heiltala 1–65535 sem miðlarinn styður). `encoding` sýnir stafasettið sem var notað fyrir hvern reit, t.d. `nav-compressed+codepage-850`, `utf8` eða `utf16le`. Óskráðir dálkar í listed-ham haldast óbreyttir.
+
 Næst: skoðaðu gildandi skilgreiningu í **Bifrost Message Types** og byrjaðu á litlum lestri á samþykktum sýnigögnum. Notaðu [Úrræðaleit](troubleshooting.md) fyrir villur í uppsetningu og takmörkunum.

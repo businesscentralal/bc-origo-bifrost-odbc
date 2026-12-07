@@ -267,6 +267,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Flutningsleið</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Transport - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 3685302218" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call ODBC.Source.List to see the ODBC sources you can read.</source>
+          <target>Kallaðu á ODBC.Source.List til að sjá ODBC-uppsprettur sem þú getur lesið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu á ODBC.Source.List til að sjá ODBC-uppsprettur sem þú getur lesið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextReadyLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 3011966394" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open ODBC Relay Connections and create a relay connection with its namespace, hybrid connection name, SAS key name and SAS key.</source>
+          <target>Opnaðu ODBC-relay-tengingar og stofnaðu relay-tengingu með nafnrými, nafni hybrid-tengingar, SAS-lyklaheiti og SAS-lykli.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu ODBC-relay-tengingar og stofnaðu relay-tengingu með nafnrými, nafni hybrid-tengingar, SAS-lyklaheiti og SAS-lykli.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextRelayLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 1594274972" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open ODBC Sources and create a source that uses the relay connection, with its connection details and secrets.</source>
+          <target>Opnaðu ODBC-uppsprettur og stofnaðu uppsprettu sem notar relay-tenginguna, með tengiupplýsingum og leyndarmálum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu ODBC-uppsprettur og stofnaðu uppsprettu sem notar relay-tenginguna, með tengiupplýsingum og leyndarmálum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextSourceLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 2717189880" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC access is read only: agents can read data but never change it.</source>
+          <target>ODBC-aðgangur er skrifvarinn: umboðsmenn geta lesið gögn en aldrei breytt þeim.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-aðgangur er skrifvarinn: umboðsmenn geta lesið gögn en aldrei breytt þeim.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType ReadOnlyNoteLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 566334645" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create a relay connection</source>
+          <target>Stofna relay-tengingu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofna relay-tengingu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType RelayStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 492083504" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 ODBC source(s) are ready to read.</source>
+          <target>%1 ODBC-uppspretta/-uppsprettur eru tilbúnar til lestrar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of ready sources; is-IS=%1 ODBC-uppspretta/-uppsprettur eru tilbúnar til lestrar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType SourceCountNoteLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 2723839127" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create an ODBC source</source>
+          <target>Stofna ODBC-uppsprettu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofna ODBC-uppsprettu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType SourceStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3337392626 - NamedType 721392426" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC blob transfer failed. Check the container configuration.</source>
           <target>ODBC blob-flutningur mistókst. Athugaðu uppsetningu gámsins.</target>
@@ -322,9 +364,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType TransportErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1830645201" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Optional {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Omitted uses auto on a detected NAV/BC database and none on other databases. Explicit none preserves base64. Decoding is never applied to other databases, even with auto. Only ODBC binary/image/varbinary columns are decoded by the local agent, using exact result names (aliases). auto classifies each unlisted value; listed leaves unlisted columns raw. NAV compression is detected before the format step. Text uses the stored source code page derived from its collation, or strict UTF-8 when no code page is available. For NAV 2009 R2 and later, optional codePage sets one explicit Windows/OEM code page for the query source (for example 850, 861 or 1252); it is used uniformly, never guessed per value. BinaryWriter text remains UTF-8. The encoding field names the selected code page, for example nav-compressed+codepage-861. Each decoded cell has kind (text, binary or empty), encoding and bytes (after inflation, including a BinaryWriter prefix), plus text or base64 and a detected contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Decoded JSON uses the same size and staging limits.</source>
-          <target>Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Ef sleppt er auto notað fyrir greindan NAV/BC-gagnagrunn en none fyrir aðra gagnagrunna. Tiltekið none heldur base64. Aðrir gagnagrunnar eru aldrei afkóðaðir, jafnvel með auto. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti notar vistað stafasett uppsprettunnar úr röðun hennar, eða strangt UTF-8 ef ekkert stafasett er tiltækt. Fyrir NAV 2009 R2 og nýrra velur valfrjáls codePage eitt tiltekið Windows/OEM-stafasett fyrir uppsprettu fyrirspurnarinnar (t.d. 850, 861 eða 1252); það er alltaf notað eins og aldrei giskað út frá einstöku gildi. BinaryWriter-texti helst UTF-8. encoding nefnir valið stafasett, t.d. nav-compressed+codepage-861. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Valfrjálst {"mode":"none|auto|listed","columns":{"Note":"binarywriter-text","Work Description":"text","Picture":"binary"},"codePage":850}. Ef sleppt er auto notað fyrir greindan NAV/BC-gagnagrunn en none fyrir aðra gagnagrunna. Tiltekið none heldur base64. Aðrir gagnagrunnar eru aldrei afkóðaðir, jafnvel með auto. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir af staðbundna miðlaranum með nákvæmum niðurstöðuheitum (samheitum). auto flokkar hvert óskráð gildi; listed heldur óskráðum dálkum óbreyttum. NAV-þjöppun greinist á undan sniðskrefinu. Texti notar vistað stafasett uppsprettunnar úr röðun hennar, eða strangt UTF-8 ef ekkert stafasett er tiltækt. Fyrir NAV 2009 R2 og nýrra velur valfrjáls codePage eitt tiltekið Windows/OEM-stafasett fyrir uppsprettu fyrirspurnarinnar (t.d. 850, 861 eða 1252); það er alltaf notað eins og aldrei giskað út frá einstöku gildi. BinaryWriter-texti helst UTF-8. encoding nefnir valið stafasett, t.d. nav-compressed+codepage-861. Hver afkóðaður reitur hefur kind (text, binary eða empty), encoding og bytes (eftir afþjöppun, með BinaryWriter-forskeyti), ásamt text eða base64 og greindu contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Afkóðað JSON notar sömu stærðar- og vistunarmörk.</note>
+          <source>Optional {"mode":"none|auto|listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}. Omitted uses auto on detected NAV/BC databases and none on other databases. Explicit none preserves base64. Other databases are never decoded. Only ODBC binary/image/varbinary columns are decoded, using exact result names (aliases). listed leaves unlisted columns raw; auto classifies each unlisted value. NAV compression is removed first. For text, a UTF-8 or UTF-16LE/BE BOM wins and is stripped; otherwise a column codePage overrides the query-level codePage. With neither override, each value uses strict UTF-8 when valid, otherwise MS-DOS 850 (the NAV/BC stream default). The collation code page remains source metadata, not a BLOB default. Windows-encoded text needs codePage 1252; without it those non-UTF-8 bytes are decoded as 850, not reliably detected as Windows. Column entries accept the original format string or {"format":"text|binarywriter-text|binary","codePage":1252}; codePage is optional, an integer 1-65535 supported by the agent. Unknown keys are rejected. BinaryWriter text always uses strict UTF-8. encoding identifies the encoding actually used per cell, for example nav-compressed+codepage-850, utf8 or utf16le. Each cell has kind (text, binary or empty), encoding and bytes after inflation, plus text or base64 and contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Size and staging limits are unchanged.</source>
+          <target>Valfrjálst {"mode":"none|auto|listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}. Ef sleppt er auto notað fyrir greinda NAV/BC-gagnagrunna en none fyrir aðra. Tiltekið none heldur base64. Aðrir gagnagrunnar eru aldrei afkóðaðir. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir með nákvæmum niðurstöðuheitum (samheitum). listed heldur óskráðum dálkum óbreyttum; auto flokkar hvert óskráð gildi. NAV-þjöppun er fjarlægð fyrst. Fyrir texta ræður UTF-8 eða UTF-16LE/BE-bætaraðarmerki (BOM) og er fjarlægt; annars gengur codePage dálks framar codePage fyrirspurnar. Án beggja stillinga notar hvert gildi strangt UTF-8 ef gilt, annars MS-DOS 850 (sjálfgefið fyrir NAV/BC-strauma). Stafasett röðunar helst lýsigagn uppsprettu en er ekki sjálfgefið fyrir BLOB. Windows-texti þarf codePage 1252; án þess eru bæti sem eru ekki gilt UTF-8 afkóðuð sem 850, ekki greind áreiðanlega sem Windows. Dálkur má nota fyrri sniðstreng eða {"format":"text|binarywriter-text|binary","codePage":1252}; codePage er valfrjáls heiltala 1-65535 sem miðlarinn styður. Óþekktum lyklum er hafnað. BinaryWriter-texti notar alltaf strangt UTF-8. encoding nefnir stafasettið sem var notað fyrir hvern reit, t.d. nav-compressed+codepage-850, utf8 eða utf16le. Hver reitur hefur kind (text, binary eða empty), encoding og bytes eftir afþjöppun, ásamt text eða base64 og contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Stærðar- og vistunarmörk eru óbreytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Valfrjálst {"mode":"none|auto|listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}. Ef sleppt er auto notað fyrir greinda NAV/BC-gagnagrunna en none fyrir aðra. Tiltekið none heldur base64. Aðrir gagnagrunnar eru aldrei afkóðaðir. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir með nákvæmum niðurstöðuheitum (samheitum). listed heldur óskráðum dálkum óbreyttum; auto flokkar hvert óskráð gildi. NAV-þjöppun er fjarlægð fyrst. Fyrir texta ræður UTF-8 eða UTF-16LE/BE-bætaraðarmerki (BOM) og er fjarlægt; annars gengur codePage dálks framar codePage fyrirspurnar. Án beggja stillinga notar hvert gildi strangt UTF-8 ef gilt, annars MS-DOS 850 (sjálfgefið fyrir NAV/BC-strauma). Stafasett röðunar helst lýsigagn uppsprettu en er ekki sjálfgefið fyrir BLOB. Windows-texti þarf codePage 1252; án þess eru bæti sem eru ekki gilt UTF-8 afkóðuð sem 850, ekki greind áreiðanlega sem Windows. Dálkur má nota fyrri sniðstreng eða {"format":"text|binarywriter-text|binary","codePage":1252}; codePage er valfrjáls heiltala 1-65535 sem miðlarinn styður. Óþekktum lyklum er hafnað. BinaryWriter-texti notar alltaf strangt UTF-8. encoding nefnir stafasettið sem var notað fyrir hvern reit, t.d. nav-compressed+codepage-850, utf8 eða utf16le. Hver reitur hefur kind (text, binary eða empty), encoding og bytes eftir afþjöppun, ásamt text eða base64 og contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Stærðar- og vistunarmörk eru óbreytt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobDecodingParamLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 2846495304" size-unit="char" translate="yes" xml:space="preserve">
@@ -358,9 +400,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType DatabaseInfoLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 707942697" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Read a NAV 2009 R2 text BLOB with an explicit code page</source>
-          <target>Lesa texta-BLOB úr NAV 2009 R2 með tilteknu stafasetti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lesa texta-BLOB úr NAV 2009 R2 með tilteknu stafasetti</note>
+          <source>Read a Windows text column next to the MS-DOS 850 default</source>
+          <target>Lesa Windows-textadálk við hlið sjálfgefins MS-DOS 850 dálks</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa Windows-textadálk við hlið sjálfgefins MS-DOS 850 dálks</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType LegacyExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1752644652" size-unit="char" translate="yes" xml:space="preserve">
@@ -1298,48 +1340,6 @@
           <target>Bifröst - ODBC (lestur)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (lestur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3206491269 - NamedType 3685302218" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Call ODBC.Source.List to see the ODBC sources you can read.</source>
-          <target>Kallaðu á ODBC.Source.List til að sjá ODBC-uppsprettur sem þú getur lesið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu á ODBC.Source.List til að sjá ODBC-uppsprettur sem þú getur lesið.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextReadyLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3206491269 - NamedType 3011966394" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Open ODBC Relay Connections and create a relay connection with its namespace, hybrid connection name, SAS key name and SAS key.</source>
-          <target>Opnaðu ODBC-relay-tengingar og stofnaðu relay-tengingu með nafnrými, nafni hybrid-tengingar, SAS-lyklaheiti og SAS-lykli.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu ODBC-relay-tengingar og stofnaðu relay-tengingu með nafnrými, nafni hybrid-tengingar, SAS-lyklaheiti og SAS-lykli.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextRelayLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3206491269 - NamedType 1594274972" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Open ODBC Sources and create a source that uses the relay connection, with its connection details and secrets.</source>
-          <target>Opnaðu ODBC-uppsprettur og stofnaðu uppsprettu sem notar relay-tenginguna, með tengiupplýsingum og leyndarmálum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu ODBC-uppsprettur og stofnaðu uppsprettu sem notar relay-tenginguna, með tengiupplýsingum og leyndarmálum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType NextSourceLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3206491269 - NamedType 2717189880" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ODBC access is read only: agents can read data but never change it.</source>
-          <target>ODBC-aðgangur er skrifvarinn: umboðsmenn geta lesið gögn en aldrei breytt þeim.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-aðgangur er skrifvarinn: umboðsmenn geta lesið gögn en aldrei breytt þeim.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType ReadOnlyNoteLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3206491269 - NamedType 566334645" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Create a relay connection</source>
-          <target>Stofna relay-tengingu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stofna relay-tengingu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType RelayStepLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3206491269 - NamedType 492083504" size-unit="char" translate="yes" xml:space="preserve">
-          <source>%1 ODBC source(s) are ready to read.</source>
-          <target>%1 ODBC-uppspretta/-uppsprettur eru tilbúnar til lestrar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = number of ready sources; is-IS=%1 ODBC-uppspretta/-uppsprettur eru tilbúnar til lestrar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType SourceCountNoteLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3206491269 - NamedType 2723839127" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Create an ODBC source</source>
-          <target>Stofna ODBC-uppsprettu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stofna ODBC-uppsprettu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType SourceStepLbl</note>
         </trans-unit>
       </group>
     </body>

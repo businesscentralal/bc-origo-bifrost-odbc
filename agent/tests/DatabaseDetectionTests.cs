@@ -64,13 +64,14 @@ public sealed class DatabaseDetectionTests
     [InlineData("NAV", 850)]
     [InlineData("NAV", 861)]
     [InlineData("BC", 1252)]
-    public void DefaultsAndExplicitOverridesUseOneSourceCodePage(string kind, int codePage)
+    public void CollationMetadataDoesNotSelectBlobTextEncoding(string kind, int codePage)
     {
         var info = new DatabaseInfo { DatabaseKind = kind, CodePage = codePage };
         var omitted = info.DecodingPolicy(null)!;
         Assert.Equal("auto", omitted.Mode);
-        Assert.Equal(codePage, omitted.CodePage);
-        Assert.Equal("þðæö", BlobDecoder.Decode(FixedLegacyBytes(codePage), "text", codePage: omitted.CodePage).Text);
+        Assert.Null(omitted.CodePage);
+        Assert.Equal(codePage, info.CodePage);
+        Assert.Equal("þðæö", BlobDecoder.Decode(FixedLegacyBytes(850), "text", codePage: omitted.CodePage).Text);
         var none = info.DecodingPolicy(new() { Mode = "none" })!;
         Assert.False(none.Includes("Note"));
         var listed = info.DecodingPolicy(new() { Mode = "listed", CodePage = 65001, Columns = new() { ["Alias"] = "text" } })!;

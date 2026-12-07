@@ -30,3 +30,15 @@ Next: follow the [setup guide](../../docs/en-us/setup.md) for a safe connection 
 [Setup guide](../../docs/en-us/setup.md).
 
 A source with a database alias needs Local SQL Agent 1.0.53 or later. Every request seals the operation, readOnly (true for every read), the row cap, the timeout, query parameters, blobDecoding and the schema object filter inside the v2 envelope, so the agent enforces the same policies as for other sources. An older agent ignores the sealed policies: Business Central then refuses its answer and keeps no rows. Execute stays available only to AL code on a source that is not Read Only.
+
+## Text BLOB encoding
+
+For NAV/BC text BLOBs, a UTF-8 or UTF-16LE/BE BOM wins and is stripped. Otherwise a column `codePage` overrides the query-level `codePage`. With neither override, each value uses strict UTF-8 when valid, otherwise MS-DOS 850, the default for NAV/BC text streams. The source collation code page is metadata only. BinaryWriter notes remain UTF-8.
+
+Windows-encoded text needs an explicit 1252 override. The bytes alone cannot reliably distinguish 1252 from 850: without that override, non-UTF-8 Windows bytes decode as 850. This listed policy reads a Windows column alongside a column using the UTF-8/850 default:
+
+```json
+{"mode":"listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}
+```
+
+The original string column format remains valid. Object entries accept only `format` and optional `codePage` (integer 1–65535, supported by the agent). `encoding` reports the encoding actually used per cell, such as `nav-compressed+codepage-850`, `utf8` or `utf16le`. Unlisted columns in listed mode stay raw.

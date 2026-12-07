@@ -30,3 +30,15 @@ Næst: fylgdu [uppsetningarleiðbeiningunni](../../docs/is-is/setup.md) fyrir ö
 [Uppsetningarleiðbeining](../../docs/is-is/setup.md).
 
 Uppspretta með gagnagrunnsalias þarf Local SQL Agent 1.0.53 eða nýrri. Hver beiðni innsiglar aðgerðina, readOnly (true fyrir allan lestur), línuhámarkið, tímamörkin, fyrirspurnarbreytur, blobDecoding og hlutasíu skemans inni í v2-umslaginu, svo miðlarinn framfylgir sömu reglum og fyrir aðrar uppsprettur. Eldri miðlari hunsar innsigluðu reglurnar: Business Central hafnar þá svari hans og geymir engar línur. Execute er aðeins í boði fyrir AL-kóða á uppsprettu sem er ekki Read Only.
+
+## Stafasett texta-BLOB
+
+Fyrir NAV/BC-texta-BLOB ræður UTF-8 eða UTF-16LE/BE-bætaraðarmerki (BOM) og er fjarlægt. Annars gengur `codePage` dálks framar `codePage` fyrirspurnar. Án beggja stillinga notar hvert gildi strangt UTF-8 ef gilt, annars MS-DOS 850, sem er sjálfgefið fyrir NAV/BC-textastrauma. Stafasett röðunar uppsprettu er aðeins lýsigagn. BinaryWriter-athugasemdir nota áfram UTF-8.
+
+Windows-texti þarf tiltekið stafasett 1252. Bætin ein geta ekki greint áreiðanlega á milli 1252 og 850: án þeirrar stillingar eru Windows-bæti sem eru ekki gilt UTF-8 afkóðuð sem 850. Þessi listed-stilling les Windows-dálk við hlið dálks sem notar sjálfgefið UTF-8/850:
+
+```json
+{"mode":"listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}
+```
+
+Fyrri sniðstrengur dálks er áfram gildur. Hlutir mega aðeins hafa `format` og valfrjálst `codePage` (heiltala 1–65535 sem miðlarinn styður). `encoding` sýnir stafasettið sem var notað fyrir hvern reit, t.d. `nav-compressed+codepage-850`, `utf8` eða `utf16le`. Óskráðir dálkar í listed-ham haldast óbreyttir.

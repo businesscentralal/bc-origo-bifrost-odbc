@@ -75,8 +75,8 @@ public sealed class BlobDecodingTests
         Assert.Equal("empty", BlobDecoder.Decode([], null).Kind);
         Assert.Equal("", BlobDecoder.Decode([0], "binarywriter-text").Text);
         Assert.Equal("image/png", BlobDecoder.Decode(Png, null).ContentType);
-        Assert.Equal("raw", BlobDecoder.Decode([0xff, 0xfe], null).Encoding);
-        Assert.Equal("utf8-invalid", BlobDecoder.Decode([0xff, 0xfe], "text").Encoding);
+        Assert.Equal("raw", BlobDecoder.Decode([0xff, 0xfe, 0x00], null).Encoding);
+        Assert.Equal("utf16le-invalid", BlobDecoder.Decode([0xff, 0xfe, 0x00], "text").Encoding);
         foreach (string hex in new[] { "02457D5B", "02457D5BFF", "02457D5BF348CD", "02457D5B63F348CDC9C95704" })
             Assert.Equal("nav-compression-invalid", BlobDecoder.Decode(Convert.FromHexString(hex), null).Encoding);
         Assert.Equal("binary", BlobDecoder.Decode([0, 1, 2, 3], null).Kind);
@@ -180,6 +180,34 @@ public sealed class BlobDecodingTests
         var cell = result.RootElement.GetProperty("rows")[0].GetProperty("Legacy");
         Assert.Equal("þðæö", cell.GetProperty("text").GetString());
         Assert.Equal("nav-compressed+codepage-850", cell.GetProperty("encoding").GetString());
+    }
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, 861)]
+    [InlineData(true, 861)]
+    public void AC5_MixedColumnsUseTheirOwnCodePage(bool compressed, int? queryCodePage)
+    {
+        var table = new DataTable();
+        foreach (string name in new[] { "Windows", "Oem", "Other", "Raw" }) table.Columns.Add(name, typeof(byte[]));
+        byte[] windows = compressed ? BlobEncoding34Tests.Compress(BlobEncoding34Tests.Windows) : BlobEncoding34Tests.Windows;
+        byte[] oem = compressed ? BlobEncoding34Tests.Compress(BlobEncoding34Tests.Oem) : BlobEncoding34Tests.Oem;
+        table.Rows.Add(windows, oem, Convert.FromHexString("958C9194"), oem);
+        using var reader = new ProviderReader(table);
+        var policy = new BlobDecoding { Mode = "listed", CodePage = queryCodePage,
+            Columns = new() { ["Windows"] = new("text", 1252), ["Oem"] = new("text", 850), ["Other"] = "text" } };
+        policy.Validate();
+        using var result = JsonDocument.Parse(JsonSerializer.Serialize(Database.ReadRows(reader, 1, policy), Protocol.Json));
+        var row = result.RootElement.GetProperty("rows")[0];
+        Assert.Equal(BlobEncoding34Tests.Icelandic, row.GetProperty("Windows").GetProperty("text").GetString());
+        Assert.Equal(BlobEncoding34Tests.Icelandic, row.GetProperty("Oem").GetProperty("text").GetString());
+        string prefix = compressed ? "nav-compressed+" : "";
+        Assert.Equal(prefix + "codepage-1252", row.GetProperty("Windows").GetProperty("encoding").GetString());
+        Assert.Equal(prefix + "codepage-850", row.GetProperty("Oem").GetProperty("encoding").GetString());
+        Assert.Equal("codepage-" + (queryCodePage ?? 850), row.GetProperty("Other").GetProperty("encoding").GetString());
+        if (queryCodePage == 861) Assert.Equal("þðæö", row.GetProperty("Other").GetProperty("text").GetString());
+        Assert.Equal(Convert.ToBase64String(oem), row.GetProperty("Raw").GetString());
     }
 
     // IDataReader fixture with explicit ODBC metadata. No binary guesses from runtime values.
