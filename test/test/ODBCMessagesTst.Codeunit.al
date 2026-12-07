@@ -267,6 +267,15 @@ codeunit 98140 "ODBC Messages Tst ori"
         Cleanup();
     end;
 
+    /// <summary>A missing or null navDatabase is derived from databaseKind in LCID 1033.</summary>
+    [Test]
+    procedure MissingNavFlag_1033()
+    begin
+        Initialize(1033);
+        VerifyMissingNavFlag();
+        Cleanup();
+    end;
+
     /// <summary>Schema in LCID 1033.</summary>
     [Test]
     procedure Schema_1033()
@@ -594,6 +603,15 @@ codeunit 98140 "ODBC Messages Tst ori"
     begin
         Initialize(1039);
         VerifySourceTest();
+        Cleanup();
+    end;
+
+    /// <summary>A missing or null navDatabase is derived from databaseKind in LCID 1039.</summary>
+    [Test]
+    procedure MissingNavFlag_1039()
+    begin
+        Initialize(1039);
+        VerifyMissingNavFlag();
         Cleanup();
     end;
 
@@ -1362,6 +1380,90 @@ codeunit 98140 "ODBC Messages Tst ori"
         Assert.AreEqual('MockDB', Source."DBMS Name", 'Cached identity');
         Mock.GetRequest(Request);
         Assert.IsTrue(Request.GetBoolean('readOnly'), 'Test uses read only');
+    end;
+
+    local procedure VerifyMissingNavFlag()
+    var
+        Source: Record "ODBC Source ori";
+        Reply: JsonObject;
+    begin
+        Mock.SetResponse(AgentIdentityBody('BC', true, false));
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        AssertProblem(Reply, 'PreconditionFailed');
+        AssertCalls(1);
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(Source."Database Kind"::Unknown, Source."Database Kind", 'Inconsistent flag is not stored');
+
+        Mock.Reset();
+        Mock.SetResponse(AgentIdentityBodyNullNav('NAV'));
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('NAV', Reply.GetObject('databaseInfo').GetText('databaseKind'), 'NAV kind');
+        Assert.IsTrue(Reply.GetObject('databaseInfo').GetBoolean('navDatabase'), 'Null flag derived for NAV');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(Source."Database Kind"::NAV, Source."Database Kind", 'NAV stored');
+
+        Mock.Reset();
+        Mock.SetResponse(AgentIdentityBody('BC', false, false));
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('BC', Reply.GetObject('databaseInfo').GetText('databaseKind'), 'BC kind');
+        Assert.IsTrue(Reply.GetObject('databaseInfo').GetBoolean('navDatabase'), 'Missing flag derived for BC');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(Source."Database Kind"::BC, Source."Database Kind", 'BC stored');
+        Assert.AreEqual(1252, Source."Code Page", 'Code page stored');
+
+        Mock.Reset();
+        Mock.SetResponse(AgentIdentityBody('Other', false, false));
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('Other', Reply.GetObject('databaseInfo').GetText('databaseKind'), 'Other kind');
+        Assert.IsFalse(Reply.GetObject('databaseInfo').GetBoolean('navDatabase'), 'Missing flag derived for Other');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual(Source."Database Kind"::Other, Source."Database Kind", 'Other stored');
+    end;
+
+    local procedure AgentIdentityBody(Kind: Text; SendNavFlag: Boolean; NavFlag: Boolean) Body: Text
+    var
+        Response: JsonObject;
+        Info: JsonObject;
+        Companies: JsonArray;
+    begin
+        Companies.Add('XDemo');
+        Info.Add('databaseKind', Kind);
+        if SendNavFlag then
+            Info.Add('navDatabase', NavFlag);
+        Info.Add('collation', 'Icelandic_100_CS_AS');
+        Info.Add('codePage', 1252);
+        Info.Add('platformVersion', '29.0');
+        Info.Add('databaseRole', 'Tenant');
+        Info.Add('companies', Companies);
+        Response.Add('driverName', 'Mock ODBC');
+        Response.Add('dbmsName', 'MockDB');
+        Response.Add('dbmsVersion', '1.0');
+        Response.Add('databaseInfo', Info);
+        Response.WriteTo(Body);
+    end;
+
+    local procedure AgentIdentityBodyNullNav(Kind: Text) Body: Text
+    var
+        Response: JsonObject;
+        Info: JsonObject;
+        Companies: JsonArray;
+    begin
+        Companies.Add('XDemo');
+        Info.ReadFrom('{"navDatabase":null}');
+        Info.Add('databaseKind', Kind);
+        Info.Add('collation', 'Icelandic_100_CS_AS');
+        Info.Add('codePage', 1252);
+        Info.Add('platformVersion', '29.0');
+        Info.Add('databaseRole', 'Tenant');
+        Info.Add('companies', Companies);
+        Response.Add('driverName', 'Mock ODBC');
+        Response.Add('dbmsName', 'MockDB');
+        Response.Add('dbmsVersion', '1.0');
+        Response.Add('databaseInfo', Info);
+        Response.WriteTo(Body);
     end;
 
     local procedure VerifySchema()

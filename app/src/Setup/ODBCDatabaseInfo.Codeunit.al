@@ -37,14 +37,14 @@ codeunit 73741296 "ODBC Database Info ori"
     var
         Company: JsonToken;
         Value: Text;
-        IsNav: Boolean;
         Token: JsonToken;
     begin
         Value := Info.GetText('databaseKind');
         if not (Value in ['Other', 'NAV', 'BC']) then
             Error(InvalidProbeErr);
-        IsNav := Info.GetBoolean('navDatabase');
-        if IsNav <> (Value in ['NAV', 'BC']) then
+        // Local SQL Agent 1.0.53 omits navDatabase. Derive it from databaseKind.
+        // A present boolean that disagrees with the kind is still invalid.
+        if not NavFlagIsAbsentOrMatching(Info, Value in ['NAV', 'BC']) then
             Error(InvalidProbeErr);
         Value := Info.GetText('collation');
         Value := Info.GetText('platformVersion');
@@ -101,6 +101,29 @@ codeunit 73741296 "ODBC Database Info ori"
         Source."Detected At" := CurrentDateTime();
         Source.Modify();
     end;
+
+    local procedure NavFlagIsAbsentOrMatching(Info: JsonObject; ExpectedNav: Boolean): Boolean
+    var
+        Flag: JsonToken;
+        IsNav: Boolean;
+    begin
+        if not Info.Get('navDatabase', Flag) then
+            exit(true);
+        if not Flag.IsValue() then
+            exit(false);
+        if Flag.AsValue().IsNull() then
+            exit(true);
+        if not TryReadBoolean(Flag, IsNav) then
+            exit(false);
+        exit(IsNav = ExpectedNav);
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoolean(Flag: JsonToken; var IsNav: Boolean)
+    begin
+        IsNav := Flag.AsValue().AsBoolean();
+    end;
+
     var
         InvalidProbeErr: Label 'The ODBC agent returned invalid database detection metadata.', Comment = 'is-IS=ODBC-miðlarinn skilaði ógildum lýsigögnum um greiningu gagnagrunns.';
 }
