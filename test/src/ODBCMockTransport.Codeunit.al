@@ -77,7 +77,7 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
             if (Operation = 'TestConnection') or (Operation = 'Query') then
                 if Request.GetText('query') <> 'SELECT id FROM XLegacyEvidence' then
                     Response.Add('databaseInfo', FixtureDatabaseInfo(Source, Request));
-            if (Operation = 'Query') and not FixtureDatabaseInfo(Source, Request).GetBoolean('navDatabase') then
+            if (Operation = 'Query') and not FixtureIsNav(FixtureDatabaseInfo(Source, Request)) then
                 if Request.Contains('blobDecoding') then
                     if Request.GetObject('blobDecoding').GetText('mode') <> 'none' then
                         Response.Add('blobDecoding', 'disabled for non-NAV/BC database');
@@ -90,10 +90,27 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     begin
         if (Request.GetText('query') <> '') and Request.Contains('databaseInfo') then
             exit(Request.GetObject('databaseInfo'));
-        if Source.Description = 'XOTHER' then
-            Info.ReadFrom('{"databaseKind":"Other","navDatabase":false,"collation":"","codePage":0,"platformVersion":"","databaseRole":"Single","companies":[]}')
-        else
-            Info.ReadFrom('{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}');
+        case Source.Description of
+            'XOTHER':
+                Info.ReadFrom('{"databaseKind":"Other","navDatabase":false,"collation":"","codePage":0,"platformVersion":"","databaseRole":"Single","companies":[]}');
+            'XNOFLAG':
+                // Local SQL Agent 1.0.53 shape: databaseInfo without navDatabase.
+                Info.ReadFrom('{"databaseKind":"BC","collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}');
+            'XNULLFLAG':
+                Info.ReadFrom('{"databaseKind":"NAV","navDatabase":null,"collation":"Latin1_General_100_CS_AS","codePage":1252,"platformVersion":"80190","databaseRole":"Single","companies":["CRONUS International Ltd."]}');
+            'XBADFLAG':
+                Info.ReadFrom('{"databaseKind":"NAV","navDatabase":false,"collation":"Latin1_General_100_CS_AS","codePage":1252,"platformVersion":"80190","databaseRole":"Single","companies":["CRONUS International Ltd."]}');
+            else
+                Info.ReadFrom('{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}');
+        end;
+    end;
+
+    local procedure FixtureIsNav(Info: JsonObject): Boolean
+    var
+        Kind: Text;
+    begin
+        Kind := Info.GetText('databaseKind');
+        exit((Kind = 'NAV') or (Kind = 'BC'));
     end;
 
     local procedure DecodeFixture(Request: JsonObject): Boolean
