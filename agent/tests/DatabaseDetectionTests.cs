@@ -102,7 +102,8 @@ public sealed class DatabaseDetectionTests
         Assert.True(request.DatabaseInfo!.NavDatabase);
         Assert.Equal(info.Companies, request.DatabaseInfo.Companies);
         Assert.Equal(info.PlatformVersion, request.DatabaseInfo.PlatformVersion);
-        Assert.Equal(info.CodePage, request.DatabaseInfo.DecodingPolicy(null)!.CodePage);
+        Assert.Equal(1252, request.DatabaseInfo.CodePage);
+        Assert.Null(request.DatabaseInfo.DecodingPolicy(null)!.CodePage);
     }
 
     [Fact]
