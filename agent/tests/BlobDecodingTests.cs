@@ -56,7 +56,7 @@ public sealed class BlobDecodingTests
     [InlineData("89504E470D0A1A0A", "image/png")]
     [InlineData("FFD8FF00", "image/jpeg")]
     [InlineData("47494638396100", "image/gif")]
-    [InlineData("424D0000", "image/bmp")]
+    [InlineData("424D0E0000000000000000000000", "image/bmp")]
     [InlineData("255044462D00", "application/pdf")]
     [InlineData("504B030400", "application/zip")]
     public void ExplicitBinaryDetectsOnlySupportedMagic(string hex, string contentType)

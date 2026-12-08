@@ -39,6 +39,62 @@ public sealed class BlobEncoding34Tests
         Assert.Equal(raw.Length, cell.Bytes);
     }
 
+    public static IEnumerable<object[]> BmTextCases()
+    {
+        foreach (bool compressed in new[] { false, true })
+        {
+            foreach (string text in new[] { "BM", "BM Vallá hf. afhending", "BMW 320i þjónusta" })
+                yield return [Encoding.UTF8.GetBytes(text), text, "utf8", compressed];
+            yield return ["BM "u8.ToArray().Concat(Oem).ToArray(), "BM " + Icelandic, "codepage-850", compressed];
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(BmTextCases))]
+    public void AC1_BmPrefixedTextIsNotABitmap(byte[] raw, string expected, string encoding, bool compressed)
+    {
+        var cell = BlobDecoder.Decode(compressed ? Compress(raw) : raw, null);
+        Assert.Equal("text", cell.Kind);
+        Assert.Equal(expected, cell.Text);
+        Assert.Equal((compressed ? "nav-compressed+" : "") + encoding, cell.Encoding);
+        Assert.Equal(raw.Length, cell.Bytes);
+        Assert.Null(cell.ContentType);
+        Assert.Null(cell.Base64);
+    }
+
+    // One 24-bit pixel: 14-byte file header, 40-byte info header, 4-byte padded pixel row.
+    private static readonly byte[] Bitmap = Convert.FromHexString(
+        "424D3A0000000000000036000000280000000100000001000000010018000000000004000000000000000000000000000000000000000000FF00");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AC1_BitmapRemainsBinary(bool compressed)
+    {
+        var cell = BlobDecoder.Decode(compressed ? Compress(Bitmap) : Bitmap, null);
+        Assert.Equal("binary", cell.Kind);
+        Assert.Equal("image/bmp", cell.ContentType);
+        Assert.Equal((compressed ? "nav-compressed+" : "") + "raw", cell.Encoding);
+        Assert.Equal(Convert.ToBase64String(Bitmap), cell.Base64);
+        Assert.Equal(Bitmap.Length, cell.Bytes);
+        Assert.Null(cell.Text);
+    }
+
+    [Theory]
+    [InlineData("424D0000")]
+    [InlineData("424D0D00000000000000000000")]
+    [InlineData("424D0D0000000000000000000000")]
+    [InlineData("424D0F0000000000000000000000")]
+    [InlineData("424DFFFFFFFF0000000000000000")]
+    public void AC1_IncompleteOrMismatchedBitmapHeaderIsNotIdentified(string hex)
+    {
+        var raw = Convert.FromHexString(hex);
+        var cell = BlobDecoder.Decode(raw, "binary");
+        Assert.Equal("binary", cell.Kind);
+        Assert.Null(cell.ContentType);
+        Assert.Equal(Convert.ToBase64String(raw), cell.Base64);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

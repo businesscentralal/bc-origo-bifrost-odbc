@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
@@ -231,7 +232,10 @@ public static class BlobDecoder
         if (data.StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return "image/png";
         if (data.StartsWith(new byte[] { 255, 216, 255 })) return "image/jpeg";
         if (data.StartsWith("GIF87a"u8) || data.StartsWith("GIF89a"u8)) return "image/gif";
-        if (data.StartsWith("BM"u8)) return "image/bmp";
+        // The two-letter signature also starts ordinary text (for example "BMW").
+        // Require a complete BITMAPFILEHEADER with its declared size before classifying it.
+        if (data.Length >= 14 && data.StartsWith("BM"u8) &&
+            BinaryPrimitives.ReadUInt32LittleEndian(data[2..6]) == data.Length) return "image/bmp";
         if (data.StartsWith("%PDF-"u8)) return "application/pdf";
         if (data.StartsWith("PK\u0003\u0004"u8) || data.StartsWith("PK\u0005\u0006"u8) || data.StartsWith("PK\u0007\u0008"u8)) return "application/zip";
         return null;
