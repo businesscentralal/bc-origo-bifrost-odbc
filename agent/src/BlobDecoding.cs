@@ -1,5 +1,7 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Origo.Bifrost.Odbc.Agent;
@@ -10,14 +12,20 @@ public sealed class BlobDecoding
     static BlobDecoding() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     public string Mode { get; set; } = "none";
     public int? CodePage { get; set; }
-    public Dictionary<string, string> Columns { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, BlobColumn> Columns { get; set; } = new(StringComparer.Ordinal);
 
     public void Validate()
     {
         if (Mode is not ("none" or "auto" or "listed") || Columns == null ||
-            Columns.Any(column => column.Value is not ("text" or "binarywriter-text" or "binary")))
+            Columns.Any(column => column.Value == null || column.Value.Format is not ("text" or "binarywriter-text" or "binary")))
             throw new InvalidOperationException("Invalid blobDecoding policy.");
-        if (CodePage is int codePage)
+        ValidateCodePage(CodePage);
+        foreach (var column in Columns.Values) ValidateCodePage(column.CodePage);
+    }
+
+    private static void ValidateCodePage(int? value)
+    {
+        if (value is int codePage)
             try { _ = TextEncoding(codePage); }
             catch (ArgumentException) { throw new InvalidOperationException("Unsupported blobDecoding codePage."); }
             catch (NotSupportedException) { throw new InvalidOperationException("Unsupported blobDecoding codePage."); }
@@ -30,6 +38,45 @@ public sealed class BlobDecoding
     }
 
     public bool Includes(string column) => Mode == "auto" || Mode == "listed" && Columns.ContainsKey(column);
+}
+
+/// <summary>A column format, optionally overriding the query code page.</summary>
+[JsonConverter(typeof(BlobColumnConverter))]
+public sealed record BlobColumn(string Format, int? CodePage = null)
+{
+    public static implicit operator BlobColumn(string format) => new(format);
+}
+
+/// <summary>Accepts the original string format and the strict object format.</summary>
+public sealed class BlobColumnConverter : JsonConverter<BlobColumn>
+{
+    public override BlobColumn Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String) return new(reader.GetString()!);
+        using var document = JsonDocument.ParseValue(ref reader);
+        var value = document.RootElement;
+        if (value.ValueKind != JsonValueKind.Object ||
+            value.EnumerateObject().Any(p => p.Name is not ("format" or "codePage")) ||
+            !value.TryGetProperty("format", out var format) || format.ValueKind != JsonValueKind.String)
+            throw new JsonException("Invalid blobDecoding column.");
+        int? codePage = null;
+        if (value.TryGetProperty("codePage", out var number))
+        {
+            if (number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out int parsed))
+                throw new JsonException("Invalid blobDecoding column codePage.");
+            codePage = parsed;
+        }
+        return new(format.GetString()!, codePage);
+    }
+
+    public override void Write(Utf8JsonWriter writer, BlobColumn value, JsonSerializerOptions options)
+    {
+        if (value.CodePage == null) { writer.WriteStringValue(value.Format); return; }
+        writer.WriteStartObject();
+        writer.WriteString("format", value.Format);
+        writer.WriteNumber("codePage", value.CodePage.Value);
+        writer.WriteEndObject();
+    }
 }
 
 /// <summary>A decoded cell. Null database values remain JSON null; zero-length bytes are empty.</summary>
@@ -49,7 +96,6 @@ public static class BlobDecoder
     {
         byte[] data = original;
         string prefix = "";
-        string textEncoding = codePage is null or 65001 ? "utf8" : "codepage-" + codePage.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (data.AsSpan().StartsWith(NavHeader))
         {
             try
@@ -82,13 +128,15 @@ public static class BlobDecoder
                 ? new BlobCell("text", prefix + "binarywriter-utf8", data.Length, note)
                 : Binary(data, prefix + "binarywriter-invalid");
         if (format == "text")
-            return TryText(data, out string text, stripBom: true, codePage: codePage)
+            return TryText(data, out string text, out string textEncoding, codePage)
                 ? new BlobCell("text", prefix + textEncoding, data.Length, text)
                 : Binary(data, prefix + textEncoding + "-invalid");
-        if (TryBinaryWriter(data, out string autoNote))
+        // Recognized binary formats must not become OEM text after the UTF-8 fallback.
+        if (ContentType(data) != null) return Binary(data, prefix + "raw");
+        if (!HasBom(data) && TryBinaryWriter(data, out string autoNote))
             return new BlobCell("text", prefix + "binarywriter-utf8", data.Length, autoNote);
-        if (TryText(data, out string autoText, stripBom: true, codePage: codePage) && MostlyPrintable(autoText))
-            return new BlobCell("text", prefix + textEncoding, data.Length, autoText);
+        if (TryText(data, out string autoText, out string autoEncoding, codePage) && MostlyPrintable(autoText))
+            return new BlobCell("text", prefix + autoEncoding, data.Length, autoText);
         return Binary(data, prefix + "raw");
     }
 
@@ -109,14 +157,37 @@ public static class BlobDecoder
         }
     }
 
-    private static bool TryText(ReadOnlySpan<byte> data, out string text, bool stripBom = false, int? codePage = null)
+    private static bool HasBom(ReadOnlySpan<byte> data) =>
+        data.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }) ||
+        data.StartsWith(new byte[] { 0xff, 0xfe }) || data.StartsWith(new byte[] { 0xfe, 0xff });
+
+    private static bool TryText(ReadOnlySpan<byte> data, out string text, out string encoding, int? codePage)
     {
-        try
+        Encoding selected;
+        if (data.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }))
         {
-            if (stripBom && (codePage is null or 65001) && data.StartsWith(new byte[] { 0xef, 0xbb, 0xbf })) data = data[3..];
-            text = (codePage is int selected ? BlobDecoding.TextEncoding(selected) : Utf8).GetString(data);
-            return true;
+            selected = Utf8; encoding = "utf8"; data = data[3..];
         }
+        else if (data.StartsWith(new byte[] { 0xff, 0xfe }))
+        {
+            selected = new UnicodeEncoding(false, false, true); encoding = "utf16le"; data = data[2..];
+        }
+        else if (data.StartsWith(new byte[] { 0xfe, 0xff }))
+        {
+            selected = new UnicodeEncoding(true, false, true); encoding = "utf16be"; data = data[2..];
+        }
+        else if (codePage is int explicitCodePage)
+        {
+            selected = BlobDecoding.TextEncoding(explicitCodePage);
+            encoding = explicitCodePage == 65001 ? "utf8" : "codepage-" + explicitCodePage.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            try { text = Utf8.GetString(data); encoding = "utf8"; return true; }
+            catch (DecoderFallbackException) { }
+            selected = BlobDecoding.TextEncoding(850); encoding = "codepage-850";
+        }
+        try { text = selected.GetString(data); return true; }
         catch (DecoderFallbackException) { text = ""; return false; }
     }
 
@@ -132,7 +203,11 @@ public static class BlobDecoder
                 return false;
             length |= (uint)(value & 0x7f) << (index * 7);
             if ((value & 0x80) == 0)
-                return length == data.Length - index - 1 && TryText(data.AsSpan(index + 1), out text);
+            {
+                if (length != data.Length - index - 1) return false;
+                try { text = Utf8.GetString(data.AsSpan(index + 1)); return true; }
+                catch (DecoderFallbackException) { return false; }
+            }
         }
         return false;
     }
@@ -157,7 +232,10 @@ public static class BlobDecoder
         if (data.StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return "image/png";
         if (data.StartsWith(new byte[] { 255, 216, 255 })) return "image/jpeg";
         if (data.StartsWith("GIF87a"u8) || data.StartsWith("GIF89a"u8)) return "image/gif";
-        if (data.StartsWith("BM"u8)) return "image/bmp";
+        // The two-letter signature also starts ordinary text (for example "BMW").
+        // Require a complete BITMAPFILEHEADER with its declared size before classifying it.
+        if (data.Length >= 14 && data.StartsWith("BM"u8) &&
+            BinaryPrimitives.ReadUInt32LittleEndian(data[2..6]) == data.Length) return "image/bmp";
         if (data.StartsWith("%PDF-"u8)) return "application/pdf";
         if (data.StartsWith("PK\u0003\u0004"u8) || data.StartsWith("PK\u0005\u0006"u8) || data.StartsWith("PK\u0007\u0008"u8)) return "application/zip";
         return null;

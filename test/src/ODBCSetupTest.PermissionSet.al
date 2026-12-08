@@ -21,6 +21,8 @@ permissionset 98101 "ODBC Setup Test ori"
         tabledata "ODBC Relay Connection ori" = RIMD,
         tabledata "ODBC Blob Container ori" = RIMD,
         tabledata "ODBC Source ori" = RIMD,
+        tabledata "ODBC Encoding Fixture ori" = RIMD,
+        table "ODBC Encoding Fixture ori" = X,
         table "ODBC Relay Connection ori" = X,
         table "ODBC Blob Container ori" = X,
         table "ODBC Source ori" = X,
@@ -37,5 +39,6 @@ permissionset 98101 "ODBC Setup Test ori"
         codeunit "ODBC Client Tst ori" = X,
         codeunit "ODBC Bifrost Tst ori" = X,
         codeunit "ODBC Agent Crypto Tst ori" = X,
+        codeunit "ODBC Encoding 34 Tst ori" = X,
         codeunit "ODBC Blob Decode Tst ori" = X;
 }

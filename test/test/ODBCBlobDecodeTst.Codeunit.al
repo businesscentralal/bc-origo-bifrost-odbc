@@ -441,6 +441,79 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Assert.AreEqual(0DT, Source."Detected At", 'Stale probe time cleared');
     end;
 
+    // Stories #20 and #34: the existing message pipeline must preserve the extended policy.
+    /// <summary>#34 AC6: ColumnPolicy through the query message, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC06_ColumnPolicy_1033()
+    begin
+        Initialize(1033);
+        VerifyColumnPolicy();
+        Cleanup();
+    end;
+
+    /// <summary>#34 AC6: ColumnPolicy through the query message, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC06_ColumnPolicy_1039()
+    begin
+        Initialize(1039);
+        VerifyColumnPolicy();
+        Cleanup();
+    end;
+
+    /// <summary>#34 AC6: ColumnBounds through the query message, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC06_ColumnBounds_1033()
+    begin
+        Initialize(1033);
+        VerifyColumnBounds();
+        Cleanup();
+    end;
+
+    /// <summary>#34 AC6: ColumnBounds through the query message, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC06_ColumnBounds_1039()
+    begin
+        Initialize(1039);
+        VerifyColumnBounds();
+        Cleanup();
+    end;
+
+    local procedure VerifyColumnPolicy()
+    var
+        Reply: JsonObject;
+        Request: JsonObject;
+        Columns: JsonObject;
+    begin
+        Mock.SetResponse('{"columns":["Windows","Oem"],"rows":[{"Windows":{"kind":"text","encoding":"codepage-1252","text":"þðæö","bytes":4},"Oem":{"kind":"text","encoding":"codepage-850","text":"þðæö","bytes":4}}],"blobDecoding":"supported"}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Windows, Oem FROM demo","blobDecoding":{"mode":"listed","codePage":861,"columns":{"Windows":{"format":"text","codePage":1252},"Oem":{"format":"text","codePage":850},"Note":"binarywriter-text"}}}');
+        AssertSuccess(Reply);
+        Mock.GetRequest(Request);
+        Columns := Request.GetObject('blobDecoding').GetObject('columns');
+        Assert.AreEqual(1252, Columns.GetObject('Windows').GetInteger('codePage'), 'Windows override preserved');
+        Assert.AreEqual('text', Columns.GetObject('Windows').GetText('format'), 'Format preserved');
+        Assert.AreEqual(850, Columns.GetObject('Oem').GetInteger('codePage'), 'OEM override preserved');
+        Assert.AreEqual('binarywriter-text', Columns.GetText('Note'), 'Original string form preserved');
+        Assert.AreEqual(861, Request.GetObject('blobDecoding').GetInteger('codePage'), 'Query default preserved');
+        Assert.AreEqual('þðæö', Reply.GetArray('rows').GetObject(0).GetObject('Windows').GetText('text'), 'Windows text preserved');
+        Assert.AreEqual('codepage-850', Reply.GetArray('rows').GetObject(0).GetObject('Oem').GetText('encoding'), 'Per-cell encoding preserved');
+    end;
+
+    local procedure VerifyColumnBounds()
+    var
+        Reply: JsonObject;
+        Policy: Text;
+        Policies: List of [Text];
+    begin
+        Policies.Add('{"format":"text"}');
+        Policies.Add('{"format":"text","codePage":1}');
+        Policies.Add('{"format":"text","codePage":65535}');
+        foreach Policy in Policies do begin
+            Mock.SetResponse('{"columns":[],"rows":[],"blobDecoding":"supported"}');
+            Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":{"mode":"listed","columns":{"Note":' + Policy + '}}}');
+            AssertSuccess(Reply);
+        end;
+    end;
+
     local procedure VerifyCodePage()
     var
         Reply: JsonObject;
@@ -493,6 +566,20 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         Policies.Add('{"codePage":"850"}');
         Policies.Add('{"codePage":850.5}');
         Policies.Add('{"codePage":null}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"codePage":1252}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":null}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":1}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"guess"}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","unexpected":true}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","codePage":0}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","codePage":65536}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","codePage":-1}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","codePage":null}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","codePage":"850"}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","codePage":850.5}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":{"format":"text","codePage":true}}}');
+        Policies.Add('{"mode":"listed","columns":{"Note":[]}}');
         foreach Policy in Policies do begin
             Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":' + Policy + '}');
             AssertProblem(Reply, 'InvalidParameter');

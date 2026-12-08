@@ -84,8 +84,6 @@ codeunit 73741280 "ODBC Client ori"
         Columns: JsonObject;
         PropertyName: Text;
         Value: Text;
-        Serialized: Text;
-        CodePage: Integer;
     begin
         foreach PropertyName in Policy.Keys() do
             if not (PropertyName in ['mode', 'columns', 'codePage']) then
@@ -96,30 +94,57 @@ codeunit 73741280 "ODBC Client ori"
             if not (Value in ['none', 'auto', 'listed']) then
                 exit(false);
         end;
-        if Policy.Get('codePage', Token) then begin
-            if not Token.IsValue() then
+        if Policy.Get('codePage', Token) then
+            if not IsValidCodePage(Token) then
                 exit(false);
-            Token.WriteTo(Serialized);
-            if not Evaluate(CodePage, Serialized, 9) then
-                exit(false);
-            if Serialized <> Format(CodePage, 0, 9) then
-                exit(false);
-            if (CodePage < 1) or (CodePage > 65535) then
-                exit(false);
-        end;
         if Policy.Get('columns', Token) then begin
             if not Token.IsObject() then
                 exit(false);
             Columns := Token.AsObject();
             foreach PropertyName in Columns.Keys() do begin
                 Columns.Get(PropertyName, Token);
-                if not ReadPolicyText(Token, Value) then
-                    exit(false);
-                if not (Value in ['text', 'binarywriter-text', 'binary']) then
+                if not IsValidBlobColumn(Token) then
                     exit(false);
             end;
         end;
         exit(true);
+    end;
+
+    local procedure IsValidBlobColumn(Token: JsonToken): Boolean
+    var
+        ColumnPolicy: JsonObject;
+        PropertyName: Text;
+        Value: Text;
+    begin
+        if Token.IsObject() then begin
+            ColumnPolicy := Token.AsObject();
+            foreach PropertyName in ColumnPolicy.Keys() do
+                if not (PropertyName in ['format', 'codePage']) then
+                    exit(false);
+            if ColumnPolicy.Get('codePage', Token) then
+                if not IsValidCodePage(Token) then
+                    exit(false);
+            if not ColumnPolicy.Get('format', Token) then
+                exit(false);
+        end;
+        if not ReadPolicyText(Token, Value) then
+            exit(false);
+        exit(Value in ['text', 'binarywriter-text', 'binary']);
+    end;
+
+    local procedure IsValidCodePage(Token: JsonToken): Boolean
+    var
+        Serialized: Text;
+        CodePage: Integer;
+    begin
+        if not Token.IsValue() then
+            exit(false);
+        Token.WriteTo(Serialized);
+        if not Evaluate(CodePage, Serialized, 9) then
+            exit(false);
+        if Serialized <> Format(CodePage, 0, 9) then
+            exit(false);
+        exit((CodePage >= 1) and (CodePage <= 65535));
     end;
 
     /// <summary>Returns the latest agent identity for persistence after the guarded call succeeds.</summary>

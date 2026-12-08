@@ -56,6 +56,8 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741296 | ODBC Database Info ori |
 | Codeunit | 73741297 | ODBC App Status ori (OnGetAppStatus subscriber for Help.Apps.Get) |
 | Test codeunit | 98160 | ODBC App Status Tst ori |
+| Test codeunit | 98153 | ODBC Encoding 34 Tst ori (#34 scratch writers and cleanup) |
+| Test fixture table | 98152 | ODBC Encoding Fixture ori (Windows/MSDos BLOBs, #34) |
 | Test fixture codeunit | 98151 | ODBC Blob Fixture ori |
 | Test codeunit | 98150 | ODBC Blob Decode Tst ori |
 | Test codeunit | 98140 | ODBC Messages Tst ori |

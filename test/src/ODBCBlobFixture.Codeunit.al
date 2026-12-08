@@ -25,6 +25,7 @@ codeunit 98151 "ODBC Blob Fixture ori"
         OutStr: OutStream;
     begin
         Cleanup();
+        CreateEncodingFixture();
         SalesHeader.Init();
         SalesHeader."Document Type" := SalesHeader."Document Type"::Order;
         SalesHeader."No." := 'XODBCBLOB20';
@@ -50,6 +51,26 @@ codeunit 98151 "ODBC Blob Fixture ori"
         Item.Modify(false);
     end;
 
+    local procedure CreateEncodingFixture()
+    var
+        Fixture: Record "ODBC Encoding Fixture ori";
+        SalesHeader: Record "Sales Header";
+        OutStr: OutStream;
+        Sample: Text;
+    begin
+        Sample := 'þ ð æ ö á é í ó ú ý Þ Ð Æ Ö Á É Í Ó Ú Ý';
+        Fixture.Code := 'ZZT-ODBC34';
+        Fixture."Windows Text".CreateOutStream(OutStr, TextEncoding::Windows);
+        OutStr.WriteText(Sample);
+        Fixture."MSDos Text".CreateOutStream(OutStr, TextEncoding::MSDos);
+        OutStr.WriteText(Sample);
+        Fixture.Insert();
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Order;
+        SalesHeader."No." := 'ZZT-ODBC34';
+        SalesHeader.Insert(false);
+        SalesHeader.SetWorkDescription(Sample + ' 😀');
+    end;
+
     /// <summary>Removes the named demo records and their media; never touches any other fixture.</summary>
     procedure Cleanup()
     var
@@ -58,7 +79,12 @@ codeunit 98151 "ODBC Blob Fixture ori"
         Link: Record "Record Link";
         Media: Record "Tenant Media";
         MediaId: Guid;
+        Fixture: Record "ODBC Encoding Fixture ori";
     begin
+        if Fixture.Get('ZZT-ODBC34') then
+            Fixture.Delete();
+        if SalesHeader.Get(SalesHeader."Document Type"::Order, 'ZZT-ODBC34') then
+            SalesHeader.Delete(true);
         Link.SetRange(Description, 'XODBCBLOB20');
         Link.SetRange(Company, CompanyName());
         Link.DeleteAll(true);

@@ -26,7 +26,7 @@ public sealed class DatabaseInfo
         return new BlobDecoding
         {
             Mode = requested?.Mode ?? "auto",
-            CodePage = requested?.CodePage ?? (CodePage > 0 ? CodePage : null),
+            CodePage = requested?.CodePage,
             Columns = requested?.Columns ?? new(StringComparer.Ordinal)
         };
     }
