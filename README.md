@@ -132,3 +132,5 @@ under a generated GUID and replaced by `queryFileId` plus operation, readOnly, r
 that JSON from the configured container. A response may instead contain `{"queryFileId":"<lowercase GUID without braces>"}`;
 BC downloads that JSON from the same container. BC accepts no response URL or arbitrary blob path, and removes temporary
 request and response blobs on success or failure. A cleanup failure is reported. No blob or relay call runs in unit tests.
+
+NAV/BC text BLOBs use a BOM when present, then a column or query code page override, otherwise strict UTF-8 with MS-DOS 850 fallback. Use a per-column 1252 override for Windows text; see the [BLOB policy example](app/docs/en-us/message-types.md).

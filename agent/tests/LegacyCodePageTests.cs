@@ -40,8 +40,8 @@ public sealed class LegacyCodePageTests
         Assert.Equal("Ã¶", selected.Text);
         Assert.Equal("codepage-1252", selected.Encoding);
         Assert.Equal("ö", BlobDecoder.Decode(Convert.FromHexString("02C3B6"), "binarywriter-text", codePage: 1252).Text);
-        Assert.Equal("binary", BlobDecoder.Decode(Convert.FromHexString("E7D09194"), null).Kind);
-        Assert.Equal("utf8-invalid", BlobDecoder.Decode(Convert.FromHexString("E7D09194"), "text").Encoding);
+        Assert.Equal("þðæö", BlobDecoder.Decode(Convert.FromHexString("E7D09194"), null).Text);
+        Assert.Equal("codepage-850", BlobDecoder.Decode(Convert.FromHexString("E7D09194"), "text").Encoding);
     }
 
     [Fact]

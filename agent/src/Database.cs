@@ -110,8 +110,8 @@ public sealed class Database(Settings settings)
                 if (value is byte[] binary && i < binaryColumns.Length && binaryColumns[i] &&
                     blobDecoding?.Includes(columns[i]) == true)
                 {
-                    blobDecoding.Columns.TryGetValue(columns[i], out var format);
-                    value = BlobDecoder.Decode(binary, format, codePage: blobDecoding.CodePage);
+                    blobDecoding.Columns.TryGetValue(columns[i], out var column);
+                    value = BlobDecoder.Decode(binary, column?.Format, codePage: column?.CodePage ?? blobDecoding.CodePage);
                 }
                 // Binary values remain transportable, while dates/numbers retain JSON types.
                 row.Add(columns[i], value);

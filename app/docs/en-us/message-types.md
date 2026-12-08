@@ -28,4 +28,14 @@ Inline output is the default. Explicit staged output, or an inline result exceed
 
 On detected NAV/BC sources, omitted BLOB-decoding options select automatic decoding. Other databases keep raw values. Explicitly disable decoding to retain raw Base64, or select known columns and the appropriate text/binary format. Legacy NAV text may need an explicit OEM/ANSI code page; do not guess from how a few characters look. Older agents can report that decoding is unsupported, so inspect that status before assuming a value was decoded.
 
+For NAV/BC text BLOBs, a UTF-8 or UTF-16LE/BE BOM wins and is stripped. Otherwise a column `codePage` overrides the query-level `codePage`. With neither override, each value uses strict UTF-8 when valid, otherwise MS-DOS 850, the default for NAV/BC text streams. The source collation code page is metadata only. BinaryWriter notes remain UTF-8.
+
+Windows-encoded text needs an explicit 1252 override. The bytes alone cannot reliably distinguish 1252 from 850: without that override, non-UTF-8 Windows bytes decode as 850. This listed policy reads a Windows column alongside a column using the UTF-8/850 default:
+
+```json
+{"mode":"listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}
+```
+
+The original string column format remains valid. Object entries accept only `format` and optional `codePage` (integer 1–65535, supported by the agent). `encoding` reports the encoding actually used per cell, such as `nav-compressed+codepage-850`, `utf8` or `utf16le`. Unlisted columns in listed mode stay raw.
+
 Next: discover the live contract in **Bifrost Message Types** and start with a small read against approved demo data. Use [Troubleshooting](troubleshooting.md) for setup and limit failures.

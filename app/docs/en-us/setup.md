@@ -41,4 +41,6 @@ A working connection test reports the driver and DBMS identity. Database detecti
 
 A masked field or **Has key** indicator proves only that a value is stored. It does not prove that a key is correct or unexpired. If validation succeeds but a real read fails, follow [Troubleshooting](troubleshooting.md). Delete demo records and temporary results created during your checks. Keep credentials out of support requests and screenshots.
 
+Bifröst ODBC reports its setup status (relay connection and ready source) to `Help.Apps.Get`, so an agent can ask what is still missing.
+
 Next: use the [local-agent installation guide](local-agent.md) for service installation, rotation and cleanup.
