@@ -423,6 +423,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Contracts.GetContract(MessageType, Contract);
         Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('readOnly=true is sealed'), 'Effect says readOnly=true is sealed for alias sources');
         Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('1.0.53'), 'Effect names the minimum agent version');
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('connection-string sources'), 'Effect names connection-string sources (#37 AC5)');
         Cleanup();
     end;
 
@@ -1824,6 +1825,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         FakeText := FakeKeyLbl;
         Fixture := FakeText;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
         FakeText := FakeConnectionLbl;
         Fixture := FakeText;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture);

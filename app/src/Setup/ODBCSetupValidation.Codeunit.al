@@ -39,19 +39,14 @@ codeunit 73741277 "ODBC Setup Validation ori"
         if not SecretMgt.HasSecret(RelayConnection.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey) then
             Error(MissingSecretErr, RelayConnection.Code, Enum::"ODBC Secret Kind ori"::RelaySasKey);
 
-        if ODBCSource."Database Alias" <> '' then begin
-            if not SecretMgt.HasSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey) then
-                Error(MissingSecretErr, SourceCode, Enum::"ODBC Secret Kind ori"::EnvelopeKey);
-            if not Envelope.IsValidKey(SecretMgt.GetEnvelopeKey(ODBCSource.SystemId)) then
-                Error(InvalidEnvelopeKeyErr, SourceCode);
-        end else begin
+        // Local SQL Agent 1.0.53: every source sends the sealed v2 envelope. A source without an alias seals its caller connection string.
+        if ODBCSource."Database Alias" = '' then
             if not SecretMgt.HasSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString) then
                 Error(MissingSecretErr, SourceCode, Enum::"ODBC Secret Kind ori"::ConnectionString);
-            if not SecretMgt.HasSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::AesKey) then
-                Error(MissingSecretErr, SourceCode, Enum::"ODBC Secret Kind ori"::AesKey);
-            if ODBCSource."AES Vector" = '' then
-                Error(MissingRelayFieldErr, SourceCode, ODBCSource.FieldCaption("AES Vector"));
-        end;
+        if not SecretMgt.HasSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey) then
+            Error(MissingSecretErr, SourceCode, Enum::"ODBC Secret Kind ori"::EnvelopeKey);
+        if not Envelope.IsValidKey(SecretMgt.GetEnvelopeKey(ODBCSource.SystemId)) then
+            Error(InvalidEnvelopeKeyErr, SourceCode);
 
         if ODBCSource."Blob Container Code" <> '' then begin
             if not BlobContainer.Get(ODBCSource."Blob Container Code") then
@@ -62,7 +57,7 @@ codeunit 73741277 "ODBC Setup Validation ori"
     end;
 
     var
-        InvalidEnvelopeKeyErr: Label 'The agent encryption key of %1 must be the Local SQL Agent Encryption:Key: 16, 24 or 32 characters (UTF-8 bytes) when a database alias is used.', Comment = '%1 = source code; is-IS=Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.';
+        InvalidEnvelopeKeyErr: Label 'The agent encryption key of %1 must be the Local SQL Agent Encryption:Key: 16, 24 or 32 characters (UTF-8 bytes).', Comment = '%1 = source code; is-IS=Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti).';
         SourceNotFoundErr: Label 'The ODBC source %1 does not exist.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er ekki til.';
         SourceBlockedErr: Label 'The ODBC source %1 is blocked.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er læst.';
         MissingRelayErr: Label 'The ODBC source %1 has no relay connection.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 hefur enga relay-tengingu.';

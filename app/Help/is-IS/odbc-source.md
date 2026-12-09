@@ -16,20 +16,21 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Tímamörk (sek.) | Jákvætt gildi, sjálfgefið 60. Meðfylgjandi miðlari fer ekki yfir 60 sekúndur. |
 | Hámark beinnar niðurstöðu (KB) | 1–15.360, sjálfgefið 1.024. Stærri svör eru vistuð í Blob Staging í Foundation og skila tilvísun. |
 | Tengistrengur til / AES-lykill til | Sýna hvort leyndarmál séu vistuð, ekki gildin eða hvort þau séu rétt. |
-| Gagnagrunnsalias | Alias sem er stillt á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð: dulkóðunarlykillinn (aðgerðin **Setja dulkóðunarlykil miðlara**) er `Encryption:Key` frá miðlaranum (16, 24 eða 32 stafir, notað sem UTF-8 bæti) og tengistrengur og AES-upphafsvigur eru ekki notuð. Sannreyning gefur skýra villu ef lengd lykilsins er röng. |
-| AES-upphafsvigur | Base64-gildi fyrir 16 bæta vigur, nákvæmlega sama gildi og í þjónustunni. Vigurinn er ekki leynilegur. |
+| Gagnagrunnsalias | Alias sem er stillt á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt fer vistaði tengistrengurinn sem `connectionString` inni í sama innsiglaða farmi. Báðar gerðir þurfa dulkóðunarlykil miðlara (aðgerðin **Setja dulkóðunarlykil miðlara**): `Encryption:Key` frá miðlaranum (16, 24 eða 32 stafir, notað sem UTF-8 bæti). Sannreyning gefur skýra villu ef lykilinn vantar eða lengd hans er röng. |
+| AES-upphafsvigur | Ekki notaður af Local SQL Agent 1.0.53 eða nýrri: hver beiðni er innsigluð með dulkóðunarlykli miðlara. Vigurinn er ekki leynilegur. |
 
 ## Aðgerðir
 
 - **Setja tengistreng**: vistaðu `<odbc-connection>` í [leynireitnum](odbc-secret-entry.md). Gildið verður að samsvara samþykktri tengingu þjónustunnar nákvæmlega.
-- **Setja AES-lykil**: vistaðu `<base64-aes-key>` í sama glugga. Lykillinn og upphafsvigurinn verða að samsvara þjónustunni.
+- **Setja AES-lykil**: ekki notaður af Local SQL Agent 1.0.53 eða nýrri. Notaðu **Setja dulkóðunarlykil miðlara** í staðinn.
+- **Setja dulkóðunarlykil miðlara**: vistaðu `Encryption:Key` miðlarans í sama glugga. Allar uppsprettur þurfa hann.
 - **Sannreyna uppsetningu**: athugar að uppspretta sé ekki læst og nauðsynlegar tengistillingar og leyndarmál séu til staðar. Hún athugar einnig leyndarmál valins blob-gáms. Aðgerðin tengist hvorki Azure né gagnagrunninum; tengiprófun þarf sérstaklega.
 
 Næst: fylgdu [uppsetningarleiðbeiningunni](../../docs/is-is/setup.md) fyrir örugga tengiprófun. Sjá [Úrræðaleit](../../docs/is-is/troubleshooting.md) ef sannprófun eða lestur mistekst.
 
 [Uppsetningarleiðbeining](../../docs/is-is/setup.md).
 
-Uppspretta með gagnagrunnsalias þarf Local SQL Agent 1.0.53 eða nýrri. Hver beiðni innsiglar aðgerðina, readOnly (true fyrir allan lestur), línuhámarkið, tímamörkin, fyrirspurnarbreytur, blobDecoding og hlutasíu skemans inni í v2-umslaginu, svo miðlarinn framfylgir sömu reglum og fyrir aðrar uppsprettur. Eldri miðlari hunsar innsigluðu reglurnar: Business Central hafnar þá svari hans og geymir engar línur. Execute er aðeins í boði fyrir AL-kóða á uppsprettu sem er ekki Read Only.
+Allar uppsprettur, með gagnagrunnsalias eða tengistreng, þurfa Local SQL Agent 1.0.53 eða nýrri. Uppspretta með tengistreng sendir hann aðeins sem `connectionString` inni í innsiglaða v2-farminum; ekkert um tenginguna fer út fyrir innsiglið og eldri reiturinn `dbConnectionString` er aldrei sendur. Hver beiðni innsiglar aðgerðina, readOnly (true fyrir allan lestur), línuhámarkið, tímamörkin, fyrirspurnarbreytur, blobDecoding og hlutasíu skemans inni í v2-umslaginu, svo miðlarinn framfylgir sömu reglum og fyrir aðrar uppsprettur. Eldri miðlari hunsar innsigluðu reglurnar: Business Central hafnar þá svari hans og geymir engar línur. Execute er aðeins í boði fyrir AL-kóða á uppsprettu sem er ekki Read Only.
 
 ## Stafasett texta-BLOB
 

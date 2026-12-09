@@ -14,12 +14,15 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Assert: Codeunit "Library Assert";
         KeyLbl: Label '0123456789abcdef0123456789abcdef', Locked = true;
+        CallerConnectionLbl: Label 'Driver={Mock};Server=example.invalid;Password=x-unit-only;', Locked = true;
+        SpecialConnectionLbl: Label 'Server=example.invalid\SQL2016;Database="Þing ehf";Password=x-unit-only\"q;', Locked = true;
         RequestIdLbl: Label '11111111-2222-3333-4444-555555555555', Locked = true;
         TimestampLbl: Label '2026-12-02T10:00:00Z', Locked = true;
         IvLbl: Label 'AAECAwQFBgcICQoLDA0ODw==', Locked = true;
         PlainLbl: Label '{"dbAlias":"localhost-master","query":"SELECT 1 AS Þing","queryFileId":"00000000-0000-0000-0000-000000000000"}', Locked = true;
         CipherLbl: Label 'IGJ8JeTtI/aVXUukjGaYqoh0KzZAx1sugZacNS5zdEcGpIP6/j5myzf/1/PuwqX0HoIIReAvIZ/cyd8zfYpGkD03rs0UgG466JwBtUPIDVZOWlMii+wlXA1NWNEay13+u71wl4mdvLSC9fMx0aZYoA==', Locked = true;
         SavedLanguage: Integer;
+        SpecialConnection: Boolean;
         MacLbl: Label 'We8NSNm/h+JIB0kMJYO8uZsFdlhOY9MlOjAQnzHP1m0=', Locked = true;
 
     /// <summary>Ciphertext and MAC match the agent's reference vector in English.</summary>
@@ -451,32 +454,132 @@ codeunit 98144 "ODBC Envelope Tst ori"
         RestoreLanguage();
     end;
 
-    /// <summary>Issue #28 AC13: A source without an alias: Body has top-level operation and readOnly and no sealed envelope. Runs in 1033 and 1039.</summary>
+    /// <summary>Issue #37 AC1/AC3: A source without an alias seals its connection string as connectionString inside the v2 payload. Runs in 1033 and 1039.</summary>
     [Test]
-    procedure Scenario_AC13_LegacyBody()
+    procedure Scenario_37_AC01_CallerStringSealed()
     begin
-        Verify_AC13_LegacyBody(1033);
-        Verify_AC13_LegacyBody(1039);
+        Verify_37_CallerStringSealed(1033);
+        Verify_37_CallerStringSealed(1039);
     end;
 
-    local procedure Verify_AC13_LegacyBody(LanguageId: Integer)
+    local procedure Verify_37_CallerStringSealed(LanguageId: Integer)
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
         Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
-        LegacyBody(LanguageId, Body, Method);
+        // [GIVEN] A source with a caller connection string and no alias
+        // [WHEN] The relay body is built for a query
+        Parameters.Add(7);
+        Payload := CallerPayload(LanguageId, 'Query', 'SELECT 1 AS Ok', Parameters, NoBlob, false, Body, Method);
+        // [THEN] Only the v2 envelope is on the wire, and the sealed payload carries the connection string and every operation field
         Envelope.ReadFrom(Body);
-        Assert.AreEqual('Query', Envelope.GetText('operation'), 'Top-level operation');
-        Assert.IsTrue(Envelope.GetBoolean('readOnly'), 'Top-level readOnly');
-        Assert.IsFalse(Envelope.Contains('sealed') or Envelope.Contains('mac') or Envelope.Contains('v'), 'No sealed envelope');
-        Assert.IsFalse(Envelope.Contains('dbConnectionString'), 'Plain body has no connection string');
-        Assert.AreEqual('GET', Method, 'Legacy query method');
+        Assert.AreEqual('v|requestId|timestamp|iv|sealed|mac|', KeyList(Envelope), 'Envelope keys');
+        Assert.IsFalse(Body.Contains('dbConnectionString') or Body.Contains('connectionString') or Body.Contains('responseViaBlob'), 'Nothing outside the seal');
+        Assert.IsFalse(Body.Contains('example.invalid') or Body.Contains('x-unit-only'), 'Connection string never in the plain body');
+        Assert.IsTrue(Payload.GetText('connectionString') = CallerConnectionLbl, 'Sealed connectionString is the stored connection string');
+        Assert.IsFalse(Payload.Contains('dbAlias'), 'No dbAlias for a connection-string source');
+        Assert.IsFalse(Payload.Contains('dbConnectionString'), 'No legacy field inside the seal');
+        Assert.AreEqual('Query', Payload.GetText('operation'), 'operation');
+        Assert.AreEqual('SELECT 1 AS Ok', Payload.GetText('query'), 'query');
+        Assert.IsTrue(Payload.GetBoolean('readOnly'), 'readOnly');
+        Assert.AreEqual(5, Payload.GetInteger('rowCap'), 'rowCap');
+        Assert.AreEqual(23, Payload.GetInteger('timeoutSeconds'), 'timeoutSeconds');
+        Assert.AreEqual(1, Payload.GetArray('parameters').Count(), 'parameters');
+        Assert.IsFalse(Payload.Contains('responseViaBlob'), 'No responseViaBlob without a blob container');
+        Assert.AreEqual('GET', Method, 'Query method');
+        RestoreLanguage();
+    end;
+
+    /// <summary>Issue #37 AC1: An Execute on a connection-string source is a sealed PUT with readOnly=false. Runs in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_37_AC01_CallerStringExecutePut()
+    begin
+        Verify_37_CallerStringExecutePut(1033);
+        Verify_37_CallerStringExecutePut(1039);
+    end;
+
+    local procedure Verify_37_CallerStringExecutePut(LanguageId: Integer)
+    var
+        Parameters: JsonArray;
+        NoBlob: JsonObject;
+        Payload: JsonObject;
+        Body: Text;
+        Method: Text;
+    begin
+        Payload := CallerPayload(LanguageId, 'Execute', 'UPDATE demo SET id = 1', Parameters, NoBlob, false, Body, Method);
+        Assert.AreEqual('PUT', Method, 'Execute method');
+        Assert.IsFalse(Payload.GetBoolean('readOnly'), 'readOnly false for Execute');
+        Assert.AreEqual('Execute', Payload.GetText('operation'), 'operation');
+        RestoreLanguage();
+    end;
+
+    /// <summary>Issue #37 AC1: With a blob container, responseViaBlob travels inside the seal, never at the top level. Runs in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_37_AC01_ResponseViaBlobSealed()
+    begin
+        Verify_37_ResponseViaBlobSealed(1033);
+        Verify_37_ResponseViaBlobSealed(1039);
+    end;
+
+    local procedure Verify_37_ResponseViaBlobSealed(LanguageId: Integer)
+    var
+        Parameters: JsonArray;
+        BlobDecoding: JsonObject;
+        Payload: JsonObject;
+        Body: Text;
+        Method: Text;
+    begin
+        BlobDecoding.Add('mode', 'auto');
+        Payload := CallerPayload(LanguageId, 'GetSchema', 'dem%', Parameters, BlobDecoding, true, Body, Method);
+        Assert.IsTrue(Payload.GetBoolean('responseViaBlob'), 'responseViaBlob sealed');
+        Assert.AreEqual('dem%', Payload.GetText('objectFilter'), 'objectFilter sealed');
+        Assert.AreEqual('auto', Payload.GetObject('blobDecoding').GetText('mode'), 'blobDecoding sealed');
+        Assert.IsFalse(Body.Contains('responseViaBlob') or Body.Contains('objectFilter'), 'Nothing outside the seal');
+        RestoreLanguage();
+    end;
+
+    /// <summary>Issue #37 AC2: An alias source still seals only dbAlias, even when a connection string is also stored. Runs in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_37_AC02_AliasUnchanged()
+    begin
+        Verify_37_AliasUnchanged(1033);
+        Verify_37_AliasUnchanged(1039);
+    end;
+
+    local procedure Verify_37_AliasUnchanged(LanguageId: Integer)
+    var
+        Parameters: JsonArray;
+        NoBlob: JsonObject;
+        Payload: JsonObject;
+        Body: Text;
+        Method: Text;
+    begin
+        Payload := SealedPayload(LanguageId, 'Query', 'SELECT 1 AS Ok', Parameters, NoBlob, Body, Method);
+        Assert.AreEqual('localhost-master', Payload.GetText('dbAlias'), 'dbAlias');
+        Assert.IsFalse(Payload.Contains('connectionString') or Payload.Contains('responseViaBlob'), 'Alias payload has no connection string');
+        Assert.IsFalse(Body.Contains('example.invalid'), 'No connection string on the wire');
+        RestoreLanguage();
+    end;
+
+    /// <summary>Issue #37 edge: quotes, backslashes and non-ASCII in a connection string are JSON-escaped inside the seal and decrypt unchanged.</summary>
+    [Test]
+    procedure Scenario_37_EscapedConnectionString()
+    var
+        Parameters: JsonArray;
+        NoBlob: JsonObject;
+        Payload: JsonObject;
+        Body: Text;
+        Method: Text;
+    begin
+        SpecialConnection := true;
+        Payload := CallerPayload(1033, 'TestConnection', '', Parameters, NoBlob, false, Body, Method);
+        SpecialConnection := false;
+        Assert.IsTrue(Payload.GetText('connectionString') = SpecialConnectionLbl, 'Escaped connection string round-trips');
+        Assert.AreEqual('', Payload.GetText('query'), 'No identity SQL');
         RestoreLanguage();
     end;
 
@@ -509,22 +612,47 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Source: Record "ODBC Source ori";
         Transport: Codeunit "ODBC Relay Transport ori";
-        Envelope: Codeunit "ODBC Envelope ori";
-        Cipher: Codeunit "Rijndael Cryptography";
-        Base64: Codeunit "Base64 Convert";
         Request: JsonObject;
-        Sealed: JsonObject;
         NoConnection: SecretText;
         SecretBody: SecretText;
-        KeyBase64: SecretText;
-        Plain: Text;
-        CipherText: Text;
-        Mac: Text;
     begin
         // The body is built by the same BuildRequest that TrySend sends; the test decrypts it with the agent key.
         PrepareSource(LanguageId, 'localhost-master', Source);
         Request := ClientRequest(Operation, Statement, Parameters, BlobDecoding);
         Transport.BuildRequest(Source, Operation, Request, NoConnection, Body, SecretBody, Method);
+        Payload := OpenSealed(Body);
+    end;
+
+    local procedure CallerPayload(LanguageId: Integer; Operation: Text; Statement: Text; Parameters: JsonArray; BlobDecoding: JsonObject; WithBlob: Boolean; var Body: Text; var Method: Text) Payload: JsonObject
+    var
+        Source: Record "ODBC Source ori";
+        Transport: Codeunit "ODBC Relay Transport ori";
+        Request: JsonObject;
+        NoConnection: SecretText;
+        SecretBody: SecretText;
+    begin
+        // A connection-string source (#37): no alias. BuildRequest gets no AES ciphertext; it seals the stored connection string.
+        PrepareSource(LanguageId, '', Source);
+        if WithBlob then begin
+            Source."Blob Container Code" := 'XODBC28';
+            Source.Modify();
+        end;
+        Request := ClientRequest(Operation, Statement, Parameters, BlobDecoding);
+        Transport.BuildRequest(Source, Operation, Request, NoConnection, Body, SecretBody, Method);
+        Payload := OpenSealed(Body);
+    end;
+
+    local procedure OpenSealed(Body: Text) Payload: JsonObject
+    var
+        Envelope: Codeunit "ODBC Envelope ori";
+        Cipher: Codeunit "Rijndael Cryptography";
+        Base64: Codeunit "Base64 Convert";
+        Sealed: JsonObject;
+        KeyBase64: SecretText;
+        Plain: Text;
+        CipherText: Text;
+        Mac: Text;
+    begin
         Sealed.ReadFrom(Body);
         KeyBase64 := Base64.ToBase64(KeyLbl);
         Cipher.InitRijndaelProvider();
@@ -537,22 +665,6 @@ codeunit 98144 "ODBC Envelope Tst ori"
         Assert.AreEqual(Sealed.GetText('sealed'), CipherText, 'Ciphertext re-seals identically');
         Assert.AreEqual(Sealed.GetText('mac'), Mac, 'MAC matches the decrypted payload');
         Assert.IsTrue(Payload.ReadFrom(Plain), 'Sealed payload is JSON');
-    end;
-
-    local procedure LegacyBody(LanguageId: Integer; var Body: Text; var Method: Text)
-    var
-        Source: Record "ODBC Source ori";
-        Transport: Codeunit "ODBC Relay Transport ori";
-        Parameters: JsonArray;
-        NoBlob: JsonObject;
-        Connection: SecretText;
-        SecretBody: SecretText;
-        ConnectionText: Text;
-    begin
-        PrepareSource(LanguageId, '', Source);
-        ConnectionText := 'unit-only-ciphertext';
-        Connection := ConnectionText;
-        Transport.BuildRequest(Source, 'Query', ClientRequest('Query', 'SELECT 1 AS Ok', Parameters, NoBlob), Connection, Body, SecretBody, Method);
     end;
 
     local procedure ClientRequest(Operation: Text; Statement: Text; Parameters: JsonArray; BlobDecoding: JsonObject) Request: JsonObject
@@ -575,6 +687,8 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Relay: Record "ODBC Relay Connection ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Connection: SecretText;
+        ConnectionText: Text;
     begin
         SavedLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
@@ -595,8 +709,13 @@ codeunit 98144 "ODBC Envelope Tst ori"
         Source."Row Cap" := 5;
         Source."Timeout (s)" := 23;
         Source.Insert(true);
-        if Alias <> '' then
-            SecretMgt.SetEnvelopeKey(Source.SystemId, KeyLbl);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, KeyLbl);
+        if SpecialConnection then
+            ConnectionText := SpecialConnectionLbl
+        else
+            ConnectionText := CallerConnectionLbl;
+        Connection := ConnectionText;
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Connection);
     end;
 
     local procedure RestoreLanguage()

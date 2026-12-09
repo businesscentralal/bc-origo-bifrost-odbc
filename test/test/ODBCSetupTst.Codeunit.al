@@ -164,16 +164,16 @@ codeunit 98102 "ODBC Setup Tst ori"
         VerifyMissingPart(1039, 3);
     end;
 
-    /// <summary>The missing part "AesKey" is named (English).</summary>
+    /// <summary>The missing part "EnvelopeKey" is named for a connection-string source (English, #37).</summary>
     [Test]
-    procedure Scenario_AC03_MissingAesKey_English()
+    procedure Scenario_AC03_MissingEnvelopeKey_English()
     begin
         VerifyMissingPart(1033, 4);
     end;
 
-    /// <summary>The missing part "AesKey" is named (Icelandic).</summary>
+    /// <summary>The missing part "EnvelopeKey" is named for a connection-string source (Icelandic, #37).</summary>
     [Test]
-    procedure Scenario_AC03_MissingAesKey_Icelandic()
+    procedure Scenario_AC03_MissingEnvelopeKey_Icelandic()
     begin
         VerifyMissingPart(1039, 4);
     end;
@@ -286,6 +286,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         SecretMgt.SetSecret(BlobContainer.SystemId, Kind::BlobSecret, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
+        SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, '0123456789abcdef');
         RelaySystemId := RelayConnection.SystemId;
         BlobSystemId := BlobContainer.SystemId;
         SourceSystemId := ODBCSource.SystemId;
@@ -357,7 +358,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         ExpectedCode: Text;
         Kind: Enum "ODBC Secret Kind ori";
     begin
-        // [GIVEN] A source that lacks exactly the part under test (stage 1 = relay, 2 = SAS key, 3 = connection string, 4 = AES key, 5 = blob secret)
+        // [GIVEN] A source that lacks exactly the part under test (stage 1 = relay, 2 = SAS key, 3 = connection string, 4 = agent encryption key, 5 = blob secret)
         Initialize();
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
@@ -381,7 +382,7 @@ codeunit 98102 "ODBC Setup Tst ori"
             if Stage > 3 then
                 SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
             if Stage > 4 then begin
-                SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
+                SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, FakeSecretTok);
                 CreateBlob(BlobContainer);
                 ODBCSource."Blob Container Code" := BlobCodeTok;
                 ODBCSource.Modify();
@@ -422,6 +423,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         TestKeyText := 'MDEyMzQ1Njc4OWFiY2RlZg==';
         TestKey := TestKeyText;
         SecretMgt.SetSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, TestKey);
+        SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, '0123456789abcdef');
         Mock.Reset();
         Mock.SetResponse('{"driverName":"Mock ODBC","dbmsName":"MockDB","dbmsVersion":"1.0"}');
         Request.Add('source', SourceCodeTok);
@@ -537,6 +539,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         SecretMgt.SetSecret(BlobContainer.SystemId, Kind::BlobSecret, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
+        SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, FakeSecretTok);
     end;
 
     local procedure Initialize()

@@ -94,6 +94,17 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             Clear(Value);
     end;
 
+    /// <summary>Returns the caller connection string as text so it can be JSON-escaped inside the sealed v2 payload. It never leaves the seal.</summary>
+    /// <remarks>SecretText cannot be unwrapped in the cloud, and the sealed payload needs the JSON-escaped UTF-8 text (Local SQL Agent 1.0.53).</remarks>
+    /// <param name="OwnerId">SystemId of the source.</param>
+    /// <returns>The stored connection string, or empty when missing.</returns>
+    [NonDebuggable]
+    internal procedure GetConnectionText(OwnerId: Guid) Value: Text
+    begin
+        if not IsolatedStorage.Get(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), DataScope::Company, Value) then
+            Clear(Value);
+    end;
+
     /// <summary>Stores the Local SQL Agent Encryption:Key. It is kept as encrypted text because the v2 envelope needs its UTF-8 bytes; the platform offers no unwrap for SecretText in the cloud. An empty value removes it.</summary>
     /// <param name="OwnerId">SystemId of the source.</param>
     /// <param name="Value">The agent Encryption:Key.</param>
