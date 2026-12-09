@@ -23,6 +23,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
         CipherLbl: Label 'IGJ8JeTtI/aVXUukjGaYqoh0KzZAx1sugZacNS5zdEcGpIP6/j5myzf/1/PuwqX0HoIIReAvIZ/cyd8zfYpGkD03rs0UgG466JwBtUPIDVZOWlMii+wlXA1NWNEay13+u71wl4mdvLSC9fMx0aZYoA==', Locked = true;
         SavedLanguage: Integer;
         SpecialConnection: Boolean;
+        LegacySecretConnection: Boolean;
         MacLbl: Label 'We8NSNm/h+JIB0kMJYO8uZsFdlhOY9MlOjAQnzHP1m0=', Locked = true;
 
     /// <summary>Ciphertext and MAC match the agent's reference vector in English.</summary>
@@ -583,6 +584,30 @@ codeunit 98144 "ODBC Envelope Tst ori"
         RestoreLanguage();
     end;
 
+    /// <summary>Issue #37 invalid input: a connection string stored as SecretText before #37 cannot be sealed; the error asks to set it again and shows no secret. Runs in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_37_LegacyStoredConnectionRefused()
+    begin
+        Verify_37_LegacyStoredConnectionRefused(1033, 'Set the connection string');
+        Verify_37_LegacyStoredConnectionRefused(1039, 'Settu tengistreng');
+    end;
+
+    local procedure Verify_37_LegacyStoredConnectionRefused(LanguageId: Integer; Expected: Text)
+    var
+        Parameters: JsonArray;
+        NoBlob: JsonObject;
+        Body: Text;
+        Method: Text;
+    begin
+        LegacySecretConnection := true;
+        asserterror CallerPayload(LanguageId, 'Query', 'SELECT 1 AS Ok', Parameters, NoBlob, false, Body, Method);
+        LegacySecretConnection := false;
+        RestoreLanguage();
+        Assert.ExpectedError(Expected);
+        Assert.IsFalse(GetLastErrorText().Contains('example.invalid') or GetLastErrorText().Contains('x-unit-only'), 'No connection string in the error');
+        Assert.AreEqual('', Body, 'Nothing built');
+    end;
+
     /// <summary>Issue #28 AC18: Alias TestConnection: the decrypted payload query is empty. Runs in 1033 and 1039.</summary>
     [Test]
     procedure Scenario_AC18_NoIdentitySql()
@@ -714,8 +739,11 @@ codeunit 98144 "ODBC Envelope Tst ori"
             ConnectionText := SpecialConnectionLbl
         else
             ConnectionText := CallerConnectionLbl;
-        Connection := ConnectionText;
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Connection);
+        if LegacySecretConnection then begin
+            Connection := ConnectionText;
+            SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Connection);
+        end else
+            SecretMgt.SetConnectionText(Source.SystemId, ConnectionText);
     end;
 
     local procedure RestoreLanguage()

@@ -693,6 +693,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skema, gagnagrunnstöflur, gagnagrunnssýnir, dálkagerðir, SQL-mállýska</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Schema Get Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1812664066 - NamedType 549227832" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set the connection string of this ODBC source again (action Set connection string). Local SQL Agent 1.0.53 or later needs it sealed in the v2 envelope.</source>
+          <target>Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Secret Mgt ori - NamedType ReenterConnectionErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1812664066 - NamedType 1406775333" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC request failed. The agent diagnostic contained sensitive or oversized content.</source>
           <target>ODBC-beiðni mistókst. Greining miðlarans innihélt viðkvæmt eða of stórt efni.</target>

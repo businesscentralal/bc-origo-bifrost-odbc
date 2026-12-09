@@ -237,7 +237,10 @@ page 73741273 "ODBC Source Card ori"
         if Rec.Code = '' then
             Error(SaveFirstErr);
         if SecretEntry.RunModal() = Action::OK then
-            SecretMgt.SetSecret(Rec.SystemId, SecretKind, SecretEntry.GetSecret());
+            if SecretKind = SecretKind::ConnectionString then
+                SecretMgt.SetConnectionText(Rec.SystemId, SecretEntry.GetSecretText())
+            else
+                SecretMgt.SetSecret(Rec.SystemId, SecretKind, SecretEntry.GetSecret());
         UpdateIndicators();
     end;
 

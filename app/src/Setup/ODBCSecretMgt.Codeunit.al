@@ -94,12 +94,37 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             Clear(Value);
     end;
 
+    /// <summary>Stores the caller connection string as encrypted text, like the agent encryption key: the sealed v2 payload (Local SQL Agent 1.0.53) needs it as JSON text, and SecretText cannot be unwrapped in the cloud. An empty value removes it.</summary>
+    /// <param name="OwnerId">SystemId of the source.</param>
+    /// <param name="Value">The connection string or DSN.</param>
+    [NonDebuggable]
+    internal procedure SetConnectionText(OwnerId: Guid; Value: Text)
+    begin
+        if Value = '' then begin
+            DeleteSecret(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString);
+            exit;
+        end;
+        if EncryptionEnabled() then
+            IsolatedStorage.SetEncrypted(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), Value, DataScope::Company)
+        else
+            IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), Value, DataScope::Company);
+        InvalidateDatabaseInfo(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString);
+    end;
+
     /// <summary>Returns the caller connection string as text so it can be JSON-escaped inside the sealed v2 payload. It never leaves the seal.</summary>
-    /// <remarks>SecretText cannot be unwrapped in the cloud, and the sealed payload needs the JSON-escaped UTF-8 text (Local SQL Agent 1.0.53).</remarks>
+    /// <remarks>A connection string stored as SecretText before #37 cannot be read as text: the caller gets a clear error asking to set it again.</remarks>
     /// <param name="OwnerId">SystemId of the source.</param>
     /// <returns>The stored connection string, or empty when missing.</returns>
     [NonDebuggable]
     internal procedure GetConnectionText(OwnerId: Guid) Value: Text
+    begin
+        if not TryGetConnectionText(OwnerId, Value) then
+            Error(ReenterConnectionErr);
+    end;
+
+    [TryFunction]
+    [NonDebuggable]
+    local procedure TryGetConnectionText(OwnerId: Guid; var Value: Text)
     begin
         if not IsolatedStorage.Get(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), DataScope::Company, Value) then
             Clear(Value);
@@ -244,5 +269,6 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     var
         SafeDiagnosticErr: Label 'The ODBC request failed. The agent diagnostic contained sensitive or oversized content.', Comment = 'is-IS=ODBC-beiðni mistókst. Greining miðlarans innihélt viðkvæmt eða of stórt efni.';
         KeyTok: Label 'ODBC-%1-%2', Locked = true;
+        ReenterConnectionErr: Label 'Set the connection string of this ODBC source again (action Set connection string). Local SQL Agent 1.0.53 or later needs it sealed in the v2 envelope.', Comment = 'is-IS=Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.';
         RedactedTok: Label '[redacted]', Locked = true;
 }
