@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en-US" target-language="is-IS" original="Bifrost ODBC">
     <body>
@@ -363,6 +363,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = redacted transport diagnostic; is-IS=ODBC-flutningur mistókst: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType TransportErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 699965359" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1. Prerequisite: alias and caller connection-string sources need Local SQL Agent 1.0.53 or later; caller connection strings are sealed in the v2 envelope.</source>
+          <target>%1. Forsenda: uppsprettur með gagnagrunnsheiti eða tengistreng frá kallanda þurfa Local SQL Agent 1.0.53 eða nýrri; tengistrengir frá kallanda eru innsiglaðir í v2-umgjörðinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=%1. Forsenda: uppsprettur með gagnagrunnsheiti eða tengistreng frá kallanda þurfa Local SQL Agent 1.0.53 eða nýrri; tengistrengir frá kallanda eru innsiglaðir í v2-umgjörðinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType AgentPrerequisiteLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1830645201" size-unit="char" translate="yes" xml:space="preserve">
           <source>Optional {"mode":"none|auto|listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}. Omitted uses auto on detected NAV/BC databases and none on other databases. Explicit none preserves base64. Other databases are never decoded. Only ODBC binary/image/varbinary columns are decoded, using exact result names (aliases). listed leaves unlisted columns raw; auto classifies each unlisted value. NAV compression is removed first. For text, a UTF-8 or UTF-16LE/BE BOM wins and is stripped; otherwise a column codePage overrides the query-level codePage. With neither override, each value uses strict UTF-8 when valid, otherwise MS-DOS 850 (the NAV/BC stream default). The collation code page remains source metadata, not a BLOB default. Windows-encoded text needs codePage 1252; without it those non-UTF-8 bytes are decoded as 850, not reliably detected as Windows. Column entries accept the original format string or {"format":"text|binarywriter-text|binary","codePage":1252}; codePage is optional, an integer 1-65535 supported by the agent. Unknown keys are rejected. BinaryWriter text always uses strict UTF-8. encoding identifies the encoding actually used per cell, for example nav-compressed+codepage-850, utf8 or utf16le. Each cell has kind (text, binary or empty), encoding and bytes after inflation, plus text or base64 and contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Size and staging limits are unchanged.</source>
           <target>Valfrjálst {"mode":"none|auto|listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}. Ef sleppt er auto notað fyrir greinda NAV/BC-gagnagrunna en none fyrir aðra. Tiltekið none heldur base64. Aðrir gagnagrunnar eru aldrei afkóðaðir. Aðeins ODBC-tvíundardálkar (binary/image/varbinary) eru afkóðaðir með nákvæmum niðurstöðuheitum (samheitum). listed heldur óskráðum dálkum óbreyttum; auto flokkar hvert óskráð gildi. NAV-þjöppun er fjarlægð fyrst. Fyrir texta ræður UTF-8 eða UTF-16LE/BE-bætaraðarmerki (BOM) og er fjarlægt; annars gengur codePage dálks framar codePage fyrirspurnar. Án beggja stillinga notar hvert gildi strangt UTF-8 ef gilt, annars MS-DOS 850 (sjálfgefið fyrir NAV/BC-strauma). Stafasett röðunar helst lýsigagn uppsprettu en er ekki sjálfgefið fyrir BLOB. Windows-texti þarf codePage 1252; án þess eru bæti sem eru ekki gilt UTF-8 afkóðuð sem 850, ekki greind áreiðanlega sem Windows. Dálkur má nota fyrri sniðstreng eða {"format":"text|binarywriter-text|binary","codePage":1252}; codePage er valfrjáls heiltala 1-65535 sem miðlarinn styður. Óþekktum lyklum er hafnað. BinaryWriter-texti notar alltaf strangt UTF-8. encoding nefnir stafasettið sem var notað fyrir hvern reit, t.d. nav-compressed+codepage-850, utf8 eða utf16le. Hver reitur hefur kind (text, binary eða empty), encoding og bytes eftir afþjöppun, ásamt text eða base64 og contentType ef þekkt. Afkóðunarvilla skilar binary/base64 með ástæðunni í encoding; bytes telur þá varabætin. Null helst null. Stærðar- og vistunarmörk eru óbreytt.</target>
@@ -693,6 +699,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skema, gagnagrunnstöflur, gagnagrunnssýnir, dálkagerðir, SQL-mállýska</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Schema Get Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1812664066 - NamedType 2474079490" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The connection string must not exceed 1000 characters.</source>
+          <target>Tengistrengurinn má ekki vera lengri en 1000 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tengistrengurinn má ekki vera lengri en 1000 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Secret Mgt ori - NamedType ConnectionLimitErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1812664066 - NamedType 549227832" size-unit="char" translate="yes" xml:space="preserve">
           <source>Set the connection string of this ODBC source again (action Set connection string). Local SQL Agent 1.0.53 or later needs it sealed in the v2 envelope.</source>
           <target>Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.</target>
@@ -976,9 +988,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Secret Entry ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 217099264 - Control 1427920047 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the secret to store. It is kept in isolated storage and is never shown again. Leave it empty to remove the stored secret.</source>
-          <target>Tilgreinir leyndarmálið sem á að geyma. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leyndarmálið sem á að geyma. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</note>
+          <source>Specifies the secret to store (up to 1000 characters). It is kept in isolated storage and is never shown again. Leave it empty to remove the stored secret.</source>
+          <target>Tilgreinir leyndarmálið sem á að geyma (allt að 1000 stafir). Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leyndarmálið sem á að geyma (allt að 1000 stafir). Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Secret Entry ori - Control SecretValue - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 217099264 - Control 1427920047 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">

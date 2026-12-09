@@ -1,5 +1,7 @@
 # ODBC Source
 
+Connection strings support up to **1000 characters**, including non-ASCII text. Shorter updates and deletion remove all previously stored encrypted chunks.
+
 Administrators configure a source’s connection and read limits here. Open **ODBC Sources** with Alt+Q and choose **New** or open a record.
 
 | Field or group | Use |

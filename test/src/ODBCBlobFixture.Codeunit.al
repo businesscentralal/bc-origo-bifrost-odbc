@@ -78,8 +78,8 @@ codeunit 98151 "ODBC Blob Fixture ori"
         Item: Record Item;
         Link: Record "Record Link";
         Media: Record "Tenant Media";
-        MediaId: Guid;
         Fixture: Record "ODBC Encoding Fixture ori";
+        MediaId: Guid;
     begin
         if Fixture.Get('ZZT-ODBC34') then
             Fixture.Delete();

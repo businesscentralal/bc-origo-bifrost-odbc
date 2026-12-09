@@ -1,5 +1,7 @@
 # Setja inn leyndarmál
 
+Faldi reiturinn tekur við allt að **1000 stöfum**, þar á meðal stöfum utan ASCII. Tengistrengir eru geymdir í dulkóðuðum hlutum þegar dulkóðun er virk.
+
 Kerfisstjórar nota þennan glugga til að vista eitt leyndarmál án þess að birta eldra gildi. Hann opnast úr **Setja SAS-lykil**, **Setja leyndarmál**, **Setja tengistreng** eða **Setja AES-lykil** á ODBC-spjaldi.
 
 Sláðu inn gildið í falda reitinn **Leyndarmál** og staðfestu með **Í lagi**. Aðgerðin sem opnaði gluggann vistar gildið í einangraðri geymslu fyrirtækisins; gamla gildið er ekki lesið inn í reitinn. **Hætta við** skilur vistaða gildið óbreytt. **Ef auður reitur er staðfestur er vistaða leyndarmálið fjarlægt**; það þýðir ekki „halda eldra gildi“.

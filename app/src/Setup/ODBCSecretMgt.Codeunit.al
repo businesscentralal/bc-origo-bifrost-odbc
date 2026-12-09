@@ -21,6 +21,8 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             DeleteSecret(OwnerId, SecretKind);
             exit;
         end;
+        if SecretKind = SecretKind::ConnectionString then
+            DeleteConnectionChunks(OwnerId);
         IsolatedStorage.Set(StorageKey(OwnerId, SecretKind), Value, DataScope::Company);
         InvalidateDatabaseInfo(OwnerId, SecretKind);
     end;
@@ -33,6 +35,9 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     begin
         if IsNullGuid(OwnerId) then
             exit(false);
+        if SecretKind = SecretKind::ConnectionString then
+            if IsolatedStorage.Contains(ConnectionChunkKey(OwnerId, 1), DataScope::Company) then
+                exit(true);
         exit(IsolatedStorage.Contains(StorageKey(OwnerId, SecretKind), DataScope::Company));
     end;
 
@@ -41,6 +46,8 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     /// <param name="SecretKind">Which secret of the record.</param>
     procedure DeleteSecret(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori")
     begin
+        if SecretKind = SecretKind::ConnectionString then
+            DeleteConnectionChunks(OwnerId);
         if HasSecret(OwnerId, SecretKind) then
             IsolatedStorage.Delete(StorageKey(OwnerId, SecretKind), DataScope::Company);
         InvalidateDatabaseInfo(OwnerId, SecretKind);
@@ -66,6 +73,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         SecretKind: Enum "ODBC Secret Kind ori";
         KindOrdinal: Integer;
     begin
+        DeleteConnectionChunks(OwnerId);
         foreach KindOrdinal in SecretKind.Ordinals() do begin
             SecretKind := Enum::"ODBC Secret Kind ori".FromInteger(KindOrdinal);
             if HasSecret(OwnerId, SecretKind) then
@@ -80,6 +88,10 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     [NonDebuggable]
     procedure GetSecret(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori") Value: SecretText
     begin
+        if (SecretKind = SecretKind::ConnectionString) and IsolatedStorage.Contains(ConnectionChunkKey(OwnerId, 1), DataScope::Company) then begin
+            Value := GetConnectionText(OwnerId);
+            exit;
+        end;
         if not IsolatedStorage.Get(StorageKey(OwnerId, SecretKind), DataScope::Company, Value) then
             Clear(Value);
     end;
@@ -99,16 +111,45 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     /// <param name="Value">The connection string or DSN.</param>
     [NonDebuggable]
     internal procedure SetConnectionText(OwnerId: Guid; Value: Text)
+    var
+        Base64Convert: Codeunit System.Text."Base64 Convert";
+        EncodedValue: Text;
+        ChunkIndex: Integer;
+        Offset: Integer;
     begin
-        if Value = '' then begin
-            DeleteSecret(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString);
+        if StrLen(Value) > 1000 then
+            Error(ConnectionLimitErr);
+        DeleteSecret(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString);
+        if Value = '' then
             exit;
+        // ASCII chunks keep every encrypted value below the platform's 215-character
+        // limit, regardless of the UTF-8 byte count of the original connection text.
+        EncodedValue := Base64Convert.ToBase64(Value, TextEncoding::UTF8);
+        Offset := 1;
+        while Offset <= StrLen(EncodedValue) do begin
+            ChunkIndex += 1;
+            if EncryptionEnabled() then
+                IsolatedStorage.SetEncrypted(ConnectionChunkKey(OwnerId, ChunkIndex), CopyStr(EncodedValue, Offset, 200), DataScope::Company)
+            else
+                IsolatedStorage.Set(ConnectionChunkKey(OwnerId, ChunkIndex), CopyStr(EncodedValue, Offset, 200), DataScope::Company);
+            Offset += 200;
         end;
-        if EncryptionEnabled() then
-            IsolatedStorage.SetEncrypted(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), Value, DataScope::Company)
-        else
-            IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), Value, DataScope::Company);
-        InvalidateDatabaseInfo(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString);
+        IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), ChunkedConnectionTok, DataScope::Company);
+    end;
+
+    local procedure ConnectionChunkKey(OwnerId: Guid; ChunkIndex: Integer): Text
+    begin
+        exit(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString) + '-C' + Format(ChunkIndex, 0, 9));
+    end;
+
+    local procedure DeleteConnectionChunks(OwnerId: Guid)
+    var
+        ChunkIndex: Integer;
+    begin
+        // 1000 UTF-16 characters need at most 27 chunks of UTF-8/base64 text.
+        for ChunkIndex := 1 to 27 do
+            if IsolatedStorage.Contains(ConnectionChunkKey(OwnerId, ChunkIndex), DataScope::Company) then
+                IsolatedStorage.Delete(ConnectionChunkKey(OwnerId, ChunkIndex), DataScope::Company);
     end;
 
     /// <summary>Returns the caller connection string as text so it can be JSON-escaped inside the sealed v2 payload. It never leaves the seal.</summary>
@@ -125,9 +166,23 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     [TryFunction]
     [NonDebuggable]
     local procedure TryGetConnectionText(OwnerId: Guid; var Value: Text)
+    var
+        Base64Convert: Codeunit System.Text."Base64 Convert";
+        EncodedValue: Text;
+        Chunk: Text;
+        ChunkIndex: Integer;
     begin
+        Clear(Value);
         if not IsolatedStorage.Get(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), DataScope::Company, Value) then
-            Clear(Value);
+            exit;
+        if Value <> ChunkedConnectionTok then
+            exit;
+        ChunkIndex := 1;
+        while IsolatedStorage.Get(ConnectionChunkKey(OwnerId, ChunkIndex), DataScope::Company, Chunk) do begin
+            EncodedValue += Chunk;
+            ChunkIndex += 1;
+        end;
+        Value := Base64Convert.FromBase64(EncodedValue, TextEncoding::UTF8);
     end;
 
     /// <summary>Stores the Local SQL Agent Encryption:Key. It is kept as encrypted text because the v2 envelope needs its UTF-8 bytes; the platform offers no unwrap for SecretText in the cloud. An empty value removes it.</summary>
@@ -270,5 +325,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         SafeDiagnosticErr: Label 'The ODBC request failed. The agent diagnostic contained sensitive or oversized content.', Comment = 'is-IS=ODBC-beiðni mistókst. Greining miðlarans innihélt viðkvæmt eða of stórt efni.';
         KeyTok: Label 'ODBC-%1-%2', Locked = true;
         ReenterConnectionErr: Label 'Set the connection string of this ODBC source again (action Set connection string). Local SQL Agent 1.0.53 or later needs it sealed in the v2 envelope.', Comment = 'is-IS=Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.';
+        ChunkedConnectionTok: Label 'ODBC-CHUNKS-V1', Locked = true;
+        ConnectionLimitErr: Label 'The connection string must not exceed 1000 characters.', Comment = 'is-IS=Tengistrengurinn má ekki vera lengri en 1000 stafir.';
         RedactedTok: Label '[redacted]', Locked = true;
 }

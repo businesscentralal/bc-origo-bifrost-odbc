@@ -162,9 +162,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
         Token: JsonToken;
         Body: Text;
         Method: Text;
@@ -197,10 +195,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -221,11 +216,8 @@ codeunit 98144 "ODBC Envelope Tst ori"
     local procedure Verify_AC03_SealedBlobDecoding(LanguageId: Integer)
     var
         Parameters: JsonArray;
-        NoBlob: JsonObject;
         BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -249,10 +241,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
-        Payload: JsonObject;
         Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -274,10 +263,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -298,10 +284,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -322,10 +305,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -346,10 +326,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -371,10 +348,6 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
-        Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -395,10 +368,6 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
-        Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -419,10 +388,6 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
-        Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -443,10 +408,6 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
-        Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
@@ -620,10 +581,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
     var
         Parameters: JsonArray;
         NoBlob: JsonObject;
-        BlobDecoding: JsonObject;
         Payload: JsonObject;
-        Envelope: JsonObject;
-        Token: JsonToken;
         Body: Text;
         Method: Text;
     begin
