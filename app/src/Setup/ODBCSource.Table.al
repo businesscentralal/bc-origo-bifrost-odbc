@@ -87,7 +87,7 @@ table 73741268 "ODBC Source ori"
         field(21; "Database Alias"; Text[100])
         {
             Caption = 'Database alias', Comment = 'is-IS=Gagnagrunnsalias';
-            ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, requests use the sealed v2 envelope.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð.';
+            ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.53 or later. When empty, the connection string is sealed in the same v2 envelope.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er autt er tengistrengurinn innsiglaður í sömu v2-umgjörð.';
         }
         field(6; "Read Only"; Boolean)
         {

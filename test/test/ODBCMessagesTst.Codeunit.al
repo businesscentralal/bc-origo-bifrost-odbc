@@ -399,14 +399,14 @@ codeunit 98140 "ODBC Messages Tst ori"
         VerifySealedContract(1039, Enum::"Message Type ori"::"ODBC.Schema.Get");
     end;
 
-    local procedure VerifyAliasUpdateRefused(LanguageId: Integer)
+    local procedure VerifyAliasUpdateRefused(NewLanguageId: Integer)
     var
         Source: Record "ODBC Source ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
         Reply: JsonObject;
     begin
         // [SCENARIO] Agents stay read-only on alias sources even when the source is not Read Only.
-        Initialize(LanguageId);
+        Initialize(NewLanguageId);
         Source.Get('XODBCMSG');
         Source."Database Alias" := 'localhost-master';
         Source."AES Vector" := '';
@@ -423,15 +423,60 @@ codeunit 98140 "ODBC Messages Tst ori"
         Cleanup();
     end;
 
-    local procedure VerifySealedContract(LanguageId: Integer; MessageType: Enum "Message Type ori")
+    /// <summary>Every published example names the sealed caller-string prerequisite in English.</summary>
+    [Test]
+    procedure Scenario_37_Examples_English()
+    begin
+        VerifyAgentExamples(1033);
+    end;
+
+    /// <summary>The examples provider has an Icelandic translation of the prerequisite.</summary>
+    [Test]
+    procedure Scenario_37_Examples_Icelandic()
+    begin
+        VerifyAgentExamples(1039);
+    end;
+
+    local procedure VerifyAgentExamples(NewLanguageId: Integer)
+    var
+        Parts: Codeunit "ODBC Contract Parts ori";
+        Types: List of [Enum "Message Type ori"];
+        MessageType: Enum "Message Type ori";
+        Example: JsonToken;
+        Examples: JsonArray;
+        Title: Text;
+    begin
+        Initialize(NewLanguageId);
+        Types.Add(Enum::"Message Type ori"::"ODBC.Source.List");
+        Types.Add(Enum::"Message Type ori"::"ODBC.Source.Test");
+        Types.Add(Enum::"Message Type ori"::"ODBC.Schema.Get");
+        Types.Add(Enum::"Message Type ori"::"ODBC.Query.Run");
+        foreach MessageType in Types do begin
+            Examples := Parts.Examples(MessageType);
+            Assert.IsTrue(Examples.Count() > 0, 'The message type has examples.');
+            foreach Example in Examples do begin
+                Title := Example.AsObject().GetText('title');
+                Assert.IsTrue(Title.Contains('1.0.53'), 'Every example names the minimum agent version.');
+                if NewLanguageId = 1039 then
+                    Assert.IsTrue(Title.Contains('innsiglaðir'), 'Icelandic example text explains sealed caller connection strings.')
+                else
+                    Assert.IsTrue(Title.Contains('connection strings are sealed'), 'English example text explains sealed caller connection strings.');
+            end;
+        end;
+        Cleanup();
+    end;
+
+    local procedure VerifySealedContract(NewLanguageId: Integer; MessageType: Enum "Message Type ori")
     var
         Contracts: Codeunit "Msg Contract Mgt ori";
         Contract: JsonObject;
     begin
-        Initialize(LanguageId);
+        Initialize(NewLanguageId);
         Contracts.GetContract(MessageType, Contract);
         Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('readOnly=true is sealed'), 'Effect says readOnly=true is sealed for alias sources');
         Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('1.0.53'), 'Effect names the minimum agent version');
+        Assert.IsTrue(Format(Contract.GetArray('examples')).Contains('1.0.53'), 'Examples name the minimum agent version.');
+        Assert.IsTrue(Contract.GetObject('effect').GetText('changes').Contains('connection-string sources'), 'Effect names connection-string sources (#37 AC5)');
         Cleanup();
     end;
 
@@ -1926,6 +1971,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         FakeText := FakeKeyLbl;
         Fixture := FakeText;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
         FakeText := FakeConnectionLbl;
         Fixture := FakeText;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture);

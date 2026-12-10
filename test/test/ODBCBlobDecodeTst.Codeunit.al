@@ -731,6 +731,7 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         FakeText := FakeKeyLbl;
         Fixture := FakeText;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
         FakeText := FakeConnectionLbl;
         Fixture := FakeText;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture);

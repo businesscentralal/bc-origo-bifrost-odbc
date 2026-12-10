@@ -289,7 +289,6 @@ codeunit 73741280 "ODBC Client ori"
         Source: Record "ODBC Source ori";
         DatabaseInfo: Codeunit "ODBC Database Info ori";
         Validation: Codeunit "ODBC Setup Validation ori";
-        SecretMgt: Codeunit "ODBC Secret Mgt ori";
         Transport: Interface "ODBC Transport ori";
         Request: JsonObject;
         Token: JsonToken;
@@ -320,8 +319,6 @@ codeunit 73741280 "ODBC Client ori"
             Source."Row Cap" := MaxRows;
         Request.Add('rowCap', Source."Row Cap");
         Request.Add('timeoutSeconds', Source."Timeout (s)");
-        if Source."Database Alias" = '' then
-            EncryptedConnection := SecretMgt.EncryptConnection(Source);
         Transport := Source.Transport;
         if not TrySend(Transport, Source, Operation, Request, EncryptedConnection, Response) then
             Error(TransportErr, GetLastErrorText());
@@ -329,8 +326,7 @@ codeunit 73741280 "ODBC Client ori"
             if not Token.AsValue().IsNull() then
                 if Token.AsValue().AsText() <> '' then
                     Error(AgentErr, Token.AsValue().AsText());
-        if Source."Database Alias" <> '' then
-            CheckAliasResponse(Operation, Response);
+        CheckAgentResponse(Operation, Response);
         case Operation of
             'Query':
                 Reader.Initialize(Response, Source."Row Cap");
@@ -358,23 +354,23 @@ codeunit 73741280 "ODBC Client ori"
         end;
     end;
 
-    local procedure CheckAliasResponse(Operation: Text; Response: JsonObject)
+    local procedure CheckAgentResponse(Operation: Text; Response: JsonObject)
     begin
         // Local SQL Agent 1.0.53 answers sealed payloads in the per-operation contract. An older agent ignores the sealed
         // policies and answers {"queryResult":...}: refuse it, keep no rows and never retry without the policies.
         case Operation of
             'Query':
                 if not Response.Contains('rows') then
-                    Error(AliasAgentVersionErr);
+                    Error(AgentVersionErr);
             'Execute':
                 if not Response.Contains('affectedRows') then
-                    Error(AliasAgentVersionErr);
+                    Error(AgentVersionErr);
             'GetSchema':
                 if not Response.Contains('objects') then
-                    Error(AliasAgentVersionErr);
+                    Error(AgentVersionErr);
             'TestConnection':
                 if not (Response.Contains('driverName') and Response.Contains('dbmsName') and Response.Contains('dbmsVersion')) then
-                    Error(AliasAgentVersionErr);
+                    Error(AgentVersionErr);
         end;
     end;
 
@@ -412,6 +408,6 @@ codeunit 73741280 "ODBC Client ori"
         InvalidLimitsErr: Label 'The ODBC row cap and timeout must be positive.', Comment = 'is-IS=Hámark ODBC-lína og tímamörk verða að vera jákvæð.';
         TransportErr: Label 'The ODBC transport failed: %1', Comment = '%1 = redacted transport diagnostic; is-IS=ODBC-flutningur mistókst: %1';
         AgentErr: Label 'The ODBC agent reported: %1', Comment = '%1 = redacted agent message; is-IS=ODBC-miðlarinn tilkynnti: %1';
-        AliasAgentVersionErr: Label 'The ODBC agent answered in an older format. Sources with a database alias need Local SQL Agent 1.0.53 or later.', Comment = 'is-IS=ODBC-miðlarinn svaraði á eldra sniði. Uppsprettur með gagnagrunnsalias þurfa Local SQL Agent 1.0.53 eða nýrri.';
+        AgentVersionErr: Label 'The ODBC agent answered in an older format. ODBC sources, with a database alias or a connection string, need Local SQL Agent 1.0.53 or later.', Comment = 'is-IS=ODBC-miðlarinn svaraði á eldra sniði. ODBC-uppsprettur, með gagnagrunnsalias eða tengistreng, þurfa Local SQL Agent 1.0.53 eða nýrri.';
         InvalidResponseErr: Label 'The ODBC agent returned an invalid response.', Comment = 'is-IS=ODBC-miðlarinn skilaði ógildu svari.';
 }

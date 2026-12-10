@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en-US" target-language="is-IS" original="Bifrost ODBC">
     <body>
@@ -154,9 +154,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Companies - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2306967109 - Field 3664595917 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, requests use the sealed v2 envelope.</source>
-          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt nota beiðnir innsiglaða v2-umgjörð.</note>
+          <source>Specifies the database alias configured on Local SQL Agent 1.0.53 or later. When empty, the connection string is sealed in the same v2 envelope.</source>
+          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er autt er tengistrengurinn innsiglaður í sömu v2-umgjörð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er autt er tengistrengurinn innsiglaður í sömu v2-umgjörð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Database Alias - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2306967109 - Field 3664595917 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -321,11 +321,11 @@
           <note from="Developer" annotates="general" priority="2">%1 = redacted agent message; is-IS=ODBC-miðlarinn tilkynnti: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AgentErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 518279145 - NamedType 3265337164" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The ODBC agent answered in an older format. Sources with a database alias need Local SQL Agent 1.0.53 or later.</source>
-          <target>ODBC-miðlarinn svaraði á eldra sniði. Uppsprettur með gagnagrunnsalias þurfa Local SQL Agent 1.0.53 eða nýrri.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn svaraði á eldra sniði. Uppsprettur með gagnagrunnsalias þurfa Local SQL Agent 1.0.53 eða nýrri.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AliasAgentVersionErr</note>
+        <trans-unit id="Codeunit 518279145 - NamedType 424257834" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC agent answered in an older format. ODBC sources, with a database alias or a connection string, need Local SQL Agent 1.0.53 or later.</source>
+          <target>ODBC-miðlarinn svaraði á eldra sniði. ODBC-uppsprettur, með gagnagrunnsalias eða tengistreng, þurfa Local SQL Agent 1.0.53 eða nýrri.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn svaraði á eldra sniði. ODBC-uppsprettur, með gagnagrunnsalias eða tengistreng, þurfa Local SQL Agent 1.0.53 eða nýrri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType AgentVersionErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 518279145 - NamedType 2039475378" size-unit="char" translate="yes" xml:space="preserve">
           <source>Enter a non-empty ODBC SQL statement.</source>
@@ -362,6 +362,12 @@
           <target>ODBC-flutningur mistókst: %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = redacted transport diagnostic; is-IS=ODBC-flutningur mistókst: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Client ori - NamedType TransportErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 699965359" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1. Prerequisite: alias and caller connection-string sources need Local SQL Agent 1.0.53 or later; caller connection strings are sealed in the v2 envelope.</source>
+          <target>%1. Forsenda: uppsprettur með gagnagrunnsheiti eða tengistreng frá kallanda þurfa Local SQL Agent 1.0.53 eða nýrri; tengistrengir frá kallanda eru innsiglaðir í v2-umgjörðinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=%1. Forsenda: uppsprettur með gagnagrunnsheiti eða tengistreng frá kallanda þurfa Local SQL Agent 1.0.53 eða nýrri; tengistrengir frá kallanda eru innsiglaðir í v2-umgjörðinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType AgentPrerequisiteLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1830645201" size-unit="char" translate="yes" xml:space="preserve">
           <source>Optional {"mode":"none|auto|listed","columns":{"Description":{"format":"text","codePage":1252},"LegacyText":"text","Note":"binarywriter-text"}}. Omitted uses auto on detected NAV/BC databases and none on other databases. Explicit none preserves base64. Other databases are never decoded. Only ODBC binary/image/varbinary columns are decoded, using exact result names (aliases). listed leaves unlisted columns raw; auto classifies each unlisted value. NAV compression is removed first. For text, a UTF-8 or UTF-16LE/BE BOM wins and is stripped; otherwise a column codePage overrides the query-level codePage. With neither override, each value uses strict UTF-8 when valid, otherwise MS-DOS 850 (the NAV/BC stream default). The collation code page remains source metadata, not a BLOB default. Windows-encoded text needs codePage 1252; without it those non-UTF-8 bytes are decoded as 850, not reliably detected as Windows. Column entries accept the original format string or {"format":"text|binarywriter-text|binary","codePage":1252}; codePage is optional, an integer 1-65535 supported by the agent. Unknown keys are rejected. BinaryWriter text always uses strict UTF-8. encoding identifies the encoding actually used per cell, for example nav-compressed+codepage-850, utf8 or utf16le. Each cell has kind (text, binary or empty), encoding and bytes after inflation, plus text or base64 and contentType when known. Decode failures return binary/base64 with the reason in encoding; bytes then counts the fallback bytes. Null stays null. Size and staging limits are unchanged.</source>
@@ -693,6 +699,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skema, gagnagrunnstöflur, gagnagrunnssýnir, dálkagerðir, SQL-mállýska</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Schema Get Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1812664066 - NamedType 2474079490" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The connection string must not exceed 1000 characters.</source>
+          <target>Tengistrengurinn má ekki vera lengri en 1000 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tengistrengurinn má ekki vera lengri en 1000 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Secret Mgt ori - NamedType ConnectionLimitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1812664066 - NamedType 549227832" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set the connection string of this ODBC source again (action Set connection string). Local SQL Agent 1.0.53 or later needs it sealed in the v2 envelope.</source>
+          <target>Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Secret Mgt ori - NamedType ReenterConnectionErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1812664066 - NamedType 1406775333" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC request failed. The agent diagnostic contained sensitive or oversized content.</source>
           <target>ODBC-beiðni mistókst. Greining miðlarans innihélt viðkvæmt eða of stórt efni.</target>
@@ -706,9 +724,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType BlobNotFoundErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 471558038 - NamedType 3766071455" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The agent encryption key of %1 must be the Local SQL Agent Encryption:Key: 16, 24 or 32 characters (UTF-8 bytes) when a database alias is used.</source>
-          <target>Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti) þegar gagnagrunnsalias er notað.</note>
+          <source>The agent encryption key of %1 must be the Local SQL Agent Encryption:Key: 16, 24 or 32 characters (UTF-8 bytes).</source>
+          <target>Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType InvalidEnvelopeKeyErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 471558038 - NamedType 3786550694" size-unit="char" translate="yes" xml:space="preserve">
@@ -970,9 +988,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Secret Entry ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 217099264 - Control 1427920047 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the secret to store. It is kept in isolated storage and is never shown again. Leave it empty to remove the stored secret.</source>
-          <target>Tilgreinir leyndarmálið sem á að geyma. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leyndarmálið sem á að geyma. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</note>
+          <source>Specifies the secret to store (up to 1000 characters). It is kept in isolated storage and is never shown again. Leave it empty to remove the stored secret.</source>
+          <target>Tilgreinir leyndarmálið sem á að geyma (allt að 1000 stafir). Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leyndarmálið sem á að geyma (allt að 1000 stafir). Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Secret Entry ori - Control SecretValue - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 217099264 - Control 1427920047 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -1102,15 +1120,15 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Secrets - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 102687002 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the AES initialization vector. It is not secret.</source>
-          <target>Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur.</note>
+          <source>Specifies the AES initialization vector. It is not secret and is not used by Local SQL Agent 1.0.53 or later.</source>
+          <target>Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur og er ekki notaður af Local SQL Agent 1.0.53 eða nýrri.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur og er ekki notaður af Local SQL Agent 1.0.53 eða nýrri.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control AES Vector - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 3664595917 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, the agent encryption key is the agent Encryption:Key (16, 24 or 32 characters), the connection string and AES vector are not used, and requests use the sealed v2 envelope.</source>
-          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.</note>
+          <source>Specifies the database alias configured on Local SQL Agent 1.0.53 or later. When set, the sealed v2 payload names the alias and the connection string is not used. When empty, the connection string is sealed in the same v2 payload. Both need the agent encryption key.</source>
+          <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt er tengistrengurinn innsiglaður í sama v2-farmi. Hvort tveggja þarf dulkóðunarlykil miðlara.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt er tengistrengurinn innsiglaður í sama v2-farmi. Hvort tveggja þarf dulkóðunarlykil miðlara.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Database Alias - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 1829576918 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -1138,9 +1156,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control HasConnectionString - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Action 3554709342 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enters the AES key. It is kept in isolated storage and is never shown again.</source>
-          <target>Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</note>
+          <source>Enters the AES key. It is kept in isolated storage and is never shown again. Local SQL Agent 1.0.53 or later does not use it.</source>
+          <target>Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur. Local SQL Agent 1.0.53 eða nýrri notar hann ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur. Local SQL Agent 1.0.53 eða nýrri notar hann ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetAesKey - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Action 3554709342 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -1162,9 +1180,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetConnectionString - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Action 4273948941 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enters the Local SQL Agent Encryption:Key (16, 24 or 32 characters) used with a database alias. It is kept in isolated storage and is never shown again.</source>
-          <target>Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir) sem er notaður með gagnagrunnsalias. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir) sem er notaður með gagnagrunnsalias. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</note>
+          <source>Enters the Local SQL Agent Encryption:Key (16, 24 or 32 characters). Every source needs it: requests with a database alias or a connection string are sealed with it. It is kept in isolated storage and is never shown again.</source>
+          <target>Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir). Allar uppsprettur þurfa hann: beiðnir með gagnagrunnsalias eða tengistreng eru innsiglaðar með honum. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir). Allar uppsprettur þurfa hann: beiðnir með gagnagrunnsalias eða tengistreng eru innsiglaðar með honum. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetEnvelopeKey - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Action 4273948941 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">

@@ -13,8 +13,8 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     /// <summary>Sends one GET (read) or PUT (Execute) to the relay, optionally staging large bodies in Blob.</summary>
     /// <param name="Source">Validated source.</param>
     /// <param name="Operation">API operation.</param>
-    /// <param name="Request">Request payload with encrypted connection string.</param>
-    /// <param name="EncryptedConnection">AES ciphertext retained as SecretText.</param>
+    /// <param name="Request">Request payload built by ODBC Client.</param>
+    /// <param name="EncryptedConnection">Not used: the connection string is sealed inside the v2 envelope.</param>
     /// <param name="Response">Agent response JSON.</param>
     procedure Send(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Response: JsonObject)
     var
@@ -52,20 +52,9 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         Relay.Get(Source."Relay Connection Code");
         ValidateEndpoint(Relay);
         Endpoint := 'https://' + Relay."Relay Namespace" + '/' + Relay."Hybrid Connection Name";
-        if (Source."Blob Container Code" <> '') and (Source."Database Alias" = '') then
+        if Source."Blob Container Code" <> '' then
             BlobTransport.Initialize(Source);
         BuildRequest(Source, Operation, Request, EncryptedConnection, Body, SecretBody, Method);
-        if (Source."Database Alias" = '') and (StrLen(Body) > 65536) and (Source."Blob Container Code" <> '') then begin
-            BlobTransport.Upload(SecretBody, RequestFileId);
-            Clear(Request);
-            Request.Add('queryFileId', RequestFileId);
-            Request.Add('operation', Operation);
-            Request.Add('rowCap', Source."Row Cap");
-            Request.Add('timeoutSeconds', Source."Timeout (s)");
-            Request.Add('readOnly', Operation <> 'Execute');
-            Request.WriteTo(Body);
-            SecretBody := Body;
-        end;
         Content.WriteFrom(SecretBody);
         Content.GetHeaders(Headers);
         Headers.Remove('Content-Type');
@@ -95,13 +84,16 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     end;
 
     /// <summary>Builds the relay body and HTTP method without sending anything. TrySend sends exactly this body.</summary>
+    /// <remarks>Local SQL Agent 1.0.53 SealedSqlPayload: every source sends only the v2 envelope. An alias source seals dbAlias;
+    /// a caller-connection-string source seals connectionString in its place. No connection data travels outside the seal.</remarks>
     /// <param name="Source">Validated source.</param>
     /// <param name="Operation">API operation.</param>
     /// <param name="Request">Request payload built by ODBC Client.</param>
-    /// <param name="EncryptedConnection">AES ciphertext of the connection string (legacy sources only).</param>
-    /// <param name="Body">Plain JSON: the v2 envelope (alias) or the request before dbConnectionString is appended (legacy).</param>
+    /// <param name="EncryptedConnection">Not used: kept for the ODBC Transport ori interface. The connection string is sealed instead.</param>
+    /// <param name="Body">The v2 envelope as plain JSON (v, requestId, timestamp, iv, sealed, mac).</param>
     /// <param name="SecretBody">The body that is sent.</param>
     /// <param name="Method">PUT for Execute, GET otherwise.</param>
+    [NonDebuggable]
     internal procedure BuildRequest(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Body: Text; var SecretBody: SecretText; var Method: Text)
     var
         Payload: JsonObject;
@@ -114,38 +106,35 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
             Method := 'PUT'
         else
             Method := 'GET';
-        if Source."Database Alias" <> '' then begin
-            // Local SQL Agent 1.0.53 SealedSqlPayload: the operation fields travel inside the sealed payload; the top level carries only the v2 envelope.
-            Payload.Add('dbAlias', Source."Database Alias");
-            if Request.Get('query', Token) then
-                Payload.Add('query', Token.AsValue().AsText())
-            else
-                Payload.Add('query', '');
-            Payload.Add('queryFileId', EmptyGuidTok);
-            Payload.Add('operation', Operation);
-            Payload.Add('readOnly', Operation <> 'Execute');
-            Payload.Add('rowCap', Source."Row Cap");
-            if Request.Get('rowCap', Token) then
-                Payload.Replace('rowCap', Token.AsValue().AsInteger());
-            Payload.Add('timeoutSeconds', Source."Timeout (s)");
-            if Request.Get('parameters', Token) then
-                Payload.Add('parameters', Token.Clone())
-            else
-                Payload.Add('parameters', EmptyParameters);
-            if Request.Get('blobDecoding', Token) then
-                Payload.Add('blobDecoding', Token.Clone());
-            if Request.Get('objectFilter', Token) then
-                Payload.Add('objectFilter', Token.AsValue().AsText());
-            Envelope.Seal(SecretMgt.GetEnvelopeKey(Source.SystemId), Payload, Sealed);
-            Sealed.WriteTo(Body);
-            SecretBody := Body;
-            exit;
-        end;
-        Request.Add('operation', Operation);
-        if Source."Blob Container Code" <> '' then
-            Request.Add('responseViaBlob', true);
-        Request.WriteTo(Body);
-        SecretBody := SecretStrSubstNo('%1,"dbConnectionString":"%2"}', CopyStr(Body, 1, StrLen(Body) - 1), EncryptedConnection);
+        if Source."Database Alias" <> '' then
+            Payload.Add('dbAlias', Source."Database Alias")
+        else
+            Payload.Add('connectionString', SecretMgt.GetConnectionText(Source.SystemId));
+        if Request.Get('query', Token) then
+            Payload.Add('query', Token.AsValue().AsText())
+        else
+            Payload.Add('query', '');
+        Payload.Add('queryFileId', EmptyGuidTok);
+        Payload.Add('operation', Operation);
+        Payload.Add('readOnly', Operation <> 'Execute');
+        Payload.Add('rowCap', Source."Row Cap");
+        if Request.Get('rowCap', Token) then
+            Payload.Replace('rowCap', Token.AsValue().AsInteger());
+        Payload.Add('timeoutSeconds', Source."Timeout (s)");
+        if Request.Get('parameters', Token) then
+            Payload.Add('parameters', Token.Clone())
+        else
+            Payload.Add('parameters', EmptyParameters);
+        if Request.Get('blobDecoding', Token) then
+            Payload.Add('blobDecoding', Token.Clone());
+        if Request.Get('objectFilter', Token) then
+            Payload.Add('objectFilter', Token.AsValue().AsText());
+        if (Source."Database Alias" = '') and (Source."Blob Container Code" <> '') then
+            Payload.Add('responseViaBlob', true);
+        Envelope.Seal(SecretMgt.GetEnvelopeKey(Source.SystemId), Payload, Sealed);
+        Clear(Payload);
+        Sealed.WriteTo(Body);
+        SecretBody := Body;
     end;
 
     local procedure ValidateEndpoint(Relay: Record "ODBC Relay Connection ori")

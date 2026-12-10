@@ -172,25 +172,11 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         exit(Calls);
     end;
 
-    /// <summary>Proves the fake fixture connection round-trips through AES without unwrapping any secret.</summary>
-    /// <param name="SourceCode">Fake source owning the test key and connection.</param>
-    /// <returns>True if the decrypted ciphertext matches the stored fake connection.</returns>
-    procedure HasValidEncryptedConnection(SourceCode: Code[20]): Boolean
-    var
-        Source: Record "ODBC Source ori";
-        SecretMgt: Codeunit "ODBC Secret Mgt ori";
-        Cipher: Codeunit "Rijndael Cryptography";
-        Cryptography: Codeunit "Cryptography Management";
-        Decrypted: SecretText;
+    /// <summary>Tells whether the client handed the transport an AES connection ciphertext (the removed legacy path, #37).</summary>
+    /// <returns>True if the last call carried a non-empty encrypted connection.</returns>
+    procedure HasEncryptedConnection(): Boolean
     begin
-        if LastEncryptedConnection.IsEmpty() then
-            exit(false);
-        Source.Get(SourceCode);
-        Cipher.InitRijndaelProvider();
-        Cipher.SetEncryptionData(SecretMgt.GetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey), Source."AES Vector");
-        Decrypted := Cipher.Decrypt(LastEncryptedConnection);
-        exit(Cryptography.GenerateHashAsBase64String('ODBC ciphertext test', Decrypted, 2) =
-             Cryptography.GenerateHashAsBase64String('ODBC ciphertext test', SecretMgt.GetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString), 2));
+        exit(not LastEncryptedConnection.IsEmpty());
     end;
 
     /// <summary>Returns telemetry dimensions and invocation count.</summary>

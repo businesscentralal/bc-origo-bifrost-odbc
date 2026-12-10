@@ -164,16 +164,16 @@ codeunit 98102 "ODBC Setup Tst ori"
         VerifyMissingPart(1039, 3);
     end;
 
-    /// <summary>The missing part "AesKey" is named (English).</summary>
+    /// <summary>The missing part "EnvelopeKey" is named for a connection-string source (English, #37).</summary>
     [Test]
-    procedure Scenario_AC03_MissingAesKey_English()
+    procedure Scenario_AC03_MissingEnvelopeKey_English()
     begin
         VerifyMissingPart(1033, 4);
     end;
 
-    /// <summary>The missing part "AesKey" is named (Icelandic).</summary>
+    /// <summary>The missing part "EnvelopeKey" is named for a connection-string source (Icelandic, #37).</summary>
     [Test]
-    procedure Scenario_AC03_MissingAesKey_Icelandic()
+    procedure Scenario_AC03_MissingEnvelopeKey_Icelandic()
     begin
         VerifyMissingPart(1039, 4);
     end;
@@ -286,6 +286,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         SecretMgt.SetSecret(BlobContainer.SystemId, Kind::BlobSecret, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
+        SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, '0123456789abcdef');
         RelaySystemId := RelayConnection.SystemId;
         BlobSystemId := BlobContainer.SystemId;
         SourceSystemId := ODBCSource.SystemId;
@@ -357,7 +358,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         ExpectedCode: Text;
         Kind: Enum "ODBC Secret Kind ori";
     begin
-        // [GIVEN] A source that lacks exactly the part under test (stage 1 = relay, 2 = SAS key, 3 = connection string, 4 = AES key, 5 = blob secret)
+        // [GIVEN] A source that lacks exactly the part under test (stage 1 = relay, 2 = SAS key, 3 = connection string, 4 = agent encryption key, 5 = blob secret)
         Initialize();
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
@@ -381,7 +382,7 @@ codeunit 98102 "ODBC Setup Tst ori"
             if Stage > 3 then
                 SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
             if Stage > 4 then begin
-                SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
+                SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, FakeSecretTok);
                 CreateBlob(BlobContainer);
                 ODBCSource."Blob Container Code" := BlobCodeTok;
                 ODBCSource.Modify();
@@ -422,6 +423,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         TestKeyText := 'MDEyMzQ1Njc4OWFiY2RlZg==';
         TestKey := TestKeyText;
         SecretMgt.SetSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, TestKey);
+        SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, '0123456789abcdef');
         Mock.Reset();
         Mock.SetResponse('{"driverName":"Mock ODBC","dbmsName":"MockDB","dbmsVersion":"1.0"}');
         Request.Add('source', SourceCodeTok);
@@ -537,6 +539,122 @@ codeunit 98102 "ODBC Setup Tst ori"
         SecretMgt.SetSecret(BlobContainer.SystemId, Kind::BlobSecret, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
+        SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, FakeSecretTok);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 214 characters (ASCII).</summary>
+    [Test]
+    procedure Scenario_37_Connection214_Ascii()
+    begin
+        VerifyConnectionStorage(214, false);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 214 characters (Unicode).</summary>
+    [Test]
+    procedure Scenario_37_Connection214_Unicode()
+    begin
+        VerifyConnectionStorage(214, true);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 215 characters (ASCII).</summary>
+    [Test]
+    procedure Scenario_37_Connection215_Ascii()
+    begin
+        VerifyConnectionStorage(215, false);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 215 characters (Unicode).</summary>
+    [Test]
+    procedure Scenario_37_Connection215_Unicode()
+    begin
+        VerifyConnectionStorage(215, true);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 216 characters (ASCII).</summary>
+    [Test]
+    procedure Scenario_37_Connection216_Ascii()
+    begin
+        VerifyConnectionStorage(216, false);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 216 characters (Unicode).</summary>
+    [Test]
+    procedure Scenario_37_Connection216_Unicode()
+    begin
+        VerifyConnectionStorage(216, true);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 1000 characters (ASCII).</summary>
+    [Test]
+    procedure Scenario_37_Connection1000_Ascii()
+    begin
+        VerifyConnectionStorage(1000, false);
+    end;
+
+    /// <summary>Round trip, shorter update and deletion at 1000 characters (Unicode).</summary>
+    [Test]
+    procedure Scenario_37_Connection1000_Unicode()
+    begin
+        VerifyConnectionStorage(1000, true);
+    end;
+
+    /// <summary>Rejects overlimit input without replacing the previously stored connection.</summary>
+    [Test]
+    procedure Scenario_37_ConnectionOverLimit()
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        Initialize();
+        CreateSource(Source);
+        SecretMgt.SetConnectionText(Source.SystemId, 'short');
+        // ASSERTERROR rolls back the active transaction; preserve the prior fixture first.
+        Commit();
+        asserterror SecretMgt.SetConnectionText(Source.SystemId, PadStr('', 1001, 'x'));
+        Assert.IsTrue(SecretMgt.GetConnectionText(Source.SystemId) = 'short', 'Overlimit input keeps the previous value.');
+        Cleanup();
+    end;
+
+    local procedure VerifyConnectionStorage(ValueLength: Integer; UnicodeValue: Boolean)
+    var
+        Source: Record "ODBC Source ori";
+        Value: Text;
+        StoredValue: Text;
+        CharacterText: Text;
+    begin
+        Initialize();
+        CreateSource(Source);
+        CharacterText := 'x';
+        if UnicodeValue then
+            CharacterText := '漢';
+        Value := PadStr('', ValueLength, CharacterText);
+        SecretMgt.SetConnectionText(Source.SystemId, Value);
+        StoredValue := SecretMgt.GetConnectionText(Source.SystemId);
+        Assert.IsTrue(StoredValue = Value, 'Connection round trip must preserve the complete synthetic value.');
+        Assert.IsTrue(SecretMgt.HasSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString), 'Chunked connection is present.');
+        Assert.IsTrue(SecretMgt.RedactValue(Source, Value) = '[redacted]', 'Redaction must compare the complete reconstructed secret.');
+        SecretMgt.SetConnectionText(Source.SystemId, 'short');
+        Assert.IsTrue(SecretMgt.GetConnectionText(Source.SystemId) = 'short', 'Shorter update replaces the complete value.');
+        SecretMgt.SetConnectionText(Source.SystemId, Value);
+        SecretMgt.SetConnectionText(Source.SystemId, '');
+        Assert.IsFalse(SecretMgt.HasSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString), 'Empty update removes connection.');
+        AssertConnectionRemoved(Source.SystemId);
+        SecretMgt.SetConnectionText(Source.SystemId, Value);
+        SecretMgt.DeleteSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString);
+        AssertConnectionRemoved(Source.SystemId);
+        SecretMgt.SetConnectionText(Source.SystemId, Value);
+        Source.Delete(true);
+        AssertConnectionRemoved(Source.SystemId);
+        Cleanup();
+    end;
+
+    local procedure AssertConnectionRemoved(OwnerId: Guid)
+    var
+        StoredSecret: SecretText;
+    begin
+        Assert.IsFalse(SecretMgt.HasSecret(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), 'Deletion removes the connection and all chunks.');
+        Assert.IsTrue(SecretMgt.GetConnectionText(OwnerId) = '', 'Deleted text is empty.');
+        StoredSecret := SecretMgt.GetSecret(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString);
+        Assert.IsTrue(StoredSecret.IsEmpty(), 'Deleted secret is empty.');
     end;
 
     local procedure Initialize()
