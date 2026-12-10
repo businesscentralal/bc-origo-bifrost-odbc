@@ -18,7 +18,7 @@ page 73741278 "ODBC Secret Entry ori"
             field(SecretValue; SecretInput)
             {
                 Caption = 'Secret', Comment = 'is-IS=Leyndarmál';
-                ToolTip = 'Specifies the secret to store. It is kept in isolated storage and is never shown again. Leave it empty to remove the stored secret.', Comment = 'is-IS=Tilgreinir leyndarmálið sem á að geyma. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.';
+                ToolTip = 'Specifies the secret to store (up to 1000 characters). It is kept in isolated storage and is never shown again. Leave it empty to remove the stored secret.', Comment = 'is-IS=Tilgreinir leyndarmálið sem á að geyma (allt að 1000 stafir). Það er geymt í einangraðri geymslu og er aldrei sýnt aftur. Hafðu reitinn auðan til að fjarlægja geymda leyndarmálið.';
                 ExtendedDatatype = Masked;
                 NotBlank = false;
             }

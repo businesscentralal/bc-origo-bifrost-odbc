@@ -114,11 +114,11 @@ page 73741273 "ODBC Source Card ori"
                 }
                 field("Database Alias"; Rec."Database Alias")
                 {
-                    ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.49 or later. When set, the agent encryption key is the agent Encryption:Key (16, 24 or 32 characters), the connection string and AES vector are not used, and requests use the sealed v2 envelope.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.49 eða nýrri. Þegar það er stillt er dulkóðunarlykill miðlara (Encryption:Key) (16, 24 eða 32 stafir), tengistrengur og AES-upphafsvigur eru ekki notuð og beiðnir nota innsiglaða v2-umgjörð.';
+                    ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.53 or later. When set, the sealed v2 payload names the alias and the connection string is not used. When empty, the connection string is sealed in the same v2 payload. Both need the agent encryption key.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt er tengistrengurinn innsiglaður í sama v2-farmi. Hvort tveggja þarf dulkóðunarlykil miðlara.';
                 }
                 field("AES Vector"; Rec."AES Vector")
                 {
-                    ToolTip = 'Specifies the AES initialization vector. It is not secret.', Comment = 'is-IS=Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur.';
+                    ToolTip = 'Specifies the AES initialization vector. It is not secret and is not used by Local SQL Agent 1.0.53 or later.', Comment = 'is-IS=Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur og er ekki notaður af Local SQL Agent 1.0.53 eða nýrri.';
                 }
             }
         }
@@ -145,7 +145,7 @@ page 73741273 "ODBC Source Card ori"
             action(SetAesKey)
             {
                 Caption = 'Set AES key', Comment = 'is-IS=Setja AES-lykil';
-                ToolTip = 'Enters the AES key. It is kept in isolated storage and is never shown again.', Comment = 'is-IS=Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.';
+                ToolTip = 'Enters the AES key. It is kept in isolated storage and is never shown again. Local SQL Agent 1.0.53 or later does not use it.', Comment = 'is-IS=Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur. Local SQL Agent 1.0.53 eða nýrri notar hann ekki.';
                 Image = EncryptionKeys;
                 Promoted = true;
                 PromotedCategory = Process;
@@ -159,7 +159,7 @@ page 73741273 "ODBC Source Card ori"
             action(SetEnvelopeKey)
             {
                 Caption = 'Set agent encryption key', Comment = 'is-IS=Setja dulkóðunarlykil miðlara';
-                ToolTip = 'Enters the Local SQL Agent Encryption:Key (16, 24 or 32 characters) used with a database alias. It is kept in isolated storage and is never shown again.', Comment = 'is-IS=Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir) sem er notaður með gagnagrunnsalias. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.';
+                ToolTip = 'Enters the Local SQL Agent Encryption:Key (16, 24 or 32 characters). Every source needs it: requests with a database alias or a connection string are sealed with it. It is kept in isolated storage and is never shown again.', Comment = 'is-IS=Setur inn Encryption:Key frá Local SQL Agent (16, 24 eða 32 stafir). Allar uppsprettur þurfa hann: beiðnir með gagnagrunnsalias eða tengistreng eru innsiglaðar með honum. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur.';
                 Image = EncryptionKeys;
                 Promoted = true;
                 PromotedCategory = Process;
@@ -237,7 +237,10 @@ page 73741273 "ODBC Source Card ori"
         if Rec.Code = '' then
             Error(SaveFirstErr);
         if SecretEntry.RunModal() = Action::OK then
-            SecretMgt.SetSecret(Rec.SystemId, SecretKind, SecretEntry.GetSecret());
+            if SecretKind = SecretKind::ConnectionString then
+                SecretMgt.SetConnectionText(Rec.SystemId, SecretEntry.GetSecretText())
+            else
+                SecretMgt.SetSecret(Rec.SystemId, SecretKind, SecretEntry.GetSecret());
         UpdateIndicators();
     end;
 

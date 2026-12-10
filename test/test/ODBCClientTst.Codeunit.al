@@ -279,7 +279,7 @@ codeunit 98120 "ODBC Client Tst ori"
         Request.GetArray('parameters').WriteTo(ActualParameters);
         Assert.AreEqual(ExpectedParameters, ActualParameters, 'Parameter order and values');
         Assert.IsFalse(Request.Contains('dbConnectionString'), 'Secret connection data is separate from diagnostic JSON');
-        Assert.IsTrue(Mock.HasValidEncryptedConnection('XODBCAPI'), 'Encrypted connection provided as SecretText');
+        Assert.IsFalse(Mock.HasEncryptedConnection(), 'No AES connection ciphertext: the transport seals the connection string (#37)');
         AssertLimits(Request, true);
         Assert.IsTrue(Reader.Read(), 'First row');
         Assert.AreEqual(7, Reader.GetInteger('id'), 'Integer');
@@ -476,6 +476,20 @@ codeunit 98120 "ODBC Client Tst ori"
         VerifyOldAgentRefused(1039);
     end;
 
+    /// <summary>Issue #37 AC1/AC3: A connection-string source refuses a pre-1.0.53 response, and the error never shows the connection string (English).</summary>
+    [Test]
+    procedure Scenario_37_CallerStringOldAgentRefused_English()
+    begin
+        VerifyCallerStringOldAgentRefused(1033);
+    end;
+
+    /// <summary>Issue #37 AC1/AC3: A connection-string source refuses a pre-1.0.53 response, and the error never shows the connection string (Icelandic).</summary>
+    [Test]
+    procedure Scenario_37_CallerStringOldAgentRefused_Icelandic()
+    begin
+        VerifyCallerStringOldAgentRefused(1039);
+    end;
+
     /// <summary>Issue #28 AC22: After an old-agent refusal the reader holds no rows (English).</summary>
     [Test]
     procedure Scenario_AC22_NoRowsKept_English()
@@ -622,6 +636,26 @@ codeunit 98120 "ODBC Client Tst ori"
         RunOldAgentQuery(LanguageId, Reader);
         AssertClearError(LanguageId, '1.0.53', '1.0.53');
         Assert.IsFalse(GetLastErrorText().Contains('SELECT'), 'No SQL in the error');
+        Cleanup();
+    end;
+
+    local procedure VerifyCallerStringOldAgentRefused(LanguageId: Integer)
+    var
+        Reader: Codeunit "ODBC Reader ori";
+        NoParameters: JsonArray;
+        Request: JsonObject;
+    begin
+        // [GIVEN] A source with a caller connection string and no alias, and an agent that answers in the pre-1.0.53 shape
+        Initialize(LanguageId);
+        Mock.SetResponse('{"queryResult":[{"Ok":1}],"nonQueryResult":null}');
+        // [WHEN] A query runs
+        asserterror Client.Query('XODBCAPI', 'SELECT 1 AS Ok', NoParameters, Reader);
+        // [THEN] The answer is refused with the 1.0.53 requirement, no rows are kept and the connection string is not in the error
+        AssertClearError(LanguageId, '1.0.53', '1.0.53');
+        Assert.IsFalse(GetLastErrorText().Contains('example.invalid') or GetLastErrorText().Contains('x-unit-only'), 'No connection string in the error');
+        Assert.AreEqual(0, Reader.RowCount(), 'No rows kept');
+        Assert.AreEqual(1, Mock.GetRequest(Request), 'Exactly one agent call');
+        Assert.IsFalse(Mock.HasEncryptedConnection(), 'No AES connection ciphertext');
         Cleanup();
     end;
 
@@ -902,6 +936,7 @@ codeunit 98120 "ODBC Client Tst ori"
         Source."Timeout (s)" := 17;
         Source.Insert(true);
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, FakeKey);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, FakeConnection);
     end;
 
