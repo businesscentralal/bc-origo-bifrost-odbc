@@ -83,7 +83,7 @@ try {
     Assert ($calls.Count -eq 1) 'Default publishing was changed.'
 
     # #393: reused Test container, replayed log, and the bounded wait. The fixture is Alpaca v2.11.
-    function Write-AlpacaOutput { param($Message) }
+    function Write-AlpacaOutput { param($Message) if ($null -ne $script:readyOutput) { $script:readyOutput.Add([string]$Message) } }
     function Write-AlpacaDebug { param($Message) }
     function Write-AlpacaError { param($Message) }
     function Write-AlpacaWarning { param($Message) }
@@ -91,7 +91,7 @@ try {
     function Write-AlpacaGroupEnd { param($Message) }
     function Get-AlpacaAuthenticationHeaders { param($Token) @{} }
     function Get-AlpacaEndpointUrlWithParam { param($Controller, $Endpoint, $Ressource, $RouteSuffix, $QueryParams) 'https://example.invalid/logs?tailLines=5000' }
-    function Start-Sleep { param($Seconds, $Milliseconds) [Threading.Thread]::Sleep(10) }
+    function Start-Sleep { param($Seconds, $Milliseconds) [Threading.Thread]::Sleep($(if ($script:logMode -like 'rolling*') { 300 } else { 10 })) }
     $savedOwner = $env:GITHUB_REPOSITORY_OWNER; $savedRepo = $env:GITHUB_REPOSITORY
     $env:GITHUB_REPOSITORY_OWNER = 'OrigoSoftwareSolutions'
     $env:GITHUB_REPOSITORY = 'OrigoSoftwareSolutions/bc-origo-bifrost-iceland'
@@ -120,6 +120,21 @@ try {
             'noise' { return "EntryType : Information`n" }
             'ready' { return "EntryType : Information`nReady for connections!`n" }
             'full' { return ((1..5000 | ForEach-Object { 'EntryType : Information' }) -join "`n") + "`n" }
+            { $_ -like 'rolling*' } {
+                $shift = $script:logCalls - 1
+                if ($script:logMode -eq 'rolling-stall') { $shift = [Math]::Min($shift, 3) }
+                $lines = @($shift..(4999 + $shift) | ForEach-Object { "Line $_" })
+                if ($script:logMode -eq 'rolling-ready' -and $script:logCalls -eq 7) { $lines[-1] = 'Ready for connections!' }
+                return ($lines -join "`n") + "`n"
+            }
+            'reset' {
+                if ($script:logCalls -eq 1) { return "Old line 1`nOld line 2`n" }
+                return "Ready for connections!`n"
+            }
+            'repeat' {
+                if ($script:logCalls -eq 1) { return "A`nB`nA`nB`n" }
+                return "A`nB`nReady for connections!`n"
+            }
         }
     }
     $env:_buildMode = 'Test'
@@ -160,6 +175,45 @@ try {
     $env:BIFROST_READY_WAIT_EXPIRED = ''
     Wait-AlpacaContainerReady -ContainerName 'shared-123' -Token 'token' -SleepSeconds 0 -InitialSleepSeconds 0
     Assert ($script:logCalls -gt 0) 'A different container id skipped the startup log.'
+    # F1: a full tail keeps rotating past the stall interval, then supplies a new ready marker.
+    foreach ($mode in @('Default', 'Test')) {
+        $env:_buildMode = $mode
+        $env:BIFROST_EXPECTED_CONTAINER_ID = 'shared-123'
+        $env:BIFROST_CONTAINER_ID = 'shared-123'
+        function Get-AlpacaAppInfo { param($Token, $ContainerName) throw 'app info unavailable' }
+        $script:logCalls = 0
+        $script:logMode = 'rolling-ready'
+        $script:readyOutput = [Collections.Generic.List[string]]::new()
+        . (Get-ReadyWaitRunner "rolling-$mode" 1 0.02)
+        Wait-AlpacaContainerReady -ContainerName 'shared-123' -Token 'token' -SleepSeconds 1 -InitialSleepSeconds 0
+        Assert ($script:logCalls -eq 7) "The $mode wait missed a ready marker after full-tail rotation."
+        Assert (-not $env:BIFROST_READY_WAIT_EXPIRED) "The $mode wait mistook full-tail rotation for a stall."
+        Assert (@($script:readyOutput | Where-Object { $_ -like 'Line *' }).Count -eq 5005) 'The rotating wait replayed old lines or dropped newly arrived lines.'
+    }
+    $script:readyOutput = $null
+    # A tail that stops rotating must still fail the stall bound.
+    $script:logCalls = 0
+    $script:logMode = 'rolling-stall'
+    . (Get-ReadyWaitRunner 'rolling-stopped' 1 0.02)
+    $stopped = ''
+    try { Wait-AlpacaContainerReady -ContainerName 'shared-123' -Token 'token' -SleepSeconds 1 -InitialSleepSeconds 0 } catch { $stopped = $_.Exception.Message }
+    Assert ($stopped -like 'Bifrost: container shared-123 readiness wait read no new log line*') "A stopped rotating tail escaped the stall bound: $stopped"
+    Assert ($script:logCalls -gt 4) 'The rotating tail failed before it stopped changing.'
+    # Continuous progress never bypasses the absolute timeout.
+    $script:logCalls = 0
+    $script:logMode = 'rolling-busy'
+    . (Get-ReadyWaitRunner 'rolling-absolute' 0.02 1)
+    $absolute = ''
+    try { Wait-AlpacaContainerReady -ContainerName 'shared-123' -Token 'token' -SleepSeconds 1 -InitialSleepSeconds 0 } catch { $absolute = $_.Exception.Message }
+    Assert ($absolute -like 'Bifrost: container shared-123 was not ready after 0.02 minutes*') "A rotating tail escaped the absolute bound: $absolute"
+    # A shorter/reset tail and repeated prefixes must not hide a ready marker.
+    foreach ($tailMode in @('reset', 'repeat')) {
+        $script:logCalls = 0
+        $script:logMode = $tailMode
+        . (Get-ReadyWaitRunner "tail-$tailMode" 1 1)
+        Wait-AlpacaContainerReady -ContainerName 'shared-123' -Token 'token' -SleepSeconds 0 -InitialSleepSeconds 0
+        Assert ($script:logCalls -eq 2 -and -not $env:BIFROST_READY_WAIT_EXPIRED) "The $tailMode tail hid the ready marker."
+    }
     # Repeating the patch is a no-op, a changed script is refused, and a missing script is refused.
     $repeatRoot = Join-Path $temp 'ready-repeat'
     New-Item -ItemType Directory -Path (Join-Path $repeatRoot 'Modules') | Out-Null
