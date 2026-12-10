@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -65,6 +66,21 @@ public static class Protocol
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         MaxDepth = 32
     };
+
+    /// <summary>Child-process answer: the serialized result within the size cap, else exactly <see cref="Failure"/>.
+    /// Any exception becomes <see cref="Failure"/>, so no diagnostics or secrets reach stdout.</summary>
+    public static string Respond(Func<object> execute)
+    {
+        try
+        {
+            string body = JsonSerializer.Serialize(execute(), Json);
+            return Encoding.UTF8.GetByteCount(body) <= Settings.MaxBytes ? body : Failure;
+        }
+        catch
+        {
+            return Failure;
+        }
+    }
 
     public static Request Parse(string body) => JsonSerializer.Deserialize<Request>(body, Json) ??
         throw new InvalidOperationException("Missing request.");

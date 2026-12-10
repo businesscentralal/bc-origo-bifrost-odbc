@@ -132,3 +132,219 @@ public sealed class DatabaseDetectionTests
         Assert.Throws<InvalidOperationException>(() => new DatabaseInfo { DatabaseKind = "NAV" }.DecodingPolicy(new() { Mode = "auto", CodePage = -1 }));
     }
 }
+
+/// <summary>#39: BC 29 tenants keep their version in [NAV App Installed App], not in the $ndo$ tables.</summary>
+public sealed class Bc29VersionDetectionTests
+{
+    const string Dbms = "Microsoft SQL Server";
+    static readonly Guid Base = new("437dbf0e-84ff-417a-965d-ed2bb9650972");
+    static readonly Guid SystemApp = new("63ca2fa4-4f03-4f2b-a480-172fef340d3f");
+    static readonly Guid Other = new("00000000-0000-0000-0000-000000000039");
+    const string ExpectedFallbackSql = "SELECT [App ID],[Version Major],[Version Minor],[Version Build],[Version Revision] FROM [dbo].[NAV App Installed App] WHERE [App ID] IN (?, ?)";
+
+    sealed class FakeCatalog
+    {
+        public readonly List<(string Name, string[] Columns, object? Value)> Tables = [];
+        public readonly List<object?[]> InstalledApps = [];
+        public bool HasInstalledAppTable;
+        public Exception? InstalledAppFailure;
+        public readonly List<(string Sql, object?[] Args)> Calls = [];
+
+        public IReadOnlyList<object?[]> Query(string sql, object?[] args)
+        {
+            Calls.Add((sql, args));
+            if (sql.StartsWith("SELECT s.name, t.name FROM sys.tables", StringComparison.Ordinal))
+            {
+                var rows = Tables.Select(t => new object?[] { "dbo", t.Name }).ToList();
+                if (HasInstalledAppTable) rows.Add(["dbo", "NAV App Installed App"]);
+                rows.Add(["dbo", "CRONUS International Ltd_$Item$437dbf0e-84ff-417a-965d-ed2bb9650972"]);
+                return rows;
+            }
+            if (sql.Contains("DATABASEPROPERTYEX", StringComparison.Ordinal))
+                return [["Latin1_General_100_CS_AS", 1252]];
+            if (sql.StartsWith("SELECT c.name FROM sys.columns", StringComparison.Ordinal))
+                return Tables.Single(t => t.Name == (string)args[0]!).Columns.Select(c => new object?[] { c }).ToList();
+            if (sql.Contains("NAV App Installed App", StringComparison.Ordinal))
+            {
+                if (InstalledAppFailure != null) throw InstalledAppFailure;
+                return InstalledApps.Where(row => args.Contains(row[0])).ToList();
+            }
+            if (sql.StartsWith("SELECT TOP (1) ", StringComparison.Ordinal))
+                return [[Tables.Single(t => sql.Contains("[" + t.Name + "]", StringComparison.Ordinal)).Value]];
+            throw new InvalidOperationException("Unexpected SQL in fixture.");
+        }
+
+        public DatabaseInfo Probe() => DatabaseInfo.Probe(Query, Dbms);
+        public List<(string Sql, object?[] Args)> InstalledAppCalls() =>
+            Calls.Where(c => c.Sql.Contains("NAV App Installed App", StringComparison.Ordinal)).ToList();
+    }
+
+    // Architect ruling 7582188837 capture: no $ndo$tenantdatabaseversion, no version column in $ndo$tenantproperty,
+    // versionno 29018 and applicationfamily in $ndo$tenantdatabaseproperty.
+    static FakeCatalog Bc29(bool withBase = true, bool withSystem = true)
+    {
+        var catalog = new FakeCatalog { HasInstalledAppTable = true };
+        catalog.Tables.Add(("$ndo$tenantproperty", ["tenantid", "datacompatibilitylevel"], null));
+        catalog.Tables.Add(("$ndo$tenantdatabaseproperty", ["versionno", "applicationfamily"], 29018));
+        if (withBase) catalog.InstalledApps.Add([Base, 29, 0, 54011, 55407]);
+        if (withSystem) catalog.InstalledApps.Add([SystemApp, 29, 0, 54000, 1]);
+        catalog.InstalledApps.Add([Other, 99, 1, 2, 3]);
+        return catalog;
+    }
+
+    static FakeCatalog Bc13()
+    {
+        var catalog = Bc29();
+        catalog.Tables.Clear();
+        catalog.Tables.Add(("$ndo$tenantproperty", ["tenantid", "applicationversion"], "13.7.31809.0"));
+        return catalog;
+    }
+
+    static FakeCatalog Nav2013R2()
+    {
+        var catalog = new FakeCatalog();
+        catalog.Tables.Add(("$ndo$tenantproperty", ["tenantid", "applicationversion"], "7.1"));
+        return catalog;
+    }
+
+    [Fact] public void Scenario_AC01_Bc29TenantReportsKindBc() => Assert.Equal("BC", Bc29().Probe().DatabaseKind);
+
+    [Fact] public void Scenario_AC02_Bc29TenantReportsRoleTenant() => Assert.Equal("Tenant", Bc29().Probe().DatabaseRole);
+
+    [Fact] public void Scenario_AC03_BasePresentReportsBaseVersion() => Assert.Equal("29.0.54011.55407", Bc29().Probe().PlatformVersion);
+
+    [Fact] public void Scenario_AC04_BaseAbsentReportsSystemVersion() => Assert.Equal("29.0.54000.1", Bc29(withBase: false).Probe().PlatformVersion);
+
+    [Fact] public void Scenario_AC05_BaseAbsentSystemPresentKindBc() => Assert.Equal("BC", Bc29(withBase: false).Probe().DatabaseKind);
+
+    [Fact]
+    public void Scenario_AC06_NdoVersionSkipsInstalledAppQuery()
+    {
+        var catalog = Bc13();
+        catalog.Probe();
+        Assert.Empty(catalog.InstalledAppCalls());
+    }
+
+    [Fact]
+    public void Scenario_AC07_NdoVersionIsReported()
+    {
+        var info = Bc13().Probe();
+        Assert.Equal("13.7.31809.0", info.PlatformVersion);
+        Assert.Equal("BC", info.DatabaseKind);
+    }
+
+    [Fact] public void Scenario_AC08_Nav2013R2StaysNav() => Assert.Equal("NAV", Nav2013R2().Probe().DatabaseKind);
+
+    [Fact] public void Scenario_AC09_Nav2013R2KeepsVersion() => Assert.Equal("7.1", Nav2013R2().Probe().PlatformVersion);
+
+    [Fact]
+    public void Scenario_AC10_NoInstalledAppTableNoQuery()
+    {
+        var catalog = Nav2013R2();
+        catalog.Probe();
+        Assert.Empty(catalog.InstalledAppCalls());
+    }
+
+    [Fact] public void Scenario_AC11_NoBaseOrSystemRowStaysNav() => Assert.Equal("NAV", Bc29(false, false).Probe().DatabaseKind);
+
+    [Fact] public void Scenario_AC12_NoBaseOrSystemRowEmptyVersion() => Assert.Equal("", Bc29(false, false).Probe().PlatformVersion);
+
+    [Fact]
+    public void Scenario_AC13_VersionNoIsNeverReported()
+    {
+        foreach (var catalog in new[] { Bc29(), Bc29(false, false) })
+        {
+            var info = catalog.Probe();
+            Assert.DoesNotContain("29018", info.PlatformVersion);
+            Assert.DoesNotContain(catalog.Calls, c => c.Sql.Contains("versionno", StringComparison.OrdinalIgnoreCase) && c.Sql.StartsWith("SELECT TOP", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void Scenario_AC14_DeniedInstalledAppReadFailsProbe()
+    {
+        var catalog = Bc29();
+        catalog.InstalledAppFailure = new InvalidOperationException("The SELECT permission was denied on the object 'NAV App Installed App'.");
+        DatabaseInfo? info = null;
+        Assert.Throws<InvalidOperationException>(() => info = catalog.Probe());
+        Assert.Null(info);
+    }
+
+    [Fact]
+    public void Scenario_AC15_InstalledAppTimeoutFailsProbe()
+    {
+        var catalog = Bc29();
+        catalog.InstalledAppFailure = new TimeoutException("Query timeout expired");
+        DatabaseInfo? info = null;
+        Assert.Throws<TimeoutException>(() => info = catalog.Probe());
+        Assert.Null(info);
+    }
+
+    static string FailedProbeResponse()
+    {
+        var catalog = Bc29();
+        catalog.InstalledAppFailure = new InvalidOperationException("XPrivateDiag Server=x;Password=XSecret");
+        return Protocol.Respond(() => catalog.Probe().AddMetadata(new { driverName = "x" }));
+    }
+
+    [Fact] public void Scenario_AC16_ProbeFailureReturnsSanitizedFailure() => Assert.Equal(Protocol.Failure, FailedProbeResponse());
+
+    [Fact]
+    public void Scenario_AC17_ProbeFailureLeaksNoDiagnostics()
+    {
+        string response = FailedProbeResponse();
+        Assert.DoesNotContain("XPrivateDiag", response);
+        Assert.DoesNotContain("XSecret", response);
+    }
+
+    [Fact]
+    public void Scenario_AC18_InstalledAppQueryRunsOnce()
+    {
+        var catalog = Bc29();
+        catalog.Probe();
+        Assert.Single(catalog.InstalledAppCalls());
+    }
+
+    [Fact]
+    public void Scenario_AC19_InstalledAppQueryBindsAppIds()
+    {
+        var catalog = Bc29();
+        catalog.Probe();
+        var call = Assert.Single(catalog.InstalledAppCalls());
+        Assert.Equal(new object?[] { Base, SystemApp }, call.Args);
+        Assert.All(call.Args, arg => Assert.IsType<Guid>(arg));
+        Assert.Contains("IN (?, ?)", call.Sql);
+        Assert.DoesNotContain(Base.ToString(), call.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(SystemApp.ToString(), call.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Scenario_AC20_FallbackSqlIsExactReadOnlySelect()
+    {
+        var catalog = Bc29();
+        catalog.Probe();
+        Assert.Equal(ExpectedFallbackSql, Assert.Single(catalog.InstalledAppCalls()).Sql);
+    }
+
+    [Fact]
+    public void Scenario_AC21_ProbeEmitsNoWrite()
+    {
+        var catalog = Bc29();
+        catalog.Probe();
+        Assert.NotEmpty(catalog.Calls);
+        foreach (var (sql, _) in catalog.Calls)
+        {
+            Assert.StartsWith("SELECT ", sql);
+            foreach (var verb in new[] { "INSERT", "UPDATE", "DELETE", "MERGE", "EXEC", "CREATE", "ALTER", "DROP", "GRANT" })
+                Assert.DoesNotContain(verb, sql, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void InstalledAppVersionPrefersBaseThenSystem()
+    {
+        Assert.Equal("29.0.54011.55407", DatabaseInfo.InstalledAppVersion([(SystemApp, 29, 0, 54000, 1), (Base, 29, 0, 54011, 55407)]));
+        Assert.Equal("29.0.54000.1", DatabaseInfo.InstalledAppVersion([(Other, 1, 2, 3, 4), (SystemApp, 29, 0, 54000, 1)]));
+        Assert.Equal("", DatabaseInfo.InstalledAppVersion([(Other, 1, 2, 3, 4)]));
+    }
+}
