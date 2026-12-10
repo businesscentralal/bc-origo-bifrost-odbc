@@ -38,29 +38,49 @@ public sealed class DatabaseInfo
         return response;
     }
 
+    /// <summary>Base Application, read first from [NAV App Installed App] when no $ndo$ version exists.</summary>
+    public static readonly Guid BaseApplicationId = new("437dbf0e-84ff-417a-965d-ed2bb9650972");
+    /// <summary>System Application, the fallback when Base Application is not installed.</summary>
+    public static readonly Guid SystemApplicationId = new("63ca2fa4-4f03-4f2b-a480-172fef340d3f");
+    public const string InstalledAppTable = "NAV App Installed App";
+
     /// <summary>SQL Server-only catalog reads; generic ODBC sources are never probed with T-SQL.</summary>
-    public static DatabaseInfo Probe(OdbcConnection connection, string dbms, int timeout)
+    public static DatabaseInfo Probe(OdbcConnection connection, string dbms, int timeout) =>
+        Probe((sql, args) =>
+        {
+            // Every probe command runs on the connection before any transaction, with the request timeout.
+            using var command = connection.CreateCommand();
+            command.CommandTimeout = timeout;
+            command.CommandText = sql;
+            for (int i = 0; i < args.Length; i++)
+                command.Parameters.AddWithValue("p" + i.ToString(CultureInfo.InvariantCulture), args[i] ?? DBNull.Value);
+            var rows = new List<object?[]>();
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var row = new object?[reader.FieldCount];
+                for (int i = 0; i < row.Length; i++)
+                    row[i] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                rows.Add(row);
+            }
+            return rows;
+        }, dbms);
+
+    /// <summary>
+    /// Read-only probe core. <paramref name="query"/> runs one SELECT with positional ODBC parameters and returns its rows.
+    /// Query failures propagate: a failed read is never an empty-version success.
+    /// </summary>
+    public static DatabaseInfo Probe(Func<string, object?[], IReadOnlyList<object?[]>> query, string dbms)
     {
         if (!dbms.Contains("SQL Server", StringComparison.OrdinalIgnoreCase)) return new();
-        var tables = new List<(string Schema, string Name)>();
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandTimeout = timeout;
-            command.CommandText = "SELECT s.name, t.name FROM sys.tables t INNER JOIN sys.schemas s ON s.schema_id = t.schema_id";
-            using var reader = command.ExecuteReader();
-            while (reader.Read()) tables.Add((reader.GetString(0), reader.GetString(1)));
-        }
+        var tables = query("SELECT s.name, t.name FROM sys.tables t INNER JOIN sys.schemas s ON s.schema_id = t.schema_id", [])
+            .Select(row => (Schema: Text(row[0]), Name: Text(row[1]))).ToList();
         var info = FromCatalog(tables.Select(t => t.Name));
-        using (var command = connection.CreateCommand())
+        var collation = query("SELECT CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')), CONVERT(int, COLLATIONPROPERTY(CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')), 'CodePage'))", []);
+        if (collation.Count > 0)
         {
-            command.CommandTimeout = timeout;
-            command.CommandText = "SELECT CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')), CONVERT(int, COLLATIONPROPERTY(CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')), 'CodePage'))";
-            using var reader = command.ExecuteReader();
-            if (reader.Read())
-            {
-                info.Collation = reader.IsDBNull(0) ? "" : reader.GetString(0);
-                info.CodePage = reader.IsDBNull(1) ? 0 : reader.GetInt32(1);
-            }
+            info.Collation = Text(collation[0][0]);
+            info.CodePage = collation[0][1] == null ? 0 : Convert.ToInt32(collation[0][1], CultureInfo.InvariantCulture);
         }
         if (!info.NavDatabase) return info;
         // Discover actual system-table columns before selecting a version. Never substitute
@@ -69,27 +89,46 @@ public sealed class DatabaseInfo
         foreach (var table in tables.Where(t => versionTables.Contains(t.Name, StringComparer.OrdinalIgnoreCase))
                      .OrderBy(t => Array.FindIndex(versionTables, name => name.Equals(t.Name, StringComparison.OrdinalIgnoreCase))))
         {
-            var columns = new List<string>();
-            using (var command = connection.CreateCommand())
-            {
-                command.CommandTimeout = timeout;
-                command.CommandText = "SELECT c.name FROM sys.columns c INNER JOIN sys.tables t ON t.object_id = c.object_id INNER JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE t.name = ? AND s.name = ?";
-                command.Parameters.AddWithValue("name", table.Name);
-                command.Parameters.AddWithValue("schema", table.Schema);
-                using var reader = command.ExecuteReader();
-                while (reader.Read()) columns.Add(reader.GetString(0));
-            }
+            var columns = query("SELECT c.name FROM sys.columns c INNER JOIN sys.tables t ON t.object_id = c.object_id INNER JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE t.name = ? AND s.name = ?",
+                [table.Name, table.Schema]).Select(row => Text(row[0])).ToList();
             string? column = VersionColumn(columns);
             if (column == null) continue;
-            using var versionCommand = connection.CreateCommand();
-            versionCommand.CommandTimeout = timeout;
-            versionCommand.CommandText = $"SELECT TOP (1) {Quote(column)} FROM {Quote(table.Schema)}.{Quote(table.Name)}";
-            info.PlatformVersion = Convert.ToString(versionCommand.ExecuteScalar(), CultureInfo.InvariantCulture) ?? "";
+            var version = query($"SELECT TOP (1) {Quote(column)} FROM {Quote(table.Schema)}.{Quote(table.Name)}", []);
+            info.PlatformVersion = version.Count > 0 ? Text(version[0][0]) : "";
             info.ClassifyVersion();
             if (info.PlatformVersion.Length > 0) break;
         }
+        if (info.PlatformVersion.Length > 0) return info;
+        // BC 29 tenants keep no version in $ndo$ tables: read the installed Base, else System, Application.
+        // Never report $ndo$tenantdatabaseproperty.versionno (a format number).
+        foreach (var table in tables.Where(t => t.Name.Equals(InstalledAppTable, StringComparison.OrdinalIgnoreCase)).Take(1))
+        {
+            var rows = query(InstalledAppSql(table.Schema), [BaseApplicationId, SystemApplicationId]);
+            info.PlatformVersion = InstalledAppVersion(rows.Select(row => (AppId(row[0]),
+                Convert.ToInt32(row[1], CultureInfo.InvariantCulture), Convert.ToInt32(row[2], CultureInfo.InvariantCulture),
+                Convert.ToInt32(row[3], CultureInfo.InvariantCulture), Convert.ToInt32(row[4], CultureInfo.InvariantCulture))));
+            info.ClassifyVersion();
+        }
         return info;
     }
+
+    /// <summary>One parameterized, read-only SELECT of the Base and System Application versions.</summary>
+    public static string InstalledAppSql(string schema) =>
+        $"SELECT [App ID],[Version Major],[Version Minor],[Version Build],[Version Revision] FROM {Quote(schema)}.{Quote(InstalledAppTable)} WHERE [App ID] IN (?, ?)";
+
+    /// <summary>Major.Minor.Build.Revision of Base Application, else System Application, else "".</summary>
+    public static string InstalledAppVersion(IEnumerable<(Guid AppId, int Major, int Minor, int Build, int Revision)> apps)
+    {
+        var list = apps.ToList();
+        foreach (var id in new[] { BaseApplicationId, SystemApplicationId })
+            foreach (var app in list.Where(app => app.AppId == id).Take(1))
+                return string.Create(CultureInfo.InvariantCulture, $"{app.Major}.{app.Minor}.{app.Build}.{app.Revision}");
+        return "";
+    }
+
+    private static Guid AppId(object? value) => value is Guid id ? id : Guid.Parse(Text(value));
+
+    private static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
 
     /// <summary>Matches only NAV/BC version fields, including the NAV 2009 R2 format number.</summary>
     public static string? VersionColumn(IEnumerable<string> columns) =>

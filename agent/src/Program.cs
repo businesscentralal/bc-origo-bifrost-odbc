@@ -16,17 +16,17 @@ public static class Program
         // The child has no host, logger or Azure clients. Its stdout is only the sanitized protocol.
         if (args.Length == 2 && args[0] == "--execute-request")
         {
+            string input;
             try
             {
-                var request = Protocol.Parse(await Protocol.ReadBoundedAsync(Console.OpenStandardInput(), CancellationToken.None));
-                var result = new Database(Settings.FromEnvironment()).Execute(request, args[1]);
-                string body = JsonSerializer.Serialize(result, Protocol.Json);
-                Console.Write(Encoding.UTF8.GetByteCount(body) <= Settings.MaxBytes ? body : Protocol.Failure);
+                input = await Protocol.ReadBoundedAsync(Console.OpenStandardInput(), CancellationToken.None);
             }
             catch
             {
                 Console.Write(Protocol.Failure);
+                return 0;
             }
+            Console.Write(Protocol.Respond(() => new Database(Settings.FromEnvironment()).Execute(Protocol.Parse(input), args[1])));
             return 0;
         }
         try
