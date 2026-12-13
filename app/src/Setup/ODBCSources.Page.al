@@ -6,7 +6,7 @@ namespace Origo.Bifrost.ODBC;
 page 73741274 "ODBC Sources ori"
 {
     Caption = 'ODBC Sources', Comment = 'is-IS=ODBC-uppsprettur';
-    ContextSensitiveHelpPage = 'odbc-sources.md';
+    ContextSensitiveHelpPage = 'odbc-sources';
     PageType = List;
     ApplicationArea = All;
     UsageCategory = Administration;

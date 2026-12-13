@@ -6,7 +6,7 @@ namespace Origo.Bifrost.ODBC;
 page 73741271 "ODBC Blob Container Card ori"
 {
     Caption = 'ODBC Blob Container', Comment = 'is-IS=ODBC blob-gámur';
-    ContextSensitiveHelpPage = 'odbc-blob-container.md';
+    ContextSensitiveHelpPage = 'odbc-blob-container';
     PageType = Card;
     ApplicationArea = All;
     SourceTable = "ODBC Blob Container ori";

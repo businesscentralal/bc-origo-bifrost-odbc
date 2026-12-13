@@ -6,7 +6,7 @@ namespace Origo.Bifrost.ODBC;
 page 73741273 "ODBC Source Card ori"
 {
     Caption = 'ODBC Source', Comment = 'is-IS=ODBC-uppspretta';
-    ContextSensitiveHelpPage = 'odbc-source.md';
+    ContextSensitiveHelpPage = 'odbc-source';
     PageType = Card;
     ApplicationArea = All;
     SourceTable = "ODBC Source ori";
