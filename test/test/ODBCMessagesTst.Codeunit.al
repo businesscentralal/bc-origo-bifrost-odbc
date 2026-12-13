@@ -1024,7 +1024,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         // [GIVEN] An embedded stored secret that is itself longer than the diagnostic bound.
         Relay.Get(Source."Relay Connection Code");
         LongSecret := LongText;
-        Secrets.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, LongSecret);
+        Secrets.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, LongSecret, StrLen(LongText));
         Clear(Payload);
         Clear(Row);
         Clear(Rows);

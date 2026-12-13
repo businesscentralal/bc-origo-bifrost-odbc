@@ -647,6 +647,88 @@ codeunit 98102 "ODBC Setup Tst ori"
         Cleanup();
     end;
 
+    /// <summary>#50 AC2: a 65,536-character legitimate cell is returned unchanged with bounded work (no all-substring scan).</summary>
+    [Test]
+    procedure Scenario_50_LongLegitimateCellBounded()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Cell: Text;
+        Started: DateTime;
+        Elapsed: Duration;
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateSource(Source);
+        SetKnownSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, 'Kq9-relay-sas-key-0123456789abcdefABCDEF==');
+        Cell := PadStr('', 65536, 'x');
+        Started := CurrentDateTime();
+        Assert.IsTrue(SecretMgt.RedactValue(Source, Cell) = Cell, 'A long legitimate cell must stay unchanged.');
+        Elapsed := CurrentDateTime() - Started;
+        // Work bound: 65,536 positions x 1 configured length, not 65,536*65,537/2 substrings.
+        Assert.IsTrue(Elapsed < 120000, 'Redaction of a 65,536-character cell must be bounded.');
+        Cleanup();
+    end;
+
+    /// <summary>#50 AC3: whole, embedded, repeated, overlapping and Unicode secrets from source, relay and blob settings are removed.</summary>
+    [Test]
+    procedure Scenario_50_SecretsStillRemoved()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
+        Chunked: Text;
+        LongSecret: Text;
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateBlob(Blob);
+        CreateSource(Source);
+        SetKnownSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, 'relay-漢字-ékey');
+        SetKnownSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, 'aaaa');
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
+        Chunked := PadStr('', 900, 'c') + 'tail漢';
+        SecretMgt.SetConnectionText(Source.SystemId, Chunked);
+        Assert.AreEqual('[redacted]', SecretMgt.RedactValue(Source, 'relay-漢字-ékey'), 'Whole relay value');
+        Assert.AreEqual('x [redacted] y [redacted][redacted] z', SecretMgt.RedactValue(Source, 'x relay-漢字-ékey y relay-漢字-ékeyrelay-漢字-ékey z'), 'Embedded and repeated relay secret');
+        Assert.AreEqual('[redacted][redacted]b', SecretMgt.RedactValue(Source, 'aaaaaaaab'), 'Repeated blob secret');
+        Assert.AreEqual('[redacted]aaab', SecretMgt.RedactValue(Source, 'aaaaaaab'), 'Overlapping occurrence is consumed left to right');
+        Assert.AreEqual('k=[redacted];', SecretMgt.RedactValue(Source, 'k=0123456789abcdef;'), 'Envelope key embedded');
+        Assert.AreEqual('q [redacted] q', SecretMgt.RedactValue(Source, 'q ' + Chunked + ' q'), 'Chunked connection string embedded');
+        LongSecret := 'plain 漢 text and https://public.invalid/a?b=c stay';
+        Assert.AreEqual(LongSecret, SecretMgt.RedactValue(Source, LongSecret), 'Nonsecret text, URLs and Unicode are unchanged');
+        Cleanup();
+    end;
+
+    /// <summary>#50: a secret stored without a length (3-argument SetSecret) is still removed when embedded.</summary>
+    [Test]
+    procedure Scenario_50_UnknownLengthSecretRemoved()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Secret: SecretText;
+        SecretValue: Text;
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateSource(Source);
+        SecretValue := 'legacy-secret-9';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret);
+        Assert.AreEqual('a[redacted]b', SecretMgt.RedactValue(Source, 'alegacy-secret-9b'), 'Unknown-length secret embedded');
+        SecretMgt.DeleteSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey);
+        Assert.AreEqual('alegacy-secret-9b', SecretMgt.RedactValue(Source, 'alegacy-secret-9b'), 'Deleted secret no longer matches');
+        Cleanup();
+    end;
+
+    local procedure SetKnownSecret(OwnerId: Guid; Kind: Enum "ODBC Secret Kind ori"; Value: Text)
+    var
+        Secret: SecretText;
+    begin
+        Secret := Value;
+        SecretMgt.SetSecret(OwnerId, Kind, Secret, StrLen(Value));
+    end;
+
     local procedure AssertConnectionRemoved(OwnerId: Guid)
     var
         StoredSecret: SecretText;

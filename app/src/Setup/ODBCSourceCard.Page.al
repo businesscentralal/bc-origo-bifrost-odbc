@@ -240,7 +240,7 @@ page 73741273 "ODBC Source Card ori"
             if SecretKind = SecretKind::ConnectionString then
                 SecretMgt.SetConnectionText(Rec.SystemId, SecretEntry.GetSecretText())
             else
-                SecretMgt.SetSecret(Rec.SystemId, SecretKind, SecretEntry.GetSecret());
+                SecretMgt.SetSecret(Rec.SystemId, SecretKind, SecretEntry.GetSecret(), StrLen(SecretEntry.GetSecretText()));
         UpdateIndicators();
     end;
 
