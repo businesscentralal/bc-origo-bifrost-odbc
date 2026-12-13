@@ -277,9 +277,10 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     /// <summary>Removes every exact stored secret from a value with work bounded by StrLen(Message) times the number of distinct secret lengths.</summary>
     /// <remarks>
     /// Work bound: one whole-value HMAC plus at most StrLen(Message) * L window HMACs, where L is the number of distinct configured secret lengths
-    /// (lengths are stored beside the secret, they are not secret). A secret stored without a length (set before #50 or by a caller that does not know it)
-    /// counts as every length 1..UnknownLengthScanMax, so L never exceeds UnknownLengthScanMax + the known lengths. The earlier scan hashed every
-    /// substring, StrLen*(StrLen+1)/2 HMACs. Matching is still HMAC equality on the secret key; no secret is unwrapped.
+    /// (lengths are stored beside the secret, they are not secret). A secret stored without a length (set before #50, or by a caller of the
+    /// three-argument SetSecret) may have any length, so while one is configured the complete earlier scan runs instead: every substring, at most
+    /// StrLen*(StrLen+1)/2 HMACs. Saving the secret again on its card records the length and restores the bounded path.
+    /// Matching is still HMAC equality on the secret key; no secret is unwrapped.
     /// </remarks>
     [NonDebuggable]
     local procedure RemoveSecrets(Source: Record "ODBC Source ori"; Message: Text): Text
@@ -318,22 +319,31 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)) then
             exit(RedactedTok);
         MessageLength := StrLen(Message);
-        if UnknownLength then
-            for WindowLength := 1 to UnknownLengthScanMax() do
-                if not Lengths.Contains(WindowLength) then
-                    Lengths.Add(WindowLength);
         Lengths := SortAscending(Lengths);
         StartIndex := 1;
         CopiedUpTo := 0;
         while StartIndex <= MessageLength do begin
             MatchLength := 0;
-            // Longest configured length first, as the earlier scan preferred the longest match.
-            for LengthIndex := Lengths.Count() downto 1 do begin
-                WindowLength := Lengths.Get(LengthIndex);
-                if (MatchLength = 0) and (StartIndex + WindowLength - 1 <= MessageLength) then begin
+            if UnknownLength then begin
+                // A secret without a stored length may have any length: keep the complete earlier scan (longest match first).
+                WindowLength := MessageLength - StartIndex + 1;
+                while (MatchLength = 0) and (WindowLength > 0) do begin
                     CandidateSecret := CopyStr(Message, StartIndex, WindowLength);
                     if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)) then
                         MatchLength := WindowLength;
+                    WindowLength -= 1;
+                end;
+            end else begin
+                // Longest configured length first, as the earlier scan preferred the longest match.
+                LengthIndex := Lengths.Count();
+                while (MatchLength = 0) and (LengthIndex > 0) do begin
+                    WindowLength := Lengths.Get(LengthIndex);
+                    if StartIndex + WindowLength - 1 <= MessageLength then begin
+                        CandidateSecret := CopyStr(Message, StartIndex, WindowLength);
+                        if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)) then
+                            MatchLength := WindowLength;
+                    end;
+                    LengthIndex -= 1;
                 end;
             end;
             if MatchLength > 0 then begin
@@ -367,11 +377,6 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             else
                 Sorted.Insert(Position, Value);
         end;
-    end;
-
-    local procedure UnknownLengthScanMax(): Integer
-    begin
-        exit(256);
     end;
 
     local procedure MaxScanLength(): Integer

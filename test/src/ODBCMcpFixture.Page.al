@@ -85,7 +85,7 @@ page 98141 "ODBC MCP Fixture ori"
         end;
         FakeText := 'fake-relay-key';
         Fixture := FakeText;
-        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture);
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture, StrLen(FakeText));
         Rec."Relay Connection Code" := Relay.Code;
         Rec.Transport := Rec.Transport::Mock;
         Rec."AES Vector" := 'MDEyMzQ1Njc4OWFiY2RlZg==';
@@ -94,10 +94,10 @@ page 98141 "ODBC MCP Fixture ori"
         Rec.Insert(true);
         FakeText := 'MDEyMzQ1Njc4OWFiY2RlZg==';
         Fixture := FakeText;
-        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture);
+        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture, StrLen(FakeText));
         FakeText := 'Driver={Mock};Server=example.invalid;Password=x-unit-only;';
         Fixture := FakeText;
-        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture);
+        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture, StrLen(FakeText));
         exit(false);
     end;
 

@@ -721,6 +721,29 @@ codeunit 98102 "ODBC Setup Tst ori"
         Cleanup();
     end;
 
+    /// <summary>#50 AC3/AC4: an embedded secret over 256 characters stored without a length is still removed; nonmatching text stays exact.</summary>
+    [Test]
+    procedure Scenario_50_UnknownLengthLongEmbeddedSecretRemoved()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Secret: SecretText;
+        SecretValue: Text;
+        Plain: Text;
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateSource(Source);
+        SecretValue := PadStr('synthetic-legacy-', 300, 'k') + '漢';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret);
+        Assert.AreEqual('<a>[redacted]</a>', SecretMgt.RedactValue(Source, '<a>' + SecretValue + '</a>'), 'Embedded unknown-length secret over 256 characters');
+        Assert.AreEqual('x[redacted]y[redacted]', SecretMgt.RedactValue(Source, 'x' + SecretValue + 'y' + SecretValue), 'Repeated unknown-length secret over 256 characters');
+        Plain := PadStr('synthetic-legacy-', 300, 'k') + '字 stays';
+        Assert.AreEqual(Plain, SecretMgt.RedactValue(Source, Plain), 'Nonmatching text stays exact');
+        Cleanup();
+    end;
+
     local procedure SetKnownSecret(OwnerId: Guid; Kind: Enum "ODBC Secret Kind ori"; Value: Text)
     var
         Secret: SecretText;

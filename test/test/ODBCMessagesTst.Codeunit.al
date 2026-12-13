@@ -1105,6 +1105,47 @@ codeunit 98140 "ODBC Messages Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Issue 50 AC1: the row sanitizer alone returns the unchanged 1,806-character XML cell within 5 seconds in LCID 1033 (test duration = sanitizer time).</summary>
+    [Test]
+    procedure Scenario_50_SanitizeLongXmlCell_1033()
+    begin
+        Initialize(1033);
+        VerifySanitizeLongXmlCell();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 50 AC1 sanitizer timing in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_50_SanitizeLongXmlCell_1039()
+    begin
+        Initialize(1039);
+        VerifySanitizeLongXmlCell();
+        Cleanup();
+    end;
+
+    local procedure VerifySanitizeLongXmlCell()
+    var
+        Source: Record "ODBC Source ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Xml: Text;
+        Started: DateTime;
+        ElapsedMs: Duration;
+    begin
+        Xml := LongXmlCell();
+        Source.Get('XODBCMSG');
+        Started := CurrentDateTime();
+        Assert.AreEqual(Xml, SecretMgt.RedactValue(Source, Xml), 'Nonmatching XML cell is unchanged by the sanitizer');
+        ElapsedMs := CurrentDateTime() - Started;
+        Assert.IsTrue(ElapsedMs < 5000, 'Sanitizing one 1,806-character cell finishes within 5 seconds');
+    end;
+
+    local procedure LongXmlCell() Xml: Text
+    begin
+        while StrLen(Xml) < 1806 do
+            Xml += '<item id="' + Format(StrLen(Xml)) + '">value</item>';
+        Xml := CopyStr(Xml, 1, 1806);
+    end;
+
     local procedure VerifyQueryRunLongXmlCell()
     var
         Reply: JsonObject;
@@ -1112,9 +1153,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Started: DateTime;
         ElapsedMs: Duration;
     begin
-        while StrLen(Xml) < 1806 do
-            Xml += '<item id="' + Format(StrLen(Xml)) + '">value</item>';
-        Xml := CopyStr(Xml, 1, 1806);
+        Xml := LongXmlCell();
         Mock.SetResponse('{"columns":["doc"],"rows":[{"doc":"' + Xml.Replace('"', '\"') + '"}]}');
         Started := CurrentDateTime();
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT doc FROM demo","maxRows":1}');
