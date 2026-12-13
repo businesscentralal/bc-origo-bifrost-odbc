@@ -17,6 +17,17 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     /// <param name="Value">The secret value.</param>
     procedure SetSecret(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; Value: SecretText)
     begin
+        SetSecret(OwnerId, SecretKind, Value, 0);
+    end;
+
+    /// <summary>Stores a secret together with its character count, so response redaction does bounded work.</summary>
+    /// <remarks>The count is not a secret. A SecretText cannot report its own length, so callers that know it pass it here; without it (0) redaction falls back to the bounded unknown-length scan.</remarks>
+    /// <param name="OwnerId">SystemId of the setup record that owns the secret.</param>
+    /// <param name="SecretKind">Which secret of the record.</param>
+    /// <param name="Value">The secret value.</param>
+    /// <param name="ValueLength">Number of characters of the value, or 0 when unknown.</param>
+    procedure SetSecret(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; Value: SecretText; ValueLength: Integer)
+    begin
         if Value.IsEmpty() then begin
             DeleteSecret(OwnerId, SecretKind);
             exit;
@@ -24,7 +35,35 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         if SecretKind = SecretKind::ConnectionString then
             DeleteConnectionChunks(OwnerId);
         IsolatedStorage.Set(StorageKey(OwnerId, SecretKind), Value, DataScope::Company);
+        StoreLength(OwnerId, SecretKind, ValueLength);
         InvalidateDatabaseInfo(OwnerId, SecretKind);
+    end;
+
+    local procedure StoreLength(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; ValueLength: Integer)
+    begin
+        if ValueLength > 0 then
+            IsolatedStorage.Set(LengthKey(OwnerId, SecretKind), Format(ValueLength, 0, 9), DataScope::Company)
+        else
+            if IsolatedStorage.Contains(LengthKey(OwnerId, SecretKind), DataScope::Company) then
+                IsolatedStorage.Delete(LengthKey(OwnerId, SecretKind), DataScope::Company);
+    end;
+
+    local procedure LengthKey(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"): Text
+    begin
+        exit(StorageKey(OwnerId, SecretKind) + '-L');
+    end;
+
+    [NonDebuggable]
+    local procedure GetLength(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"): Integer
+    var
+        Stored: Text;
+        ValueLength: Integer;
+    begin
+        if not IsolatedStorage.Get(LengthKey(OwnerId, SecretKind), DataScope::Company, Stored) then
+            exit(0);
+        if not Evaluate(ValueLength, Stored, 9) then
+            exit(0);
+        exit(ValueLength);
     end;
 
     /// <summary>Returns whether the secret is stored. The value itself is never returned.</summary>
@@ -50,6 +89,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             DeleteConnectionChunks(OwnerId);
         if HasSecret(OwnerId, SecretKind) then
             IsolatedStorage.Delete(StorageKey(OwnerId, SecretKind), DataScope::Company);
+        StoreLength(OwnerId, SecretKind, 0);
         InvalidateDatabaseInfo(OwnerId, SecretKind);
     end;
 
@@ -78,6 +118,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             SecretKind := Enum::"ODBC Secret Kind ori".FromInteger(KindOrdinal);
             if HasSecret(OwnerId, SecretKind) then
                 IsolatedStorage.Delete(StorageKey(OwnerId, SecretKind), DataScope::Company);
+            StoreLength(OwnerId, SecretKind, 0);
         end;
     end;
 
@@ -135,6 +176,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             Offset += 200;
         end;
         IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), ChunkedConnectionTok, DataScope::Company);
+        StoreLength(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString, StrLen(Value));
     end;
 
     local procedure ConnectionChunkKey(OwnerId: Guid; ChunkIndex: Integer): Text
@@ -199,6 +241,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             IsolatedStorage.SetEncrypted(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), Value, DataScope::Company)
         else
             IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), Value, DataScope::Company);
+        StoreLength(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey, StrLen(Value));
     end;
 
     /// <summary>Removes every exact stored secret from a bounded, untrusted diagnostic without unwrapping credentials.</summary>
@@ -231,59 +274,109 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         exit(RemoveSecrets(Source, Value));
     end;
 
+    /// <summary>Removes every exact stored secret from a value with work bounded by StrLen(Message) times the number of distinct secret lengths.</summary>
+    /// <remarks>
+    /// Work bound: one whole-value HMAC plus at most StrLen(Message) * L window HMACs, where L is the number of distinct configured secret lengths
+    /// (lengths are stored beside the secret, they are not secret). A secret stored without a length (set before #50, or by a caller of the
+    /// three-argument SetSecret) may have any length, so while one is configured the complete earlier scan runs instead: every substring, at most
+    /// StrLen*(StrLen+1)/2 HMACs. Saving the secret again on its card records the length and restores the bounded path.
+    /// Matching is still HMAC equality on the secret key; no secret is unwrapped.
+    /// </remarks>
     [NonDebuggable]
     local procedure RemoveSecrets(Source: Record "ODBC Source ori"; Message: Text): Text
     var
         Relay: Record "ODBC Relay Connection ori";
         Blob: Record "ODBC Blob Container ori";
         Cryptography: Codeunit System.Security.Encryption."Cryptography Management";
+        Builder: TextBuilder;
         Kind: Enum "ODBC Secret Kind ori";
         Fingerprints: List of [Text];
+        Lengths: List of [Integer];
         Ordinal: Integer;
         StartIndex: Integer;
-        EndIndex: Integer;
+        CopiedUpTo: Integer;
+        LengthIndex: Integer;
+        WindowLength: Integer;
         MatchLength: Integer;
-        Candidate: Text;
-        Result: Text;
+        MessageLength: Integer;
+        UnknownLength: Boolean;
         CandidateSecret: SecretText;
     begin
         if Message = '' then
             exit(Message);
         foreach Ordinal in Kind.Ordinals() do begin
             Kind := Enum::"ODBC Secret Kind ori".FromInteger(Ordinal);
-            AddFingerprint(GetSecret(Source.SystemId, Kind), Fingerprints);
+            AddFingerprint(Source.SystemId, Kind, Fingerprints, Lengths, UnknownLength);
             if Relay.Get(Source."Relay Connection Code") then
-                AddFingerprint(GetSecret(Relay.SystemId, Kind), Fingerprints);
+                AddFingerprint(Relay.SystemId, Kind, Fingerprints, Lengths, UnknownLength);
             if Blob.Get(Source."Blob Container Code") then
-                AddFingerprint(GetSecret(Blob.SystemId, Kind), Fingerprints);
+                AddFingerprint(Blob.SystemId, Kind, Fingerprints, Lengths, UnknownLength);
         end;
         if Fingerprints.Count() = 0 then
             exit(Message);
         // A value that is exactly a stored secret of any length is always removed.
         CandidateSecret := Message;
-        if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String('ODBC diagnostic comparison v1', CandidateSecret, 2)) then
+        if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)) then
             exit(RedactedTok);
+        MessageLength := StrLen(Message);
+        Lengths := SortAscending(Lengths);
         StartIndex := 1;
-        while StartIndex <= StrLen(Message) do begin
+        CopiedUpTo := 0;
+        while StartIndex <= MessageLength do begin
             MatchLength := 0;
-            // Scan the complete value: stored secrets may themselves exceed the diagnostic limit.
-            // HMAC equality compares secret keys without obtaining their plaintext or length.
-            for EndIndex := StrLen(Message) downto StartIndex do
-                if MatchLength = 0 then begin
-                    Candidate := CopyStr(Message, StartIndex, EndIndex - StartIndex + 1);
-                    CandidateSecret := Candidate;
-                    if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String('ODBC diagnostic comparison v1', CandidateSecret, 2)) then
-                        MatchLength := EndIndex - StartIndex + 1;
+            if UnknownLength then begin
+                // A secret without a stored length may have any length: keep the complete earlier scan (longest match first).
+                WindowLength := MessageLength - StartIndex + 1;
+                while (MatchLength = 0) and (WindowLength > 0) do begin
+                    CandidateSecret := CopyStr(Message, StartIndex, WindowLength);
+                    if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)) then
+                        MatchLength := WindowLength;
+                    WindowLength -= 1;
                 end;
-            if MatchLength > 0 then begin
-                Result += RedactedTok;
-                StartIndex += MatchLength;
             end else begin
-                Result += CopyStr(Message, StartIndex, 1);
-                StartIndex += 1;
+                // Longest configured length first, as the earlier scan preferred the longest match.
+                LengthIndex := Lengths.Count();
+                while (MatchLength = 0) and (LengthIndex > 0) do begin
+                    WindowLength := Lengths.Get(LengthIndex);
+                    if StartIndex + WindowLength - 1 <= MessageLength then begin
+                        CandidateSecret := CopyStr(Message, StartIndex, WindowLength);
+                        if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)) then
+                            MatchLength := WindowLength;
+                    end;
+                    LengthIndex -= 1;
+                end;
             end;
+            if MatchLength > 0 then begin
+                Builder.Append(CopyStr(Message, CopiedUpTo + 1, StartIndex - CopiedUpTo - 1));
+                Builder.Append(RedactedTok);
+                StartIndex += MatchLength;
+                CopiedUpTo := StartIndex - 1;
+            end else
+                StartIndex += 1;
         end;
-        exit(Result);
+        if CopiedUpTo = 0 then
+            exit(Message);
+        Builder.Append(CopyStr(Message, CopiedUpTo + 1));
+        exit(Builder.ToText());
+    end;
+
+    local procedure SortAscending(Values: List of [Integer]) Sorted: List of [Integer]
+    var
+        Value: Integer;
+        Position: Integer;
+    begin
+        foreach Value in Values do begin
+            Position := Sorted.Count() + 1;
+            while Position > 1 do
+                if Sorted.Get(Position - 1) > Value then
+                    Position -= 1
+                else
+                    break;
+            if Position > Sorted.Count() then
+                Sorted.Add(Value)
+            else
+                Sorted.Insert(Position, Value);
+        end;
     end;
 
     local procedure MaxScanLength(): Integer
@@ -292,12 +385,22 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     end;
 
     [NonDebuggable]
-    local procedure AddFingerprint(Value: SecretText; var Fingerprints: List of [Text])
+    local procedure AddFingerprint(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; var Fingerprints: List of [Text]; var Lengths: List of [Integer]; var UnknownLength: Boolean)
     var
         Cryptography: Codeunit System.Security.Encryption."Cryptography Management";
+        Value: SecretText;
+        ValueLength: Integer;
     begin
-        if not Value.IsEmpty() then
-            Fingerprints.Add(Cryptography.GenerateHashAsBase64String('ODBC diagnostic comparison v1', Value, 2));
+        Value := GetSecret(OwnerId, SecretKind);
+        if Value.IsEmpty() then
+            exit;
+        Fingerprints.Add(Cryptography.GenerateHashAsBase64String(ComparisonTok, Value, 2));
+        ValueLength := GetLength(OwnerId, SecretKind);
+        if ValueLength = 0 then
+            UnknownLength := true
+        else
+            if not Lengths.Contains(ValueLength) then
+                Lengths.Add(ValueLength);
     end;
 
     /// <summary>Encrypts the connection string while retaining SecretText protection through the wire boundary.</summary>
@@ -328,4 +431,5 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         ChunkedConnectionTok: Label 'ODBC-CHUNKS-V1', Locked = true;
         ConnectionLimitErr: Label 'The connection string must not exceed 1000 characters.', Comment = 'is-IS=Tengistrengurinn má ekki vera lengri en 1000 stafir.';
         RedactedTok: Label '[redacted]', Locked = true;
+        ComparisonTok: Label 'ODBC diagnostic comparison v1', Locked = true;
 }

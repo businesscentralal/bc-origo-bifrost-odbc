@@ -1024,7 +1024,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         // [GIVEN] An embedded stored secret that is itself longer than the diagnostic bound.
         Relay.Get(Source."Relay Connection Code");
         LongSecret := LongText;
-        Secrets.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, LongSecret);
+        Secrets.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, LongSecret, StrLen(LongText));
         Clear(Payload);
         Clear(Row);
         Clear(Rows);
@@ -1085,6 +1085,83 @@ codeunit 98140 "ODBC Messages Tst ori"
         Initialize(1039);
         VerifyReadRoleSourceTest();
         Cleanup();
+    end;
+
+    /// <summary>Issue 50 AC1: a complete Query.Run with an unchanged 1,806-character XML cell returns it exact, well below the 180-second client cap, in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_50_QueryRunLongXmlCell_1033()
+    begin
+        Initialize(1033);
+        VerifyQueryRunLongXmlCell();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 50 AC1 in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_50_QueryRunLongXmlCell_1039()
+    begin
+        Initialize(1039);
+        VerifyQueryRunLongXmlCell();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 50 AC1: the row sanitizer alone returns the unchanged 1,806-character XML cell within 5 seconds in LCID 1033 (test duration = sanitizer time).</summary>
+    [Test]
+    procedure Scenario_50_SanitizeLongXmlCell_1033()
+    begin
+        Initialize(1033);
+        VerifySanitizeLongXmlCell();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 50 AC1 sanitizer timing in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_50_SanitizeLongXmlCell_1039()
+    begin
+        Initialize(1039);
+        VerifySanitizeLongXmlCell();
+        Cleanup();
+    end;
+
+    local procedure VerifySanitizeLongXmlCell()
+    var
+        Source: Record "ODBC Source ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Xml: Text;
+        Started: DateTime;
+        ElapsedMs: Duration;
+    begin
+        Xml := LongXmlCell();
+        Source.Get('XODBCMSG');
+        Started := CurrentDateTime();
+        Assert.AreEqual(Xml, SecretMgt.RedactValue(Source, Xml), 'Nonmatching XML cell is unchanged by the sanitizer');
+        ElapsedMs := CurrentDateTime() - Started;
+        Assert.IsTrue(ElapsedMs < 5000, 'Sanitizing one 1,806-character cell finishes within 5 seconds');
+    end;
+
+    local procedure LongXmlCell() Xml: Text
+    begin
+        while StrLen(Xml) < 1806 do
+            Xml += '<item id="' + Format(StrLen(Xml)) + '">value</item>';
+        Xml := CopyStr(Xml, 1, 1806);
+    end;
+
+    local procedure VerifyQueryRunLongXmlCell()
+    var
+        Reply: JsonObject;
+        Xml: Text;
+        Started: DateTime;
+        ElapsedMs: Duration;
+    begin
+        Xml := LongXmlCell();
+        Mock.SetResponse('{"columns":["doc"],"rows":[{"doc":"' + Xml.Replace('"', '\"') + '"}]}');
+        Started := CurrentDateTime();
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT doc FROM demo","maxRows":1}');
+        ElapsedMs := CurrentDateTime() - Started;
+        AssertSuccess(Reply);
+        Assert.AreEqual(Xml, Reply.GetArray('rows').GetObject(0).GetText('doc'), 'Nonmatching XML cell returned unchanged');
+        Assert.IsTrue(ElapsedMs < 180000, 'Complete Query.Run finishes below the 180-second client cap');
+        Assert.IsTrue(ElapsedMs < 30000, 'Complete Query.Run with one 1,806-character cell stays bounded');
     end;
 
     local procedure VerifyDataPreserved()
@@ -1959,7 +2036,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Relay.Insert(true);
         FakeText := 'fake-relay-key';
         Fixture := FakeText;
-        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture);
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture, StrLen(FakeText));
         Source.Code := 'XODBCMSG';
         Source."Relay Connection Code" := Relay.Code;
         Source."AES Vector" := FakeKeyLbl;
@@ -1970,11 +2047,11 @@ codeunit 98140 "ODBC Messages Tst ori"
         Source.Insert(true);
         FakeText := FakeKeyLbl;
         Fixture := FakeText;
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture);
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture, StrLen(FakeText));
         SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
         FakeText := FakeConnectionLbl;
         Fixture := FakeText;
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture);
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture, StrLen(FakeText));
     end;
 
     local procedure Cleanup()
