@@ -96,7 +96,7 @@ page 73741269 "ODBC Relay Connection Card ori"
         if Rec.Code = '' then
             Error(SaveFirstErr);
         if SecretEntry.RunModal() = Action::OK then
-            SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, SecretEntry.GetSecret(), StrLen(SecretEntry.GetSecretText()));
+            SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, SecretEntry.GetSecretText());
         UpdateIndicator();
     end;
 
