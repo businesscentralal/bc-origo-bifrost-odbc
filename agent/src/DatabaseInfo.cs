@@ -87,7 +87,7 @@ public sealed class DatabaseInfo
         // replaced by underscores. Only an absent Company table keeps the prefix-derived names; a failed read propagates.
         var company = tables.Where(t => t.Name.Equals("Company", StringComparison.OrdinalIgnoreCase))
             .OrderBy(t => t.Schema.Equals("dbo", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(t => t.Schema, StringComparer.Ordinal).ThenBy(t => t.Name, StringComparer.Ordinal).Cast<(string Schema, string Name)?>().FirstOrDefault();
+            .ThenBy(t => t.Schema, StringComparer.Ordinal).ThenBy(t => t.Name, StringComparer.Ordinal).Select(t => ((string Schema, string Name)?)t).FirstOrDefault();
         if (company != null)
             info.Companies = query($"SELECT [Name] FROM {Quote(company.Value.Schema)}.{Quote(company.Value.Name)}", [])
                 .Select(row => Text(row[0])).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();

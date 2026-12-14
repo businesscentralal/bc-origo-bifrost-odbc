@@ -636,6 +636,225 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
 
     end;
 
+    /// <summary>#68 AC01_ModelessPolicySendsAuto, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC01_ModelessPolicySendsAuto_1033()
+    begin
+        Initialize(1033);
+        VerifyModelessPolicySendsAuto();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC01_ModelessPolicySendsAuto, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC01_ModelessPolicySendsAuto_1039()
+    begin
+        Initialize(1039);
+        VerifyModelessPolicySendsAuto();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC02_ModelessPolicyKeepsCodePage, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC02_ModelessPolicyKeepsCodePage_1033()
+    begin
+        Initialize(1033);
+        VerifyModelessPolicyKeepsCodePage();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC02_ModelessPolicyKeepsCodePage, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC02_ModelessPolicyKeepsCodePage_1039()
+    begin
+        Initialize(1039);
+        VerifyModelessPolicyKeepsCodePage();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC03_ModelessPolicyOlderAgentStatus, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC03_ModelessPolicyOlderAgentStatus_1033()
+    begin
+        Initialize(1033);
+        VerifyModelessPolicyOlderAgentStatus();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC03_ModelessPolicyOlderAgentStatus, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC03_ModelessPolicyOlderAgentStatus_1039()
+    begin
+        Initialize(1039);
+        VerifyModelessPolicyOlderAgentStatus();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC04_ModelessPolicyDecodedCell, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC04_ModelessPolicyDecodedCell_1033()
+    begin
+        Initialize(1033);
+        VerifyModelessPolicyDecodedCell();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC04_ModelessPolicyDecodedCell, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC04_ModelessPolicyDecodedCell_1039()
+    begin
+        Initialize(1039);
+        VerifyModelessPolicyDecodedCell();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC05_ExplicitNoneUnchanged, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC05_ExplicitNoneUnchanged_1033()
+    begin
+        Initialize(1033);
+        VerifyExplicitNoneUnchanged();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC05_ExplicitNoneUnchanged, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC05_ExplicitNoneUnchanged_1039()
+    begin
+        Initialize(1039);
+        VerifyExplicitNoneUnchanged();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC06_EmptyPolicyOmitted, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC06_EmptyPolicyOmitted_1033()
+    begin
+        Initialize(1033);
+        VerifyEmptyPolicyOmitted();
+        Cleanup();
+    end;
+
+    /// <summary>#68 AC06_EmptyPolicyOmitted, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC06_EmptyPolicyOmitted_1039()
+    begin
+        Initialize(1039);
+        VerifyEmptyPolicyOmitted();
+        Cleanup();
+    end;
+
+    /// <summary>#68 68_ColumnsAndCallerUnchanged, LCID 1033.</summary>
+    [Test]
+    procedure Scenario_68_ColumnsAndCallerUnchanged_1033()
+    begin
+        Initialize(1033);
+        VerifyColumnsAndCallerUnchanged();
+        Cleanup();
+    end;
+
+    /// <summary>#68 68_ColumnsAndCallerUnchanged, LCID 1039.</summary>
+    [Test]
+    procedure Scenario_68_ColumnsAndCallerUnchanged_1039()
+    begin
+        Initialize(1039);
+        VerifyColumnsAndCallerUnchanged();
+        Cleanup();
+    end;
+
+    local procedure QueryWithPolicy(Policy: JsonObject) Request: JsonObject
+    var
+        Client: Codeunit "ODBC Client ori";
+        Reader: Codeunit "ODBC Reader ori";
+        Parameters: JsonArray;
+        DecodingStatus: Text;
+    begin
+        Mock.SetResponse('{"columns":["Note"],"rows":[{"Note":"AAEC"}]}');
+        Client.Query('XODBCMSG', 'SELECT Note FROM demo', Parameters, 1, Policy, Reader, DecodingStatus);
+        Assert.AreEqual(1, Mock.GetRequest(Request), 'One transport call');
+    end;
+
+    local procedure VerifyModelessPolicySendsAuto()
+    var
+        Policy: JsonObject;
+        Request: JsonObject;
+    begin
+        Policy.ReadFrom('{"codePage":1252}');
+        Request := QueryWithPolicy(Policy);
+        Assert.AreEqual('auto', Request.GetObject('blobDecoding').GetText('mode'), 'Mode-less policy sent explicitly as auto');
+    end;
+
+    local procedure VerifyModelessPolicyKeepsCodePage()
+    var
+        Policy: JsonObject;
+        Request: JsonObject;
+    begin
+        Policy.ReadFrom('{"codePage":1252}');
+        Request := QueryWithPolicy(Policy);
+        Assert.AreEqual(1252, Request.GetObject('blobDecoding').GetInteger('codePage'), 'Caller code page preserved');
+        Assert.IsFalse(Policy.Contains('mode'), 'Caller policy is not mutated');
+    end;
+
+    local procedure VerifyModelessPolicyOlderAgentStatus()
+    var
+        Reply: JsonObject;
+    begin
+        Mock.SetResponse('{"columns":["Note"],"rows":[{"Note":"AAEC"}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT Note FROM demo","blobDecoding":{"codePage":1252}}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('unsupported by agent', Reply.GetText('blobDecoding'), 'Normalized mode participates in status detection');
+    end;
+
+    local procedure VerifyModelessPolicyDecodedCell()
+    var
+        Source: Record "ODBC Source ori";
+        Reply: JsonObject;
+    begin
+        // The request-sensitive fixture, without SetResponse, must see normalized mode=auto.
+        Source.Get('XODBCMSG');
+        Source.Rename('XODBCMCP');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMCP","sql":"SELECT Note, Picture FROM XBlobEvidence","blobDecoding":{"codePage":1252}}');
+        Source.Get('XODBCMCP');
+        Source.Rename('XODBCMSG');
+        AssertSuccess(Reply);
+        Assert.AreEqual('text', Reply.GetArray('rows').GetObject(0).GetObject('Note').GetText('kind'), 'Decoded cell object');
+        Assert.AreEqual('XODBC note: Halló Ísland!', Reply.GetArray('rows').GetObject(0).GetObject('Note').GetText('text'), 'Decoded Icelandic text');
+        Assert.AreEqual('supported', Reply.GetText('blobDecoding'), 'Agent decoding support preserved');
+    end;
+
+    local procedure VerifyExplicitNoneUnchanged()
+    var
+        Policy: JsonObject;
+        Request: JsonObject;
+    begin
+        Policy.ReadFrom('{"mode":"none","codePage":1252}');
+        Request := QueryWithPolicy(Policy);
+        Assert.AreEqual('none', Request.GetObject('blobDecoding').GetText('mode'), 'Explicit none is unchanged');
+        Assert.AreEqual(1252, Request.GetObject('blobDecoding').GetInteger('codePage'), 'Explicit policy code page preserved');
+    end;
+
+    local procedure VerifyEmptyPolicyOmitted()
+    var
+        Policy: JsonObject;
+        Request: JsonObject;
+    begin
+        Request := QueryWithPolicy(Policy);
+        Assert.IsFalse(Request.Contains('blobDecoding'), 'Empty policy stays omitted');
+    end;
+
+    local procedure VerifyColumnsAndCallerUnchanged()
+    var
+        Policy: JsonObject;
+        Request: JsonObject;
+    begin
+        Policy.ReadFrom('{"columns":{"Note":"text"}}');
+        Request := QueryWithPolicy(Policy);
+        Assert.AreEqual('auto', Request.GetObject('blobDecoding').GetText('mode'), 'Columns-only policy uses auto');
+        Assert.AreEqual('text', Request.GetObject('blobDecoding').GetObject('columns').GetText('Note'), 'Sent columns preserved');
+        Assert.IsFalse(Policy.Contains('mode'), 'Caller JSON is unchanged');
+        Assert.AreEqual('text', Policy.GetObject('columns').GetText('Note'), 'Caller columns preserved');
+    end;
+
     local procedure Invoke(MessageType: Enum "Message Type ori"; Body: Text) Reply: JsonObject
     var
         Dispatcher: Codeunit "Dispatcher ori";
