@@ -87,13 +87,15 @@ public sealed class DatabaseInfo
         // replaced by underscores. Only an absent Company table keeps the prefix-derived names; a failed read propagates.
         var company = tables.Where(t => t.Name.Equals("Company", StringComparison.OrdinalIgnoreCase))
             .OrderBy(t => t.Schema.Equals("dbo", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(t => t.Schema, StringComparer.Ordinal).ThenBy(t => t.Name, StringComparer.Ordinal).Select(t => ((string Schema, string Name)?)t).FirstOrDefault();
+            .ThenBy(t => t.Schema, StringComparer.Ordinal).ThenBy(t => t.Name, StringComparer.Ordinal)
+            .Select(t => ((string Schema, string Name)?)t).FirstOrDefault();
         if (company != null)
             info.Companies = query($"SELECT [Name] FROM {Quote(company.Value.Schema)}.{Quote(company.Value.Name)}", [])
                 .Select(row => Text(row[0])).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         // Discover actual system-table columns before selecting a version. Never substitute
         // the SQL Server engine version for the NAV/BC platform version.
         string[] versionTables = ["$ndo$tenantdatabaseversion", "$ndo$tenantproperty", "$ndo$tenantdatabaseproperty", "$ndo$dbproperty"];
+        string rawVersion = "";
         foreach (var table in tables.Where(t => versionTables.Contains(t.Name, StringComparer.OrdinalIgnoreCase))
                      .OrderBy(t => Array.FindIndex(versionTables, name => name.Equals(t.Name, StringComparison.OrdinalIgnoreCase))))
         {
@@ -102,12 +104,20 @@ public sealed class DatabaseInfo
             string? column = VersionColumn(columns);
             if (column == null) continue;
             var version = query($"SELECT TOP (1) {Quote(column)} FROM {Quote(table.Schema)}.{Quote(table.Name)}", []);
-            info.PlatformVersion = version.Count > 0 ? Text(version[0][0]) : "";
+            string value = version.Count > 0 ? Text(version[0][0]) : "";
+            // Bare integers are database format numbers. Keep the first as a fallback,
+            // but continue looking for a product version in later tables or installed apps.
+            if (value.Length > 0 && value.All(char.IsAsciiDigit))
+            {
+                if (rawVersion.Length == 0) rawVersion = value;
+                continue;
+            }
+            info.PlatformVersion = value;
             info.ClassifyVersion();
             if (info.PlatformVersion.Length > 0) break;
         }
         if (info.PlatformVersion.Length > 0) return info;
-        // BC 29 tenants keep no version in $ndo$ tables: read the installed Base, else System, Application.
+        // BC 29 tenants and single databases may have no product version in $ndo$ tables.
         // Never report $ndo$tenantdatabaseproperty.versionno (a format number).
         foreach (var table in tables.Where(t => t.Name.Equals(InstalledAppTable, StringComparison.OrdinalIgnoreCase)).Take(1))
         {
@@ -117,6 +127,7 @@ public sealed class DatabaseInfo
                 Convert.ToInt32(row[3], CultureInfo.InvariantCulture), Convert.ToInt32(row[4], CultureInfo.InvariantCulture))));
             info.ClassifyVersion();
         }
+        if (info.PlatformVersion.Length == 0) info.PlatformVersion = rawVersion;
         return info;
     }
 
