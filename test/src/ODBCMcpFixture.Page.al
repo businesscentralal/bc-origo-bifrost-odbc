@@ -72,7 +72,6 @@ page 98141 "ODBC MCP Fixture ori"
     var
         Relay: Record "ODBC Relay Connection ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
-        Fixture: SecretText;
         FakeText: Text;
     begin
         Rec.TestField(Code, 'XODBCMCP');
@@ -84,8 +83,7 @@ page 98141 "ODBC MCP Fixture ori"
             Relay.Insert(true);
         end;
         FakeText := 'fake-relay-key';
-        Fixture := FakeText;
-        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture, StrLen(FakeText));
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, FakeText);
         Rec."Relay Connection Code" := Relay.Code;
         Rec.Transport := Rec.Transport::Mock;
         Rec."AES Vector" := 'MDEyMzQ1Njc4OWFiY2RlZg==';
@@ -94,11 +92,9 @@ page 98141 "ODBC MCP Fixture ori"
         Rec.Insert(true);
         SecretMgt.SetEnvelopeKey(Rec.SystemId, '0123456789abcdef');
         FakeText := 'MDEyMzQ1Njc4OWFiY2RlZg==';
-        Fixture := FakeText;
-        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture, StrLen(FakeText));
+        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, FakeText);
         FakeText := 'Driver={Mock};Server=example.invalid;Password=x-unit-only;';
-        Fixture := FakeText;
-        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture, StrLen(FakeText));
+        SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, FakeText);
         exit(false);
     end;
 

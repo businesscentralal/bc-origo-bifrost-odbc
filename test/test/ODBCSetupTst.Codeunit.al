@@ -665,7 +665,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         Started := CurrentDateTime();
         Assert.IsTrue(SecretMgt.RedactValue(Source, Cell) = Cell, 'A long legitimate cell must stay unchanged.');
         Elapsed := CurrentDateTime() - Started;
-        // Work bound: 65,536 positions x 1 configured length, not 65,536*65,537/2 substrings.
+        // Work bound: one rolling scan hash across the cell, not 65,536*65,537/2 substrings.
         Assert.IsTrue(Elapsed < 120000, 'Redaction of a 65,536-character cell must be bounded.');
         Cleanup();
     end;
@@ -744,12 +744,31 @@ codeunit 98102 "ODBC Setup Tst ori"
         Cleanup();
     end;
 
-    local procedure SetKnownSecret(OwnerId: Guid; Kind: Enum "ODBC Secret Kind ori"; Value: Text)
+    /// <summary>#50 follow-up: a secret stored with a length but without a scan hash is still removed, including beside a scan-hash secret.</summary>
+    [Test]
+    procedure Scenario_50_LengthWithoutScanHashRemoved()
     var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
         Secret: SecretText;
+        SecretValue: Text;
     begin
-        Secret := Value;
-        SecretMgt.SetSecret(OwnerId, Kind, Secret, StrLen(Value));
+        Initialize();
+        CreateRelay(Relay);
+        CreateBlob(Blob);
+        CreateSource(Source);
+        SecretValue := 'length-only-secret';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret, StrLen(SecretValue));
+        SetKnownSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, 'bbbb');
+        Assert.AreEqual('a[redacted]b-[redacted]-c', SecretMgt.RedactValue(Source, 'alength-only-secretb-bbbb-c'), 'Length-only and scan-hash secrets are both removed');
+        Cleanup();
+    end;
+
+    local procedure SetKnownSecret(OwnerId: Guid; Kind: Enum "ODBC Secret Kind ori"; Value: Text)
+    begin
+        SecretMgt.SetSecret(OwnerId, Kind, Value);
     end;
 
     local procedure AssertConnectionRemoved(OwnerId: Guid)
