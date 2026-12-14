@@ -217,6 +217,80 @@ public sealed class Bc29VersionDetectionTests
 
     [Fact] public void Scenario_AC05_BaseAbsentSystemPresentKindBc() => Assert.Equal("BC", Bc29(withBase: false).Probe().DatabaseKind);
 
+    [Theory]
+    [InlineData(true, "29.0.54011.55407", "en-US")]
+    [InlineData(false, "29.0.54000.1", "en-US")]
+    [InlineData(true, "29.0.54011.55407", "is-IS")]
+    [InlineData(false, "29.0.54000.1", "is-IS")]
+    public void Scenario_AC67_SingleFormatNumberUsesInstalledProductVersion(bool withBase, string expectedVersion, string culture)
+    {
+        var catalog = Bc29(withBase);
+        catalog.Tables.Clear();
+        catalog.Tables.Add(("$ndo$dbproperty", ["databaseversionno"], 131685));
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        var previousUi = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(culture);
+            System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+            var info = catalog.Probe();
+
+            Assert.Equal("BC", info.DatabaseKind);
+            Assert.True(info.NavDatabase);
+            Assert.Equal("Single", info.DatabaseRole);
+            Assert.Equal(expectedVersion, info.PlatformVersion);
+            Assert.Single(catalog.InstalledAppCalls());
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+            System.Globalization.CultureInfo.CurrentUICulture = previousUi;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Scenario_AC67_NoInstalledProductVersionKeepsRawIntegerAsNav(bool hasInstalledAppTable)
+    {
+        var catalog = new FakeCatalog { HasInstalledAppTable = hasInstalledAppTable };
+        catalog.Tables.Add(("$ndo$dbproperty", ["databaseversionno"], "131685"));
+
+        var info = catalog.Probe();
+
+        Assert.Equal("NAV", info.DatabaseKind);
+        Assert.True(info.NavDatabase);
+        Assert.Equal("Single", info.DatabaseRole);
+        Assert.Equal("131685", info.PlatformVersion);
+        Assert.Equal(hasInstalledAppTable ? 1 : 0, catalog.InstalledAppCalls().Count);
+    }
+
+    [Fact]
+    public void Scenario_AC67_FormatNumberDoesNotHideLaterDottedVersion()
+    {
+        var catalog = Bc29();
+        catalog.Tables.Clear();
+        catalog.Tables.Add(("$ndo$tenantdatabaseversion", ["databaseversionno"], 131685));
+        catalog.Tables.Add(("$ndo$dbproperty", ["applicationversion"], "7.1"));
+
+        var info = catalog.Probe();
+
+        Assert.Equal("NAV", info.DatabaseKind);
+        Assert.Equal("7.1", info.PlatformVersion);
+        Assert.Empty(catalog.InstalledAppCalls());
+    }
+
+    [Fact]
+    public void Scenario_AC67_DeniedInstalledAppReadDoesNotReturnRawIntegerSuccess()
+    {
+        var catalog = Bc29();
+        catalog.Tables.Clear();
+        catalog.Tables.Add(("$ndo$dbproperty", ["databaseversionno"], 131685));
+        catalog.InstalledAppFailure = new InvalidOperationException("SELECT permission denied");
+
+        Assert.Throws<InvalidOperationException>(() => catalog.Probe());
+    }
+
     [Fact]
     public void Scenario_AC06_NdoVersionSkipsInstalledAppQuery()
     {

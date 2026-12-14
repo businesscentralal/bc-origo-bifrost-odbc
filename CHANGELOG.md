@@ -4,6 +4,10 @@ All notable changes to Bifrost ODBC are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- #39 (AC-67): agent 1.0.4 continues version discovery after a bare integer database format number, preferring a later dotted `$ndo$` version or the installed Base Application (else System Application) version. BC 29 single databases report BC / navDatabase=true / Single; without a product version, NAV retains the raw format number. The company-table lookup uses an explicit nullable-tuple projection to resolve CA2021. No new AL objects or message contracts.
+
 ### Changed
 
 - #48: Help and context-sensitive help open the public docs site (https://docs.bifrost.origo.is/en-us/odbc/ and https://docs.bifrost.origo.is/{0}/help/odbc/) instead of GitHub markdown. The seven setup pages use kebab-case help slugs without a .md suffix. No new object IDs.
