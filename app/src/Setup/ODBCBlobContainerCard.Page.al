@@ -96,7 +96,7 @@ page 73741271 "ODBC Blob Container Card ori"
         if Rec.Code = '' then
             Error(SaveFirstErr);
         if SecretEntry.RunModal() = Action::OK then
-            SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, SecretEntry.GetSecret(), StrLen(SecretEntry.GetSecretText()));
+            SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, SecretEntry.GetSecretText());
         UpdateIndicator();
     end;
 

@@ -962,7 +962,6 @@ codeunit 98140 "ODBC Messages Tst ori"
         Source: Record "ODBC Source ori";
         Relay: Record "ODBC Relay Connection ori";
         Secrets: Codeunit "ODBC Secret Mgt ori";
-        LongSecret: SecretText;
         Reply: JsonObject;
         Payload: JsonObject;
         Row: JsonObject;
@@ -1023,8 +1022,7 @@ codeunit 98140 "ODBC Messages Tst ori"
             end;
         // [GIVEN] An embedded stored secret that is itself longer than the diagnostic bound.
         Relay.Get(Source."Relay Connection Code");
-        LongSecret := LongText;
-        Secrets.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, LongSecret, StrLen(LongText));
+        Secrets.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, LongText);
         Clear(Payload);
         Clear(Row);
         Clear(Rows);
@@ -2013,7 +2011,6 @@ codeunit 98140 "ODBC Messages Tst ori"
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
         SetupRef: RecordRef;
         LanguageField: FieldRef;
-        Fixture: SecretText;
         FakeText: Text;
     begin
         OriginalLanguage := GlobalLanguage();
@@ -2035,8 +2032,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Relay."SAS Key Name" := 'mock';
         Relay.Insert(true);
         FakeText := 'fake-relay-key';
-        Fixture := FakeText;
-        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture, StrLen(FakeText));
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, FakeText);
         Source.Code := 'XODBCMSG';
         Source."Relay Connection Code" := Relay.Code;
         Source."AES Vector" := FakeKeyLbl;
@@ -2046,12 +2042,10 @@ codeunit 98140 "ODBC Messages Tst ori"
         Source."Timeout (s)" := 17;
         Source.Insert(true);
         FakeText := FakeKeyLbl;
-        Fixture := FakeText;
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture, StrLen(FakeText));
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, FakeText);
         SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
         FakeText := FakeConnectionLbl;
-        Fixture := FakeText;
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture, StrLen(FakeText));
+        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, FakeText);
     end;
 
     local procedure Cleanup()
