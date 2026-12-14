@@ -92,6 +92,7 @@ page 98141 "ODBC MCP Fixture ori"
         Rec."Row Cap" := 2;
         Rec."Timeout (s)" := 17;
         Rec.Insert(true);
+        SecretMgt.SetEnvelopeKey(Rec.SystemId, '0123456789abcdef');
         FakeText := 'MDEyMzQ1Njc4OWFiY2RlZg==';
         Fixture := FakeText;
         SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture, StrLen(FakeText));
