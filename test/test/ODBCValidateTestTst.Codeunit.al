@@ -139,6 +139,7 @@ codeunit 98161 "ODBC Validate Test Tst ori"
         Card.GoToKey(SourceCodeTok);
         Assert.AreEqual('', Format(Card."Collation".Value), 'Detection is empty before the test');
         Card.ValidateSetup.Invoke();
+        Assert.AreEqual(LanguageId, GlobalLanguage(), 'The dispatch leaves the language of the user unchanged');
         Assert.AreEqual(1, MockCalls(), 'Exactly one request went to the transport');
         Assert.IsTrue(LastMessage.Contains('Mock ODBC'), 'The result names the driver');
         Assert.AreEqual('Icelandic_100_CS_AS', Format(Card."Collation".Value), 'The open card shows the detected collation');

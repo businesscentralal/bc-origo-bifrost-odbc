@@ -26,12 +26,16 @@ codeunit 73741298 "ODBC Source Test Run ori"
         ResponseType: Text[100];
         BodyText: Text;
         ReplyText: Text;
+        UserLanguage: Integer;
     begin
         SetupValidation.ValidateSetup(SourceCode);
         Body.Add('source', SourceCode);
         Body.WriteTo(BodyText);
         Request.AddText(BodyText);
+        // The Dispatcher switches to the Foundation language; the card text stays in the language of the user.
+        UserLanguage := GlobalLanguage();
         Dispatcher.Execute(Enum::"Message Type ori"::"ODBC.Source.Test", Enum::"Message Version ori"::"1.0", '', SourceTok, 'application/json', Request, Response, ResponseType, true);
+        GlobalLanguage(UserLanguage);
         if Response.Length() > 0 then
             Response.GetSubText(ReplyText, 1);
         if not Reply.ReadFrom(ReplyText) then begin
