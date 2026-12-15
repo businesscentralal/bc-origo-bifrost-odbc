@@ -17,16 +17,14 @@ Administrators configure a source’s connection and read limits here. Open **OD
 | Row cap | Positive value, default 10,000. The bundled agent also returns at most 10,000 rows. |
 | Timeout (s) | Positive value, default 60. The bundled agent does not exceed 60 seconds. |
 | Inline result limit (KB) | 1–15,360, default 1,024. Larger results are stored in Foundation Blob Staging and return a reference. |
-| Has connection string / Has AES key | Whether secrets are stored, not their values or validity. The AES key is not used by Local SQL Agent 1.0.53. |
+| Has connection string | Whether a connection string is stored, not its value or validity. |
 | Database alias | Alias configured on Local SQL Agent 1.0.53 or later. When set, the sealed v2 payload names the alias, and the connection string is not used. When empty, the stored connection string travels as `connectionString` inside the same sealed payload. Both kinds need the agent encryption key (action **Set agent encryption key**): the agent's `Encryption:Key` (16, 24 or 32 characters, used as UTF-8 bytes). Validation reports a clear error when the key is missing or its length is wrong. |
-| AES vector | Not used by Local SQL Agent 1.0.53 or later: every request is sealed with the agent encryption key. The vector is not secret. |
 
 ## Actions
 
 - **Set connection string**: store `<odbc-connection>` in the [secret dialog](odbc-secret-entry.md). It must match an approved service connection exactly.
-- **Set AES key**: not used by Local SQL Agent 1.0.53 or later. Use **Set agent encryption key** instead.
 - **Set agent encryption key**: store the agent's `Encryption:Key` through the same dialog. Every source needs it.
-- **Validate setup**: checks that the source is not blocked and required connection fields and secrets exist. It also checks the selected blob container’s secret. It contacts neither Azure nor the database; run a connection test separately.
+- **Validate setup**: checks that the source is not blocked and required connection fields and secrets exist, including the selected blob container’s secret. When these local checks pass, it runs the connection test (the `ODBC.Source.Test` message type) through the local agent and Foundation Dispatcher, and fills in the Database detection fields on the open card. A failed local check sends nothing. A failed connection test shows only the safe diagnostic. The minimum supported agent is Local SQL Agent 1.0.53; older agents are not supported.
 
 Next: follow the [setup guide](../../docs/en-us/setup.md) for a safe connection check. See [Troubleshooting](../../docs/en-us/troubleshooting.md) if validation or a read fails.
 

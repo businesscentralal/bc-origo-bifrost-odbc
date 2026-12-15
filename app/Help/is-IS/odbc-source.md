@@ -17,16 +17,14 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Hámark lína | Jákvætt gildi, sjálfgefið 10.000. Meðfylgjandi miðlari skilar einnig mest 10.000 línum. |
 | Tímamörk (sek.) | Jákvætt gildi, sjálfgefið 60. Meðfylgjandi miðlari fer ekki yfir 60 sekúndur. |
 | Hámark beinnar niðurstöðu (KB) | 1–15.360, sjálfgefið 1.024. Stærri svör eru vistuð í Blob Staging í Foundation og skila tilvísun. |
-| Tengistrengur til / AES-lykill til | Sýna hvort leyndarmál séu vistuð, ekki gildin eða hvort þau séu rétt. |
+| Tengistrengur til | Sýnir hvort tengistrengur er vistaður, ekki gildið eða hvort það sé rétt. |
 | Gagnagrunnsalias | Alias sem er stillt á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt fer vistaði tengistrengurinn sem `connectionString` inni í sama innsiglaða farmi. Báðar gerðir þurfa dulkóðunarlykil miðlara (aðgerðin **Setja dulkóðunarlykil miðlara**): `Encryption:Key` frá miðlaranum (16, 24 eða 32 stafir, notað sem UTF-8 bæti). Sannreyning gefur skýra villu ef lykilinn vantar eða lengd hans er röng. |
-| AES-upphafsvigur | Ekki notaður af Local SQL Agent 1.0.53 eða nýrri: hver beiðni er innsigluð með dulkóðunarlykli miðlara. Vigurinn er ekki leynilegur. |
 
 ## Aðgerðir
 
 - **Setja tengistreng**: vistaðu `<odbc-connection>` í [leynireitnum](odbc-secret-entry.md). Gildið verður að samsvara samþykktri tengingu þjónustunnar nákvæmlega.
-- **Setja AES-lykil**: ekki notaður af Local SQL Agent 1.0.53 eða nýrri. Notaðu **Setja dulkóðunarlykil miðlara** í staðinn.
 - **Setja dulkóðunarlykil miðlara**: vistaðu `Encryption:Key` miðlarans í sama glugga. Allar uppsprettur þurfa hann.
-- **Sannreyna uppsetningu**: athugar að uppspretta sé ekki læst og nauðsynlegar tengistillingar og leyndarmál séu til staðar. Hún athugar einnig leyndarmál valins blob-gáms. Aðgerðin tengist hvorki Azure né gagnagrunninum; tengiprófun þarf sérstaklega.
+- **Sannreyna uppsetningu**: athugar að uppspretta sé ekki læst og nauðsynlegar tengistillingar og leyndarmál séu til staðar, þar með talið leyndarmál valins blob-gáms. Þegar þessar staðbundnu athuganir standast keyrir hún tengiprófun (skilaboðagerðina `ODBC.Source.Test`) í gegnum staðbundna miðlarann og Foundation Dispatcher og fyllir út reitina í Greiningu gagnagrunns á opnu spjaldi. Ef staðbundin athugun mistekst er ekkert sent. Ef tengiprófun mistekst birtist aðeins örugg greining. Lágmarksútgáfa miðlara er Local SQL Agent 1.0.53; eldri miðlarar eru ekki studdir.
 
 Næst: fylgdu [uppsetningarleiðbeiningunni](../../docs/is-is/setup.md) fyrir örugga tengiprófun. Sjá [Úrræðaleit](../../docs/is-is/troubleshooting.md) ef sannprófun eða lestur mistekst.
 

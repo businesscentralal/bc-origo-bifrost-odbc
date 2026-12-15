@@ -17,7 +17,6 @@ Use these terms when following setup and troubleshooting instructions.
 | SAS | Shared access signature; permissions and validity are limited by its policy/token. Relay policy keys and Blob SAS tokens are different inputs. | SAS |
 | Blob container | Azure storage container used here for temporary transport files. | Blob-gámur |
 | Blob Staging | Foundation’s separate staging facility for a query result returned by reference. | Blob Staging |
-| AES key / vector | Matching encryption key and initialization vector configured in BC and the service. The key is secret; the vector is not. | AES-lykill / upphafsvigur |
 | Source | BC setup record joining the protected ODBC connection, relay and limits. | Uppspretta |
 | DBMS / collation / code page | Database system, sorting rules and character encoding used to interpret source metadata/text. | Gagnagrunnskerfi / röðun / stafasett |
 | Operation / message type | A task Bifröst can perform / its developer-facing identifier. | Aðgerð / skilaboðategund |

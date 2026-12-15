@@ -18,12 +18,13 @@ Windows- og gagnagrunnsstjórar setja miðlarann upp nálægt ODBC-uppsprettunni
 
 ## Samræma BC og þjónustuna
 
+Lágmarksútgáfa miðlara er Local SQL Agent 1.0.53. Eldri miðlarar eru ekki lengur studdir.
+
 | Stilling í BC | Stilling þjónustu |
 | --- | --- |
 | Hýsilheiti relay og hybrid-tenging | `BIFROST_ODBC_RELAY_CONNECTION`: varin Listen-tengiuppsetning fyrir sömu leið. BC notar aðskilda Send-stefnu og lykil. |
 | Setja tengistreng | Verður að samsvara samþykktri tengiuppsetningu nákvæmlega. Fyrir eingöngu lestur er `BIFROST_ODBC_READ_CONNECTION` notað. |
-| Setja AES-lykil | `BIFROST_ODBC_AES_KEY`: samsvarandi Base64-lykill sem táknar 16, 24 eða 32 bæti. |
-| AES-upphafsvigur | `BIFROST_ODBC_AES_VECTOR`: samsvarandi Base64-vigur sem táknar 16 bæti. |
+| Setja dulkóðunarlykil miðlara | `Encryption:Key` miðlarans: 16, 24 eða 32 stafir. Hver beiðni er innsigluð með honum. |
 | Blob-gámur | Valkvæðar stillingar `BIFROST_ODBC_BLOB_CONNECTION` og `BIFROST_ODBC_BLOB_CONTAINER` fyrir sama geymsluáfangastað. |
 
 Ekki stilla `BIFROST_ODBC_WRITE_CONNECTION` þegar uppsetningin er eingöngu til lestrar. Hún er ætluð fyrir aðskilin AL Execute-forritaskil, ekki aðgerðir aðstoðarmanna. Ekki er hægt að skipta inn annarri gagnagrunnstengingu eingöngu vegna þess að hægt sé að afkóða gögnin.

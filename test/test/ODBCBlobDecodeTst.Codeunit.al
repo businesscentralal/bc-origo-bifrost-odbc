@@ -902,7 +902,7 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
     begin
         Assert.IsFalse(Value.Contains('x-unit-only'), 'No password');
         Assert.IsFalse(Value.Contains('example.invalid'), 'No connection string');
-        Assert.IsFalse(Value.Contains('MDEyMzQ1Njc4OWFiY2RlZg=='), 'No AES key');
+        Assert.IsFalse(Value.Contains('MDEyMzQ1Njc4OWFiY2RlZg=='), 'No stored key text');
         Assert.IsFalse(Value.Contains('fake-relay-key'), 'No SAS key');
     end;
 
@@ -941,16 +941,12 @@ codeunit 98150 "ODBC Blob Decode Tst ori"
         SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Fixture);
         Source.Code := 'XODBCMSG';
         Source."Relay Connection Code" := Relay.Code;
-        Source."AES Vector" := FakeKeyLbl;
         Source.Transport := Source.Transport::Mock;
         Source."Read Only" := true;
         Source."Row Cap" := 2;
         Source."Timeout (s)" := 17;
         Source.Insert(true);
-        FakeText := FakeKeyLbl;
-        Fixture := FakeText;
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, Fixture);
-        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
+        SecretMgt.SetEnvelopeKey(Source.SystemId, FakeKeyLbl);
         FakeText := FakeConnectionLbl;
         Fixture := FakeText;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Fixture);

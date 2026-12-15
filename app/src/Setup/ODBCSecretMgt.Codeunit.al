@@ -162,7 +162,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
 
     /// <summary>Returns the agent encryption key as text for v2 envelope sealing only (never logged or returned to callers).</summary>
     /// <param name="OwnerId">Owner of the secret.</param>
-    /// <returns>The stored AES key text, or empty when missing.</returns>
+    /// <returns>The stored agent encryption key text, or empty when missing.</returns>
     [NonDebuggable]
     procedure GetEnvelopeKey(OwnerId: Guid) Value: Text
     begin
@@ -728,22 +728,6 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     local procedure ScanModulus(): BigInteger
     begin
         exit(1000000007);
-    end;
-
-    /// <summary>Encrypts the connection string while retaining SecretText protection through the wire boundary.</summary>
-    /// <param name="Source">Source with base64 AES key and vector.</param>
-    /// <returns>AES-CBC/PKCS7 ciphertext as SecretText.</returns>
-    [NonDebuggable]
-    procedure EncryptConnection(Source: Record "ODBC Source ori"): SecretText
-    var
-        Cipher: Codeunit System.Security.Encryption."Rijndael Cryptography";
-    begin
-        Cipher.InitRijndaelProvider();
-        Cipher.SetBlockSize(128);
-        Cipher.SetCipherMode('CBC');
-        Cipher.SetPaddingMode('PKCS7');
-        Cipher.SetEncryptionData(GetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey), Source."AES Vector");
-        exit(Cipher.Encrypt(GetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString)));
     end;
 
     local procedure StorageKey(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"): Text

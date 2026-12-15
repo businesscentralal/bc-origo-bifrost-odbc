@@ -2,7 +2,7 @@ namespace Origo.Bifrost.ODBC;
 
 /// <summary>
 /// A named ODBC data source next to the customer's Business Central, reached through a relay connection.
-/// The connection string or DSN and the AES key are kept in IsolatedStorage only.
+/// The connection string or DSN and the agent encryption key are kept in IsolatedStorage only.
 /// </summary>
 table 73741268 "ODBC Source ori"
 {
@@ -79,10 +79,6 @@ table 73741268 "ODBC Source ori"
         {
             Caption = 'Blob container', Comment = 'is-IS=Blob-gámur';
             TableRelation = "ODBC Blob Container ori";
-        }
-        field(5; "AES Vector"; Text[32])
-        {
-            Caption = 'AES vector', Comment = 'is-IS=AES-upphafsvigur';
         }
         field(21; "Database Alias"; Text[100])
         {

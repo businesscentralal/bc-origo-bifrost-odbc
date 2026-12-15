@@ -14,16 +14,15 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     /// <param name="Source">Validated source.</param>
     /// <param name="Operation">API operation.</param>
     /// <param name="Request">Request payload built by ODBC Client.</param>
-    /// <param name="EncryptedConnection">Not used: the connection string is sealed inside the v2 envelope.</param>
     /// <param name="Response">Agent response JSON.</param>
-    procedure Send(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Response: JsonObject)
+    procedure Send(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; var Response: JsonObject)
     var
         Success: Boolean;
         CleanupSucceeded: Boolean;
     begin
         Clear(RequestFileId);
         Clear(ResponseFileId);
-        Success := TrySend(Source, Operation, Request, EncryptedConnection, Response);
+        Success := TrySend(Source, Operation, Request, Response);
         if Source."Blob Container Code" <> '' then begin
             CleanupSucceeded := BlobTransport.TryDelete(RequestFileId);
             CleanupSucceeded := BlobTransport.TryDelete(ResponseFileId) and CleanupSucceeded;
@@ -36,7 +35,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     end;
 
     [TryFunction]
-    local procedure TrySend(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Response: JsonObject)
+    local procedure TrySend(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; var Response: JsonObject)
     var
         Relay: Record "ODBC Relay Connection ori";
         Client: HttpClient;
@@ -54,7 +53,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         Endpoint := 'https://' + Relay."Relay Namespace" + '/' + Relay."Hybrid Connection Name";
         if Source."Blob Container Code" <> '' then
             BlobTransport.Initialize(Source);
-        BuildRequest(Source, Operation, Request, EncryptedConnection, Body, SecretBody, Method);
+        BuildRequest(Source, Operation, Request, Body, SecretBody, Method);
         Content.WriteFrom(SecretBody);
         Content.GetHeaders(Headers);
         Headers.Remove('Content-Type');
@@ -89,12 +88,11 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     /// <param name="Source">Validated source.</param>
     /// <param name="Operation">API operation.</param>
     /// <param name="Request">Request payload built by ODBC Client.</param>
-    /// <param name="EncryptedConnection">Not used: kept for the ODBC Transport ori interface. The connection string is sealed instead.</param>
     /// <param name="Body">The v2 envelope as plain JSON (v, requestId, timestamp, iv, sealed, mac).</param>
     /// <param name="SecretBody">The body that is sent.</param>
     /// <param name="Method">PUT for Execute, GET otherwise.</param>
     [NonDebuggable]
-    internal procedure BuildRequest(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Body: Text; var SecretBody: SecretText; var Method: Text)
+    internal procedure BuildRequest(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; var Body: Text; var SecretBody: SecretText; var Method: Text)
     var
         Payload: JsonObject;
         Sealed: JsonObject;

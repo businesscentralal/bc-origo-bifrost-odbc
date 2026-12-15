@@ -124,12 +124,10 @@ codeunit 98160 "ODBC App Status Tst ori"
         if Stage >= 2 then begin
             Source.Init();
             Source.Code := SourceCodeTok;
-            Source."AES Vector" := '0123456789abcdef';
             Source."Relay Connection Code" := RelayCodeTok;
             Source.Insert(true);
             if Stage = 2 then begin
                 SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, FakeSecret);
-                SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, FakeSecret);
                 SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
             end;
         end;

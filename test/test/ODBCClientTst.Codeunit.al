@@ -279,7 +279,6 @@ codeunit 98120 "ODBC Client Tst ori"
         Request.GetArray('parameters').WriteTo(ActualParameters);
         Assert.AreEqual(ExpectedParameters, ActualParameters, 'Parameter order and values');
         Assert.IsFalse(Request.Contains('dbConnectionString'), 'Secret connection data is separate from diagnostic JSON');
-        Assert.IsFalse(Mock.HasEncryptedConnection(), 'No AES connection ciphertext: the transport seals the connection string (#37)');
         AssertLimits(Request, true);
         Assert.IsTrue(Reader.Read(), 'First row');
         Assert.AreEqual(7, Reader.GetInteger('id'), 'Integer');
@@ -655,7 +654,6 @@ codeunit 98120 "ODBC Client Tst ori"
         Assert.IsFalse(GetLastErrorText().Contains('example.invalid') or GetLastErrorText().Contains('x-unit-only'), 'No connection string in the error');
         Assert.AreEqual(0, Reader.RowCount(), 'No rows kept');
         Assert.AreEqual(1, Mock.GetRequest(Request), 'Exactly one agent call');
-        Assert.IsFalse(Mock.HasEncryptedConnection(), 'No AES connection ciphertext');
         Cleanup();
     end;
 
@@ -732,7 +730,6 @@ codeunit 98120 "ODBC Client Tst ori"
     begin
         Source.Get('XODBCAPI');
         Source."Database Alias" := 'localhost-master';
-        Source."AES Vector" := '';
         Source.Modify(true);
         SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
     end;
@@ -930,13 +927,11 @@ codeunit 98120 "ODBC Client Tst ori"
         Source.Init();
         Source.Code := 'XODBCAPI';
         Source."Relay Connection Code" := Relay.Code;
-        Source."AES Vector" := FakeKeyLbl;
         Source.Transport := Source.Transport::Mock;
         Source."Row Cap" := 2;
         Source."Timeout (s)" := 17;
         Source.Insert(true);
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, FakeKey);
-        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
+        SecretMgt.SetEnvelopeKey(Source.SystemId, FakeKeyLbl);
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, FakeConnection);
     end;
 
@@ -977,7 +972,7 @@ codeunit 98120 "ODBC Client Tst ori"
     local procedure AssertNoSecrets(Value: Text)
     begin
         Assert.IsFalse(Value.Contains(FakeConnectionLbl), 'Connection string must be redacted');
-        Assert.IsFalse(Value.Contains(FakeKeyLbl), 'AES key must be redacted');
+        Assert.IsFalse(Value.Contains(FakeKeyLbl), 'Stored key must be redacted');
         Assert.IsFalse(Value.Contains('fake-relay-key'), 'Relay key must be redacted');
     end;
 

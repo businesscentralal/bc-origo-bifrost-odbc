@@ -11,7 +11,6 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     /// <summary>Resets all state between tests.</summary>
     procedure Reset()
     begin
-        Clear(LastEncryptedConnection);
         Clear(LastRequest);
         Clear(Reply);
         Clear(LastOperation);
@@ -52,11 +51,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     /// <param name="Source">Validated source.</param>
     /// <param name="Operation">Requested operation.</param>
     /// <param name="Request">Captured request.</param>
-    /// <param name="EncryptedConnection">AES ciphertext retained as SecretText.</param>
     /// <param name="Response">Configured response.</param>
-    procedure Send(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Response: JsonObject)
+    procedure Send(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; var Response: JsonObject)
     begin
-        LastEncryptedConnection := EncryptedConnection;
         Calls += 1;
         LastRequest := Request.Clone().AsObject();
         LastOperation := Operation;
@@ -203,13 +200,6 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         exit(Calls);
     end;
 
-    /// <summary>Tells whether the client handed the transport an AES connection ciphertext (the removed legacy path, #37).</summary>
-    /// <returns>True if the last call carried a non-empty encrypted connection.</returns>
-    procedure HasEncryptedConnection(): Boolean
-    begin
-        exit(not LastEncryptedConnection.IsEmpty());
-    end;
-
     /// <summary>Returns telemetry dimensions and invocation count.</summary>
     /// <param name="Result">Metadata-only dimensions.</param>
     /// <returns>Events since Reset.</returns>
@@ -227,7 +217,6 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     end;
 
     var
-        LastEncryptedConnection: SecretText;
         LastRequest: JsonObject;
         Reply: JsonObject;
         LastOperation: Text;
