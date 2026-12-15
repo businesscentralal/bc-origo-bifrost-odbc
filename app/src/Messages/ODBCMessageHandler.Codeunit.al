@@ -563,9 +563,12 @@ codeunit 73741291 "ODBC Message Handler ori"
     /// <summary>Scan-work budget of one ODBC.Query.Run response, in characters x distinct secret lengths (issue 70, Architect ruling 7705820187 option A).</summary>
     /// <remarks>
     /// Unit: characters x distinct secret lengths, the work ODBC Secret Mgt ori.ScanWork counts for every string that gets the embedded scan.
-    /// PROVISIONAL value from a preliminary own-tenant measurement, not the binding IS29-12 measurement: worker-36 on w129-46 (BC 29), 15.12.2026,
-    /// worst case (one secret with a length but no scan hash, one HMAC per window) 19987 windows in 9.552 s = 2092 windows/s; floor(2092 x 30) = 62760.
-    /// Tenant IS29-12, measured candidate full SHA, measured rate (windows/s) and the bounded response timing at budget-minus-one: pending Brokkr's (worker-2) IS29-12 measurement (issue 70 AC11 and AC12, ruling 7725524442 point 2).
+    /// Measured candidate M = 7f82f35bde8e8d0a3d0172da06483317eb26b585, tenant IS29-12 (Brokkr, worker-2, 15.12.2026, PR 74 comment 7728146943):
+    /// worst-case rate 3263 windows/s, ceiling floor(3263 x 30) = 97897. Budget kept at 62760, below the ceiling (Architect ruling 7728192207 points 1 and 2;
+    /// first set from worker-36's own-tenant rate 2092 windows/s on w129-46, floor(2092 x 30) = 62760).
+    /// Bounded timing (AC12, PR 74 comment 7728533994): a synthetic staged ODBC.Query.Run response at scan work 62756 (budget minus one four-unit step with
+    /// four distinct secret lengths, ruling 7728192207 point 3) finished staging in 18.225 s from handler entry on IS29-12, within the 60-second limit.
+    /// Raising the budget needs a new measurement.
     /// </remarks>
     /// <returns>The budget.</returns>
     local procedure MaxRedactionScanWork(): BigInteger
