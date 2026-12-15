@@ -37,6 +37,7 @@
     ],
     "ContinuousDeployment": true,
     "Scope": "Dev",
+    "SyncMode": "ForceSync",
     "DependencyInstallMode": "ignore"
   }
 }
