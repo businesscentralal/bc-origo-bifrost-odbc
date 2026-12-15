@@ -18,7 +18,21 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Clear(LastDimensions);
         Calls := 0;
         Events := 0;
+        FingerprintLoads := 0;
         RaiseFailure := false;
+    end;
+
+    /// <summary>Number of times ODBC Secret Mgt ori read the secrets of a source to build fingerprints since Reset (issue 70 AC07).</summary>
+    /// <returns>The load count.</returns>
+    procedure GetFingerprintLoads(): Integer
+    begin
+        exit(FingerprintLoads);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"ODBC Secret Mgt ori", OnAfterCollectFingerprints, '', false, false)]
+    local procedure CountFingerprintLoads(SourceId: Guid)
+    begin
+        FingerprintLoads += 1;
     end;
 
     /// <summary>Sets the agent JSON response.</summary>
@@ -68,6 +82,10 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                             Response := BlobEvidenceResult(Request);
                         'SELECT short FROM XStagedEvidence':
                             Response := StagedEvidenceResult();
+                        'SELECT payload FROM XLargeBinaryEvidence':
+                            Response := LargeBinaryEvidenceResult();
+                        'SELECT note FROM XScanBudgetEvidence':
+                            Response.ReadFrom('{"columns":["note"],"rows":[{"note":"' + PadStr('', 30000, 't') + '"}]}');
                         else
                             Response.ReadFrom('{"columns":["id","url","pair","secret"],"rows":[{"id":7,"url":"https://public.invalid/docs","pair":"key=value","secret":"prefix fake-relay-key suffix","note":"key=value https://example.org/a"},{"id":8},{"id":9}]}');
                     end;
@@ -150,6 +168,17 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     end;
 
     // Short cells keep the secret-redaction scan bounded while the whole result exceeds 1 KB.
+    /// <summary>Issue 70 MCP fixture: one agent-decoded binary cell of 150003 bytes as 200004 base64 characters.</summary>
+    local procedure LargeBinaryEvidenceResult() Result: JsonObject
+    var
+        Builder: TextBuilder;
+        Index: Integer;
+    begin
+        for Index := 1 to 50001 do
+            Builder.Append('AQID');
+        Result.ReadFrom('{"columns":["payload"],"rows":[{"payload":{"kind":"binary","encoding":"nav-compressed","base64":"' + Builder.ToText() + '","contentType":"image/bmp","bytes":150003}}]}');
+    end;
+
     local procedure StagedEvidenceResult() Result: JsonObject
     var
         Columns: JsonArray;
@@ -205,5 +234,6 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         LastDimensions: Dictionary of [Text, Text];
         Calls: Integer;
         Events: Integer;
+        FingerprintLoads: Integer;
         RaiseFailure: Boolean;
 }

@@ -766,6 +766,58 @@ codeunit 98102 "ODBC Setup Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Issue 70: the loaded-fingerprint redaction matches RedactValue, the whole-value check skips the window scan, and ScanWork counts characters x distinct lengths.</summary>
+    [Test]
+    procedure Scenario_70_LoadedFingerprintsRedactAndScanWork()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
+        Loaded: Codeunit "ODBC Secret Mgt ori";
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateBlob(Blob);
+        CreateSource(Source);
+        // [GIVEN] No secrets: no scan work.
+        Loaded.LoadFingerprints(Source);
+        Assert.IsTrue(Loaded.ScanWork('abcdef') = 0, 'No secrets, no scan work');
+        // [GIVEN] Secrets of two distinct lengths (4, 4 and 9).
+        SetKnownSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, 'rrrr');
+        SetKnownSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, 'bbbb');
+        SetKnownSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, 'aaaaaaaaa');
+        Loaded.LoadFingerprints(Source);
+        // [THEN] Same result as RedactValue; whole-value check only redacts an exact match.
+        Assert.AreEqual(SecretMgt.RedactValue(Source, 'x-rrrr-bbbb-aaaaaaaaa-y'), Loaded.RedactLoaded('x-rrrr-bbbb-aaaaaaaaa-y'), 'Loaded redaction equals RedactValue');
+        Assert.AreEqual('x-[redacted]-[redacted]-[redacted]-y', Loaded.RedactLoaded('x-rrrr-bbbb-aaaaaaaaa-y'), 'Embedded secrets removed');
+        Assert.AreEqual('[redacted]', Loaded.RedactWholeLoaded('aaaaaaaaa'), 'Whole value redacted');
+        Assert.AreEqual('x-rrrr-y', Loaded.RedactWholeLoaded('x-rrrr-y'), 'Whole-value check does not scan windows');
+        Assert.IsTrue(Loaded.ScanWork('abcdefghij') = 20, '10 characters x 2 distinct lengths');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC08 (unit): a secret without a stored length makes ScanWork count the complete scan, n x (n + 1) / 2.</summary>
+    [Test]
+    procedure Scenario_AC08_UnknownLengthScanWorkIsCompleteScan()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Loaded: Codeunit "ODBC Secret Mgt ori";
+        Secret: SecretText;
+        SecretValue: Text;
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateSource(Source);
+        SecretValue := 'legacy-secret-9';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret);
+        Loaded.LoadFingerprints(Source);
+        Assert.IsTrue(Loaded.ScanWork(PadStr('', 500, 'u')) = 125250, '500 x 501 / 2');
+        Assert.AreEqual('a[redacted]b', Loaded.RedactLoaded('alegacy-secret-9b'), 'Unknown-length secret still removed');
+        Cleanup();
+    end;
+
     local procedure SetKnownSecret(OwnerId: Guid; Kind: Enum "ODBC Secret Kind ori"; Value: Text)
     begin
         SecretMgt.SetSecret(OwnerId, Kind, Value);

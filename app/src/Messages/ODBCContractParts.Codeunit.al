@@ -126,6 +126,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, StagedInvalidWhenLbl, StagedInvalidFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, StagedMissingWhenLbl, StagedMissingFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, StagedLimitWhenLbl, StagedLimitFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, ScanBudgetWhenLbl, ScanBudgetFixLbl));
         end;
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Source blocked, invalid setup, agent unavailable or malformed agent result.', 'Ask an administrator to check source setup and agent availability, then retry.'));
     end;
@@ -222,6 +223,8 @@ codeunit 73741292 "ODBC Contract Parts ori"
         StagedMissingFixLbl: Label 'Upload the content again with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging, then retry with the new stagingId.', Comment = 'is-IS=Hladdu efninu upp aftur með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging og reyndu aftur með nýja stagingId.';
         StagedLimitWhenLbl: Label 'The staged input of the call is larger than 4 MB (4194304 bytes). The message names the size and the limit. The staged rows were used up by the call.', Comment = 'is-IS=Vistað inntak kallsins er stærra en 4 MB (4194304 bæti). Skilaboðin nefna stærðina og hámarkið. Vistuðu línurnar nýttust upp í kallinu.';
         StagedLimitFixLbl: Label 'Send smaller staged content, for example a shorter value or SQL text, then retry.', Comment = 'is-IS=Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.';
+        ScanBudgetWhenLbl: Label 'Parameter sql: the text in the result (column names, cell text and decoded text) is too large to check for stored connection secrets within the time limit. Decoded binary cells (kind binary) do not count. Nothing is staged.', Locked = true;
+        ScanBudgetFixLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Locked = true;
         StagedInputExampleLbl: Label 'Bind a staged file as a binary parameter', Comment = 'is-IS=Binda vistaða skrá sem tvíundarstika';
         StagedSqlExampleLbl: Label 'Run long SQL text from Blob Staging', Comment = 'is-IS=Keyra langan SQL-texta úr Blob Staging';
         StagedExampleLbl: Label 'Stage a large result', Comment = 'is-IS=Vista stóra niðurstöðu';
