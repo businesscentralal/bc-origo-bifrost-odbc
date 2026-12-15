@@ -21,6 +21,10 @@ codeunit 98140 "ODBC Messages Tst ori"
         OriginalDefaultLanguage: Text;
         LanguageId: Integer;
         FakeConnectionLbl: Label 'Driver={Mock};Server=example.invalid;Password=x-unit-only;', Locked = true;
+        BlobIdentityLbl: Label '{"driverName":"Blob Driver","dbmsName":"BlobDB","dbmsVersion":"1.0","databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["XDemo"]}}', Locked = true;
+        BlobPointerReplyLbl: Label '{"queryFileId":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"}', Locked = true;
+        BlobBadPointerReplyLbl: Label '{"queryFileId":"response-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"}', Locked = true;
+        BlobNameLbl: Label 'response-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', Locked = true;
         FakeKeyLbl: Label 'MDEyMzQ1Njc4OWFiY2RlZg==', Locked = true;
         BinaryResultLbl: Label '{"columns":["id","name","picture"],"rows":[{"id":1,"name":"Bicycle","picture":"AAECAwT/"},{"id":2,"name":"Tent","picture":null}]}', Locked = true;
 
@@ -2342,6 +2346,96 @@ codeunit 98140 "ODBC Messages Tst ori"
         for Index := 1 to 50001 do
             Builder.Append('AQID');
         exit(Builder.ToText());
+    end;
+
+    /// <summary>Issue #77: a blob-backed Source.Test answer is read from response-GUID and the response blob is deleted, in LCID 1033.</summary>
+    [Test]
+    procedure BlobPointerResponse_1033()
+    begin
+        Initialize(1033);
+        VerifyBlobPointerResponse();
+        Cleanup();
+    end;
+
+    /// <summary>Issue #77: a blob-backed Source.Test answer is read from response-GUID and the response blob is deleted, in LCID 1039.</summary>
+    [Test]
+    procedure BlobPointerResponse_1039()
+    begin
+        Initialize(1039);
+        VerifyBlobPointerResponse();
+        Cleanup();
+    end;
+
+    local procedure VerifyBlobPointerResponse()
+    var
+        Source: Record "ODBC Source ori";
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Reply: JsonObject;
+    begin
+        // Success: the agent's lowercase pointer resolves to the blob body, detection fields come from it, the blob is deleted.
+        Stub.Setup(BlobIdentityLbl, true, true);
+        BindSubscription(Stub);
+        Mock.SetRelayReply(BlobPointerReplyLbl);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        UnbindSubscription(Stub);
+        AssertSuccess(Reply);
+        Assert.AreEqual('Blob Driver', Reply.GetText('driverName'), 'driver from the blob body');
+        Assert.AreEqual('BlobDB', Reply.GetText('dbmsName'), 'dbms from the blob body');
+        Assert.AreEqual('1.0', Reply.GetText('dbmsVersion'), 'version from the blob body');
+        Assert.AreEqual('BC', Reply.GetObject('databaseInfo').GetText('databaseKind'), 'database kind returned from the blob body');
+        Assert.AreEqual('Icelandic_100_CS_AS', Reply.GetObject('databaseInfo').GetText('collation'), 'collation returned from the blob body');
+        Assert.AreEqual(1252, Reply.GetObject('databaseInfo').GetInteger('codePage'), 'code page returned from the blob body');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual('BlobDB', Source."DBMS Name", 'DBMS name persisted from the blob body');
+        Assert.AreEqual(Source."Database Kind"::BC, Source."Database Kind", 'database kind persisted from the blob body');
+        Assert.AreEqual(1252, Source."Code Page", 'code page persisted from the blob body');
+        Assert.AreEqual(1, Stub.DownloadCount(), 'one blob read');
+        Assert.AreEqual(BlobNameLbl, Stub.DownloadedName(), 'blob read name');
+        Assert.AreEqual(1, Stub.DeleteCount(), 'one blob delete');
+        Assert.AreEqual(BlobNameLbl, Stub.DeletedName(), 'blob delete name');
+
+        // Blob read fails: public PreconditionFailed, cleanup still attempted, no blob name or pointer in the answer.
+        Mock.Reset();
+        Stub.Setup('', false, true);
+        BindSubscription(Stub);
+        Mock.SetRelayReply(BlobPointerReplyLbl);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        UnbindSubscription(Stub);
+        AssertProblem(Reply, 'PreconditionFailed');
+        Assert.AreEqual(1, Stub.DownloadCount(), 'read attempted');
+        Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted after the failed read');
+        AssertBlobNotLeaked(Reply);
+
+        // Handled response but failed delete: public PreconditionFailed.
+        Mock.Reset();
+        Stub.Setup(BlobIdentityLbl, true, false);
+        BindSubscription(Stub);
+        Mock.SetRelayReply(BlobPointerReplyLbl);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        UnbindSubscription(Stub);
+        AssertProblem(Reply, 'PreconditionFailed');
+        Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted');
+        AssertBlobNotLeaked(Reply);
+
+        // Refused pointer: public PreconditionFailed and no storage request at all.
+        Mock.Reset();
+        Stub.Setup(BlobIdentityLbl, true, true);
+        BindSubscription(Stub);
+        Mock.SetRelayReply(BlobBadPointerReplyLbl);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", '{"source":"XODBCMSG"}');
+        UnbindSubscription(Stub);
+        AssertProblem(Reply, 'PreconditionFailed');
+        Assert.AreEqual(0, Stub.DownloadCount(), 'no blob read for a refused pointer');
+        Assert.AreEqual(0, Stub.DeleteCount(), 'no blob delete for a refused pointer');
+    end;
+
+    local procedure AssertBlobNotLeaked(Reply: JsonObject)
+    var
+        Serialized: Text;
+    begin
+        Reply.WriteTo(Serialized);
+        Assert.IsFalse(Serialized.Contains('0a1b2c3d'), 'No pointer or blob name in the public answer');
+        Assert.IsFalse(Serialized.Contains('response-'), 'No blob name in the public answer');
     end;
 
     local procedure Invoke(MessageType: Enum "Message Type ori"; Body: Text) Reply: JsonObject
