@@ -129,8 +129,11 @@ credentials. Oversized diagnostics and residual connection-string fields/URLs re
 
 With a blob container configured, the relay receives `responseViaBlob=true`. Bodies above 65,536 characters are staged
 under a generated GUID and replaced by `queryFileId` plus operation, readOnly, rowCap and timeoutSeconds. The agent reads
-that JSON from the configured container. A response may instead contain `{"queryFileId":"<lowercase GUID without braces>"}`;
-BC downloads that JSON from the same container. BC accepts no response URL or arbitrary blob path, and removes temporary
-request and response blobs on success or failure. A cleanup failure is reported. No blob or relay call runs in unit tests.
+that JSON from the configured container. A response may instead contain `{"queryFileId":"<GUID>"}`; the Local SQL Agent writes the JSON to the blob `response-<lowercase GUID>`
+in the same container. BC accepts a hyphenated GUID in any case with at most one matching pair of braces, refuses everything else
+before any storage call, and reads and deletes the blob `response-` plus the lowercase GUID without braces. BC accepts no response URL
+or arbitrary blob path, and removes the temporary request and response blobs on success or failure. When response handling fails the
+transport error is reported; a cleanup failure is reported only when the response was handled. An invalid pointer makes no storage call.
+No blob or relay call runs in unit tests.
 
 NAV/BC text BLOBs use a BOM when present, then a column or query code page override, otherwise strict UTF-8 with MS-DOS 850 fallback. Use a per-column 1252 override for Windows text; see the [BLOB policy example](app/docs/en-us/message-types.md).
