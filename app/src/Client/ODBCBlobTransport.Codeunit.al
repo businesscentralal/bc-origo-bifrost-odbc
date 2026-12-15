@@ -2,7 +2,7 @@ namespace Origo.Bifrost.ODBC;
 
 using System.Azure.Storage;
 
-/// <summary>Internal blob staging. Blob identifiers are generated GUIDs, never caller-controlled URLs.</summary>
+/// <summary>Internal blob access for agent responses. Blob names are response- plus a validated GUID, never caller-controlled URLs.</summary>
 codeunit 73741284 "ODBC Blob Transport ori"
 {
     Access = Internal;
@@ -34,68 +34,105 @@ codeunit 73741284 "ODBC Blob Transport ori"
         BlobClient.Initialize(StorageAccount, ContainerName, BlobAuthorization);
     end;
 
-    /// <summary>Stages a large request under a unique name.</summary>
-    /// <param name="Body">JSON request.</param>
-    /// <param name="FileId">Generated blob name, retained for cleanup even on failure.</param>
-    procedure Upload(Body: SecretText; var FileId: Text)
+    /// <summary>Normalizes the agent's response pointer to the blob name the Local SQL Agent writes.</summary>
+    /// <remarks>Accepts a hyphenated GUID in any case with at most one matching pair of braces; everything else is refused.
+    /// The blob name is the fixed prefix plus the lowercase GUID without braces. Download and TryDelete share this check.</remarks>
+    /// <param name="Pointer">The queryFileId value from the agent response.</param>
+    /// <param name="BlobName">response- plus the lowercase GUID, empty when refused.</param>
+    /// <returns>True when the pointer is an accepted GUID form.</returns>
+    internal procedure TryGetResponseBlobName(Pointer: Text; var BlobName: Text): Boolean
     var
-        Client: HttpClient;
-        Request: HttpRequestMessage;
-        Reply: HttpResponseMessage;
-        Headers: HttpHeaders;
-        Content: HttpContent;
+        Id: Text;
+        Position: Integer;
     begin
-        FileId := Format(CreateGuid(), 0, 4);
-        Request.SetRequestUri('https://' + StorageAccount + '.blob.core.windows.net/' + ContainerName + '/' + FileId);
-        Request.Method := 'PUT';
-        Content.WriteFrom(Body);
-        Content.GetHeaders(Headers);
-        Headers.Remove('Content-Type');
-        Headers.Add('Content-Type', 'application/json');
-        Request.Content := Content;
-        Request.GetHeaders(Headers);
-        Headers.Add('x-ms-blob-type', 'BlockBlob');
-        BlobAuthorization.Authorize(Request, StorageAccount);
-        if not Client.Send(Request, Reply) then
-            Error(BlobErr);
-        if not Reply.IsSuccessStatusCode() then
-            Error(BlobErr);
+        Clear(BlobName);
+        Id := Pointer;
+        if Id.StartsWith('{') or Id.EndsWith('}') then begin
+            if not (Id.StartsWith('{') and Id.EndsWith('}')) then
+                exit(false);
+            Id := CopyStr(Id, 2, StrLen(Id) - 2);
+        end;
+        if StrLen(Id) <> 36 then
+            exit(false);
+        foreach Position in HyphenPositions() do
+            if CopyStr(Id, Position, 1) <> '-' then
+                exit(false);
+        Id := LowerCase(Id);
+        if DelChr(Id, '=', '0123456789abcdef-') <> '' then
+            exit(false);
+        if StrLen(DelChr(Id, '=', '0123456789abcdef')) <> 4 then
+            exit(false);
+        BlobName := ResponsePrefixTok + Id;
+        exit(true);
+    end;
+
+    local procedure HyphenPositions() Positions: List of [Integer]
+    begin
+        Positions.Add(9);
+        Positions.Add(14);
+        Positions.Add(19);
+        Positions.Add(24);
     end;
 
     /// <summary>Downloads a response from this configured container only.</summary>
-    /// <param name="FileId">Agent's GUID blob name.</param>
+    /// <param name="FileId">Agent's queryFileId pointer (a GUID); the blob read is response-GUID.</param>
     /// <param name="Body">JSON response.</param>
     procedure Download(FileId: Text; var Body: Text)
     var
         OperationResponse: Codeunit "ABS Operation Response";
-        Id: Guid;
+        BlobName: Text;
+        Handled: Boolean;
+        Success: Boolean;
     begin
-        if not Evaluate(Id, FileId) then
+        if not TryGetResponseBlobName(FileId, BlobName) then
             Error(BlobErr);
-        if FileId <> Format(Id, 0, 4) then
-            Error(BlobErr);
-        OperationResponse := BlobClient.GetBlobAsText(FileId, Body);
+        OnDownloadBlob(BlobName, Body, Handled, Success);
+        if Handled then begin
+            if not Success then
+                Error(BlobErr);
+            exit;
+        end;
+        OperationResponse := BlobClient.GetBlobAsText(BlobName, Body);
         if not OperationResponse.IsSuccessful() then
             Error(BlobErr);
     end;
 
-    /// <summary>Best-effort removal of an ephemeral blob, including after a relay failure.</summary>
-    /// <param name="FileId">Generated blob name.</param>
+    /// <summary>Best-effort removal of the ephemeral response blob, including after a relay failure.</summary>
+    /// <remarks>An empty or invalid pointer makes no storage call.</remarks>
+    /// <param name="FileId">Agent's queryFileId pointer (a GUID).</param>
     [TryFunction]
     procedure TryDelete(FileId: Text)
     var
         OperationResponse: Codeunit "ABS Operation Response";
-        Id: Guid;
+        BlobName: Text;
+        Handled: Boolean;
+        Success: Boolean;
     begin
         if FileId = '' then
             exit;
-        if not Evaluate(Id, FileId) then
+        if not TryGetResponseBlobName(FileId, BlobName) then
             exit;
-        if FileId <> Format(Id, 0, 4) then
+        OnDeleteBlob(BlobName, Handled, Success);
+        if Handled then begin
+            if not Success then
+                Error(BlobErr);
             exit;
-        OperationResponse := BlobClient.DeleteBlob(FileId);
+        end;
+        OperationResponse := BlobClient.DeleteBlob(BlobName);
         if not OperationResponse.IsSuccessful() then
             Error(BlobErr);
+    end;
+
+    /// <summary>Test seam: lets a test answer the blob read without storage traffic.</summary>
+    [InternalEvent(false)]
+    local procedure OnDownloadBlob(BlobName: Text; var Body: Text; var Handled: Boolean; var Success: Boolean)
+    begin
+    end;
+
+    /// <summary>Test seam: lets a test answer the blob delete without storage traffic.</summary>
+    [InternalEvent(false)]
+    local procedure OnDeleteBlob(BlobName: Text; var Handled: Boolean; var Success: Boolean)
+    begin
     end;
 
     var
@@ -103,5 +140,6 @@ codeunit 73741284 "ODBC Blob Transport ori"
         BlobAuthorization: Interface "Storage Service Authorization";
         StorageAccount: Text;
         ContainerName: Text;
+        ResponsePrefixTok: Label 'response-', Locked = true;
         BlobErr: Label 'The ODBC blob transfer failed. Check the container configuration.', Comment = 'is-IS=ODBC blob-flutningur mistókst. Athugaðu uppsetningu gámsins.';
 }
