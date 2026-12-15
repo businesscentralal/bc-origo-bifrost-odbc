@@ -16,6 +16,11 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
         ExpectedNameLbl: Label 'response-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', Locked = true;
         BodyLbl: Label '{"columns":[]}', Locked = true;
         BlobErr: Label 'The ODBC blob transfer failed. Check the container configuration.', Locked = true;
+        TransportEnLbl: Label 'The ODBC relay request failed.', Locked = true;
+        TransportIsLbl: Label 'ODBC relay-beiðni mistókst', Locked = true;
+        CleanupEnLbl: Label 'temporary blob cleanup failed', Locked = true;
+        CleanupIsLbl: Label 'hreinsun tímabundinna blob-gagna mistókst', Locked = true;
+        IdentityLbl: Label '{"driverName":"Mock Driver","dbmsName":"MockDB","dbmsVersion":"1.0"}', Locked = true;
 
     /// <summary>AC1: lowercase, uppercase, and one matching brace pair all normalize to response- plus the lowercase GUID.</summary>
     [Test]
@@ -122,6 +127,175 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
         Assert.AreEqual(1, Stub.DownloadCount(), 'read attempted');
         Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted');
         Assert.AreEqual(ExpectedNameLbl, Stub.DeletedName(), 'blob name');
+    end;
+
+    /// <summary>AC1: the production response handler resolves a lowercase queryFileId through Blob, returns the blob body and deletes the response blob (1033 and 1039).</summary>
+    [Test]
+    procedure Scenario_AC1_ReplyPointerResolvedAndDeleted()
+    var
+        Relay: Codeunit "ODBC Relay Transport ori";
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+        OriginalLanguage: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        foreach LanguageId in Languages() do begin
+            GlobalLanguage(LanguageId);
+            Clear(Response);
+            Stub.Setup(IdentityLbl, true, true);
+            BindSubscription(Stub);
+            Relay.ProcessReply(BlobSource(), PointerReply(LowerIdLbl), Response);
+            UnbindSubscription(Stub);
+            Assert.AreEqual('Mock Driver', Response.GetText('driverName'), 'driver from blob body');
+            Assert.IsFalse(Response.Contains('queryFileId'), 'pointer replaced by the blob body');
+            Assert.AreEqual(1, Stub.DownloadCount(), 'one read');
+            Assert.AreEqual(ExpectedNameLbl, Stub.DownloadedName(), 'read name');
+            Assert.AreEqual(1, Stub.DeleteCount(), 'one delete');
+            Assert.AreEqual(ExpectedNameLbl, Stub.DeletedName(), 'delete name');
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
+    /// <summary>AC3: a failed or unparsable blob read still deletes the response blob and the transport error is raised (1033 and 1039).</summary>
+    [Test]
+    procedure Scenario_AC3_ResponseFailureDeletesAndRaisesTransportError()
+    var
+        Relay: Codeunit "ODBC Relay Transport ori";
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+        OriginalLanguage: Integer;
+        Variant: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        foreach LanguageId in Languages() do begin
+            GlobalLanguage(LanguageId);
+            for Variant := 1 to 2 do begin
+                if Variant = 1 then
+                    Stub.Setup('', false, true)
+                else
+                    Stub.Setup('not json', true, true);
+                BindSubscription(Stub);
+                asserterror Relay.ProcessReply(BlobSource(), PointerReply(UpperIdLbl), Response);
+                UnbindSubscription(Stub);
+                AssertTransportError(LanguageId);
+                Assert.AreEqual(1, Stub.DownloadCount(), 'read attempted');
+                Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted after failed handling');
+                Assert.AreEqual(ExpectedNameLbl, Stub.DeletedName(), 'delete name');
+            end;
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
+    /// <summary>AC3: when handling and deletion both fail the transport error wins over the cleanup error (1033 and 1039).</summary>
+    [Test]
+    procedure Scenario_AC3_TransportErrorWinsOverCleanupError()
+    var
+        Relay: Codeunit "ODBC Relay Transport ori";
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+        OriginalLanguage: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        foreach LanguageId in Languages() do begin
+            GlobalLanguage(LanguageId);
+            Stub.Setup('', false, false);
+            BindSubscription(Stub);
+            asserterror Relay.ProcessReply(BlobSource(), PointerReply(LowerIdLbl), Response);
+            UnbindSubscription(Stub);
+            AssertTransportError(LanguageId);
+            Assert.IsFalse(GetLastErrorText().Contains(CleanupEnLbl) or GetLastErrorText().Contains(CleanupIsLbl), 'cleanup error does not replace the transport error');
+            Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted');
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
+    /// <summary>AC3: a handled response followed by a failed deletion raises the cleanup error (1033 and 1039).</summary>
+    [Test]
+    procedure Scenario_AC3_HandledResponseDeleteFailureRaisesCleanupError()
+    var
+        Relay: Codeunit "ODBC Relay Transport ori";
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+        OriginalLanguage: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        foreach LanguageId in Languages() do begin
+            GlobalLanguage(LanguageId);
+            Stub.Setup(IdentityLbl, true, false);
+            BindSubscription(Stub);
+            asserterror Relay.ProcessReply(BlobSource(), PointerReply(LowerIdLbl), Response);
+            UnbindSubscription(Stub);
+            if LanguageId = 1039 then
+                Assert.ExpectedError(CleanupIsLbl)
+            else
+                Assert.ExpectedError(CleanupEnLbl);
+            Assert.AreEqual(1, Stub.DownloadCount(), 'read once');
+            Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted');
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
+    /// <summary>AC2: an invalid pointer or a pointer without a blob container fails with the transport error and makes no storage call (1033 and 1039).</summary>
+    [Test]
+    procedure Scenario_AC2_ReplyInvalidPointerNoBlobCall()
+    var
+        Relay: Codeunit "ODBC Relay Transport ori";
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        NoBlobSource: Record "ODBC Source ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+        OriginalLanguage: Integer;
+        Bad: Text;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        foreach LanguageId in Languages() do begin
+            GlobalLanguage(LanguageId);
+            Stub.Setup(IdentityLbl, true, true);
+            BindSubscription(Stub);
+            foreach Bad in InvalidPointers() do begin
+                asserterror Relay.ProcessReply(BlobSource(), PointerReply(Bad), Response);
+                AssertTransportError(LanguageId);
+            end;
+            asserterror Relay.ProcessReply(NoBlobSource, PointerReply(LowerIdLbl), Response);
+            AssertTransportError(LanguageId);
+            UnbindSubscription(Stub);
+            Assert.AreEqual(0, Stub.DownloadCount(), 'no read');
+            Assert.AreEqual(0, Stub.DeleteCount(), 'no delete');
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
+    local procedure Languages() Result: List of [Integer]
+    begin
+        Result.Add(1033);
+        Result.Add(1039);
+    end;
+
+    local procedure BlobSource() Source: Record "ODBC Source ori"
+    begin
+        Source."Blob Container Code" := 'XBLOB';
+    end;
+
+    local procedure PointerReply(Pointer: Text): Text
+    var
+        Reply: JsonObject;
+        Json: Text;
+    begin
+        Reply.Add('queryFileId', Pointer);
+        Reply.WriteTo(Json);
+        exit(Json);
+    end;
+
+    local procedure AssertTransportError(LanguageId: Integer)
+    begin
+        if LanguageId = 1039 then
+            Assert.ExpectedError(TransportIsLbl)
+        else
+            Assert.ExpectedError(TransportEnLbl);
     end;
 
     local procedure InvalidPointers() Bad: List of [Text]

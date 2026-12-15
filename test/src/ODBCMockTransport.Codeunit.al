@@ -20,6 +20,8 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Events := 0;
         FingerprintLoads := 0;
         RaiseFailure := false;
+        UseRelayReply := false;
+        Clear(RelayReplyBody);
     end;
 
     /// <summary>Number of times ODBC Secret Mgt ori read the secrets of a source to build fingerprints since Reset (issue 70 AC07).</summary>
@@ -40,6 +42,14 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     procedure SetResponse(Body: Text)
     begin
         Reply.ReadFrom(Body);
+    end;
+
+    /// <summary>Makes the next sends pass this relay reply body through the production relay response handler (blob pointer, cleanup, error order) instead of returning the canned response. Pair it with ODBC Blob Seam Stub ori so no storage call runs.</summary>
+    /// <param name="Body">The relay reply body, a JSON object with a queryFileId pointer.</param>
+    procedure SetRelayReply(Body: Text)
+    begin
+        RelayReplyBody := Body;
+        UseRelayReply := true;
     end;
 
     /// <summary>Enables a transport failure that deliberately includes fake credentials.</summary>
@@ -99,6 +109,11 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                 if Request.Contains('blobDecoding') then
                     if Request.GetObject('blobDecoding').GetText('mode') <> 'none' then
                         Response.Add('blobDecoding', 'disabled for non-NAV/BC database');
+            exit;
+        end;
+        if UseRelayReply then begin
+            Source."Blob Container Code" := 'XBLOB';
+            RelayTransport.ProcessReply(Source, RelayReplyBody, Response);
             exit;
         end;
         Response := Reply.Clone().AsObject();
@@ -230,6 +245,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         LastEncryptedConnection: SecretText;
         LastRequest: JsonObject;
         Reply: JsonObject;
+        RelayTransport: Codeunit "ODBC Relay Transport ori";
+        UseRelayReply: Boolean;
+        RelayReplyBody: Text;
         LastOperation: Text;
         LastDimensions: Dictionary of [Text, Text];
         Calls: Integer;

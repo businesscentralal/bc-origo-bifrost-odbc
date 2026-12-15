@@ -19,11 +19,32 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     procedure Send(Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Response: JsonObject)
     var
         Success: Boolean;
-        CleanupSucceeded: Boolean;
     begin
         Clear(RequestFileId);
         Clear(ResponseFileId);
         Success := TrySend(Source, Operation, Request, EncryptedConnection, Response);
+        Finish(Source, Success);
+    end;
+
+    /// <summary>Handles one relay reply body exactly as Send does after the HTTP call: a queryFileId pointer is read from Blob, then the response and request blobs are cleaned up.</summary>
+    /// <remarks>Error order: when handling fails, the transport error wins; the cleanup error applies only when the reply was handled. Tests drive this without HTTP.</remarks>
+    /// <param name="Source">Validated source.</param>
+    /// <param name="ReplyBody">The relay reply body.</param>
+    /// <param name="Response">Agent response JSON, with any blob pointer resolved.</param>
+    internal procedure ProcessReply(Source: Record "ODBC Source ori"; ReplyBody: Text; var Response: JsonObject)
+    var
+        Success: Boolean;
+    begin
+        Clear(RequestFileId);
+        Clear(ResponseFileId);
+        Success := TryHandleReply(Source, ReplyBody, Response);
+        Finish(Source, Success);
+    end;
+
+    local procedure Finish(Source: Record "ODBC Source ori"; Success: Boolean)
+    var
+        CleanupSucceeded: Boolean;
+    begin
         if Source."Blob Container Code" <> '' then begin
             CleanupSucceeded := BlobTransport.TryDelete(RequestFileId);
             CleanupSucceeded := BlobTransport.TryDelete(ResponseFileId) and CleanupSucceeded;
@@ -33,6 +54,29 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
             Error(TransportErr);
         if not CleanupSucceeded then
             Error(CleanupErr);
+    end;
+
+    [TryFunction]
+    local procedure TryHandleReply(Source: Record "ODBC Source ori"; ReplyBody: Text; var Response: JsonObject)
+    begin
+        HandleReply(Source, ReplyBody, Response);
+    end;
+
+    local procedure HandleReply(Source: Record "ODBC Source ori"; ReplyBody: Text; var Response: JsonObject)
+    var
+        Body: Text;
+    begin
+        if not Response.ReadFrom(ReplyBody) then
+            Error(TransportErr);
+        if Response.Contains('queryFileId') then begin
+            if Source."Blob Container Code" = '' then
+                Error(TransportErr);
+            ResponseFileId := Response.GetText('queryFileId');
+            BlobTransport.Download(ResponseFileId, Body);
+            Clear(Response);
+            if not Response.ReadFrom(Body) then
+                Error(TransportErr);
+        end;
     end;
 
     [TryFunction]
@@ -70,17 +114,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         if not Reply.IsSuccessStatusCode() then
             Error(TransportErr);
         Reply.Content.ReadAs(Body);
-        if not Response.ReadFrom(Body) then
-            Error(TransportErr);
-        if Response.Contains('queryFileId') then begin
-            if Source."Blob Container Code" = '' then
-                Error(TransportErr);
-            ResponseFileId := Response.GetText('queryFileId');
-            BlobTransport.Download(ResponseFileId, Body);
-            Clear(Response);
-            if not Response.ReadFrom(Body) then
-                Error(TransportErr);
-        end;
+        HandleReply(Source, Body, Response);
     end;
 
     /// <summary>Builds the relay body and HTTP method without sending anything. TrySend sends exactly this body.</summary>
