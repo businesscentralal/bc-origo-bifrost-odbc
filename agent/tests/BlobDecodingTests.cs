@@ -210,6 +210,54 @@ public sealed class BlobDecodingTests
         Assert.Equal(Convert.ToBase64String(oem), row.GetProperty("Raw").GetString());
     }
 
+    [Theory]
+    [InlineData("NAV")]
+    [InlineData("BC")]
+    public void Scenario_AC07_AgentModelessPolicyIsAuto(string databaseKind)
+    {
+        var request = JsonSerializer.Deserialize<Request>("""{"blobDecoding":{"codePage":1252}}""", Protocol.Json)!;
+        Assert.Null(request.BlobDecoding!.Mode);
+        request.BlobDecoding.Validate();
+        var policy = new DatabaseInfo { DatabaseKind = databaseKind }.DecodingPolicy(request.BlobDecoding)!;
+        Assert.Equal("auto", policy.Mode);
+        Assert.Equal(1252, policy.CodePage);
+        Assert.Null(request.BlobDecoding.Mode);
+    }
+
+    [Theory]
+    [InlineData("NAV")]
+    [InlineData("BC")]
+    public void Scenario_AC08_AgentModelessPolicyDecodes1252(string databaseKind)
+    {
+        var request = JsonSerializer.Deserialize<Request>("""{"blobDecoding":{"codePage":1252}}""", Protocol.Json)!;
+        var policy = new DatabaseInfo { DatabaseKind = databaseKind }.DecodingPolicy(request.BlobDecoding)!;
+        var table = new DataTable();
+        table.Columns.Add("Note", typeof(byte[]));
+        table.Rows.Add(BlobEncoding34Tests.Windows);
+        using var reader = new ProviderReader(table);
+        using var result = JsonDocument.Parse(JsonSerializer.Serialize(Database.ReadRows(reader, 1, policy), Protocol.Json));
+        var cell = result.RootElement.GetProperty("rows")[0].GetProperty("Note");
+        Assert.Equal("text", cell.GetProperty("kind").GetString());
+        Assert.Equal(BlobEncoding34Tests.Icelandic, cell.GetProperty("text").GetString());
+        Assert.Equal("codepage-1252", cell.GetProperty("encoding").GetString());
+        Assert.Equal("supported", result.RootElement.GetProperty("blobDecoding").GetString());
+    }
+
+    [Fact]
+    public void ModelessPolicyWithoutDatabaseInfoKeepsRawCellsAndNoSupportedStatus()
+    {
+        var policy = JsonSerializer.Deserialize<BlobDecoding>("""{"codePage":1252,"columns":{"Note":"text"}}""", Protocol.Json)!;
+        policy.Validate();
+        Assert.False(policy.Includes("Note"));
+        var table = new DataTable();
+        table.Columns.Add("Note", typeof(byte[]));
+        table.Rows.Add(BlobEncoding34Tests.Windows);
+        using var reader = new ProviderReader(table);
+        using var result = JsonDocument.Parse(JsonSerializer.Serialize(Database.ReadRows(reader, 1, policy), Protocol.Json));
+        Assert.Equal(Convert.ToBase64String(BlobEncoding34Tests.Windows), result.RootElement.GetProperty("rows")[0].GetProperty("Note").GetString());
+        Assert.False(result.RootElement.TryGetProperty("blobDecoding", out _));
+    }
+
     // IDataReader fixture with explicit ODBC metadata. No binary guesses from runtime values.
     private sealed class ProviderReader(DataTable table) : IDataReader
     {

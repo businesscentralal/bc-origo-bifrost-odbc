@@ -10,13 +10,13 @@ namespace Origo.Bifrost.Odbc.Agent;
 public sealed class BlobDecoding
 {
     static BlobDecoding() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    public string Mode { get; set; } = "none";
+    public string? Mode { get; set; }
     public int? CodePage { get; set; }
     public Dictionary<string, BlobColumn> Columns { get; set; } = new(StringComparer.Ordinal);
 
     public void Validate()
     {
-        if (Mode is not ("none" or "auto" or "listed") || Columns == null ||
+        if (Mode is not (null or "none" or "auto" or "listed") || Columns == null ||
             Columns.Any(column => column.Value == null || column.Value.Format is not ("text" or "binarywriter-text" or "binary")))
             throw new InvalidOperationException("Invalid blobDecoding policy.");
         ValidateCodePage(CodePage);

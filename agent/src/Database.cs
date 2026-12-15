@@ -52,7 +52,7 @@ public sealed class Database(Settings settings)
         }
         using var reader = command.ExecuteReader(CommandBehavior.SingleResult | CommandBehavior.SequentialAccess);
         var result = databaseInfo.AddMetadata(ReadRows(reader, request.RowCap, databaseInfo.DecodingPolicy(request.BlobDecoding)));
-        if (!databaseInfo.NavDatabase && request.BlobDecoding?.Mode is "auto" or "listed")
+        if (!databaseInfo.NavDatabase && request.BlobDecoding is { Mode: null or "auto" or "listed" })
             result["blobDecoding"] = "disabled for non-NAV/BC database";
         return result;
     }

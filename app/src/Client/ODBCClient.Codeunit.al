@@ -38,7 +38,7 @@ codeunit 73741280 "ODBC Client ori"
         Call(SourceCode, 'Query', SQL, Parameters, Response, Reader, MaxRows);
     end;
 
-    /// <summary>Runs a capped query with an unchanged opt-in agent BLOB policy.</summary>
+    /// <summary>Runs a capped query with an agent BLOB policy; a nonempty policy without mode uses auto.</summary>
     /// <param name="SourceCode">Configured source.</param>
     /// <param name="SQL">Read statement.</param>
     /// <param name="Parameters">Ordered parameter values.</param>
@@ -50,6 +50,7 @@ codeunit 73741280 "ODBC Client ori"
     var
         Source: Record "ODBC Source ori";
         Response: JsonObject;
+        NormalizedPolicy: JsonObject;
         Token: JsonToken;
     begin
         Clear(Reader);
@@ -59,13 +60,16 @@ codeunit 73741280 "ODBC Client ori"
             Error(InvalidLimitsErr);
         if not IsValidBlobDecoding(BlobDecoding) then
             Error(InvalidBlobDecodingErr);
-        CallWithBlobDecoding(SourceCode, 'Query', SQL, Parameters, Response, Reader, MaxRows, BlobDecoding);
+        NormalizedPolicy := BlobDecoding.Clone().AsObject();
+        if (NormalizedPolicy.Keys().Count() > 0) and not NormalizedPolicy.Contains('mode') then
+            NormalizedPolicy.Add('mode', 'auto');
+        CallWithBlobDecoding(SourceCode, 'Query', SQL, Parameters, Response, Reader, MaxRows, NormalizedPolicy);
         if Response.Contains('blobDecoding') then
             DecodingStatus := Response.GetText('blobDecoding');
-        if (BlobDecoding.Keys().Count() = 0) and (Source."Database Kind" in [Source."Database Kind"::NAV, Source."Database Kind"::BC]) and (DecodingStatus = '') then
+        if (NormalizedPolicy.Keys().Count() = 0) and (Source."Database Kind" in [Source."Database Kind"::NAV, Source."Database Kind"::BC]) and (DecodingStatus = '') then
             DecodingStatus := 'unsupported by agent';
-        if BlobDecoding.Contains('mode') then
-            if BlobDecoding.GetText('mode') <> 'none' then begin
+        if NormalizedPolicy.Contains('mode') then
+            if NormalizedPolicy.GetText('mode') <> 'none' then begin
                 if DecodingStatus = '' then
                     DecodingStatus := 'unsupported by agent';
                 if Response.Get('blobDecoding', Token) then

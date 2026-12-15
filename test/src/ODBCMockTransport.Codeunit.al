@@ -118,9 +118,11 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         if Request.Contains('databaseInfo') then
             if not Request.GetObject('databaseInfo').GetBoolean('navDatabase') then
                 exit(false);
-        if Request.Contains('blobDecoding') then
-            if Request.GetObject('blobDecoding').Contains('mode') then
-                exit(Request.GetObject('blobDecoding').GetText('mode') <> 'none');
+        if Request.Contains('blobDecoding') then begin
+            if not Request.GetObject('blobDecoding').Contains('mode') then
+                exit(false);
+            exit(Request.GetObject('blobDecoding').GetText('mode') <> 'none');
+        end;
         exit(true);
     end;
 

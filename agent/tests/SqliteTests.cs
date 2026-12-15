@@ -99,6 +99,11 @@ public sealed class SqliteTests : IDisposable
             }
             var request = PolicyTests.Request(settings, sql: "SELECT Note AS Alias, Picture, Empty, Missing, Marker FROM XBlobs", parameters: "[]");
             using var baseline = Run(request);
+            Assert.False(baseline.RootElement.TryGetProperty("blobDecoding", out _));
+            request.BlobDecoding = JsonSerializer.Deserialize<BlobDecoding>("""{"codePage":1252}""", Protocol.Json);
+            using var modeless = Run(request);
+            Assert.Equal("disabled for non-NAV/BC database", modeless.RootElement.GetProperty("blobDecoding").GetString());
+            Assert.Equal(baseline.RootElement.GetProperty("rows").GetRawText(), modeless.RootElement.GetProperty("rows").GetRawText());
             request.BlobDecoding = new() { Mode = "none" };
             using var none = Run(request);
             Assert.Equal(baseline.RootElement.GetRawText(), none.RootElement.GetRawText());
