@@ -2,14 +2,16 @@ namespace Origo.Bifrost.ODBC.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.ODBC;
+using System.Security.Encryption;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
+using System.Text;
 
 /// <summary>
 /// Story #76: Validate setup runs ODBC.Source.Test through the Foundation Dispatcher, and the removed AES key secrets are cleaned up.
 /// The mock transport never connects anywhere; all secret values are synthetic.
 /// </summary>
-codeunit 98161 "ODBC Validate Test Tst ori"
+codeunit 98163 "ODBC Validate Test Tst ori"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -256,19 +258,10 @@ codeunit 98161 "ODBC Validate Test Tst ori"
         Orphan: Record "ODBC Source ori";
         UpgradeCleanup: Codeunit "ODBC Upgrade ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
-        Transport: Codeunit "ODBC Relay Transport ori";
-        Envelope: Codeunit "ODBC Envelope ori";
-        Request: JsonObject;
-        BodyBefore: Text;
-        BodyAfter: Text;
-        MethodBefore: Text;
-        MethodAfter: Text;
-        CipherBefore: Text;
-        CipherAfter: Text;
-        MacBefore: Text;
-        MacAfter: Text;
-        SecretBodyBefore: SecretText;
-        SecretBodyAfter: SecretText;
+        CallerBefore: JsonObject;
+        AliasBefore: JsonObject;
+        CallerAfter: JsonObject;
+        AliasAfter: JsonObject;
         PreviousLanguage: Integer;
         Pass: Integer;
     begin
@@ -276,6 +269,8 @@ codeunit 98161 "ODBC Validate Test Tst ori"
         Source.Get(SourceCodeTok);
         Other.Code := 'XODBC76B';
         Other."Database Alias" := 'localhost-master';
+        Other."Relay Connection Code" := Source."Relay Connection Code";
+        Other."Read Only" := true;
         Other.Insert(true);
         SecretMgt.SetEnvelopeKey(Other.SystemId, FakeKeyTok);
         Orphan.Code := 'XODBC76C';
@@ -283,10 +278,8 @@ codeunit 98161 "ODBC Validate Test Tst ori"
         SeedAes(Source.SystemId, true);
         SeedAes(Other.SystemId, true);
         SeedAes(Orphan.SystemId, false);
-        Request.Add('query', 'SELECT 1');
-        Request.Add('parameters', 'x');
-        Transport.BuildRequest(Source, 'Query', Request, BodyBefore, SecretBodyBefore, MethodBefore);
-        Envelope.SealWith(SecretMgt.GetEnvelopeKey(Source.SystemId), 'req-1', '2026-12-15T10:00:00Z', 'MDEyMzQ1Njc4OWFiY2RlZg==', 'plain-payload', CipherBefore, MacBefore);
+        CallerBefore := CleanupRequestSnapshot(Source);
+        AliasBefore := CleanupRequestSnapshot(Other);
         for Pass := 1 to 2 do begin
             UpgradeCleanup.RemoveAesSecrets();
             Assert.IsFalse(AesPresent(Source.SystemId), 'AES main, length and fingerprint of source 1 removed, pass ' + Format(Pass));
@@ -295,16 +288,77 @@ codeunit 98161 "ODBC Validate Test Tst ori"
             Assert.IsTrue(SecretMgt.HasSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString), 'Connection string kept, pass ' + Format(Pass));
             Assert.IsTrue(SecretMgt.HasSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), 'Agent key kept, pass ' + Format(Pass));
             Assert.IsTrue(SecretMgt.HasSecret(Other.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), 'Agent key of source 2 kept, pass ' + Format(Pass));
+            CallerAfter := CleanupRequestSnapshot(Source);
+            AliasAfter := CleanupRequestSnapshot(Other);
+            Assert.AreEqual(Format(CallerBefore), Format(CallerAfter), 'Caller payload, routing, schema and fixed seal preserved, pass ' + Format(Pass));
+            Assert.AreEqual(Format(AliasBefore), Format(AliasAfter), 'Alias payload, routing, schema and fixed seal preserved, pass ' + Format(Pass));
         end;
-        Transport.BuildRequest(Source, 'Query', Request, BodyAfter, SecretBodyAfter, MethodAfter);
-        Envelope.SealWith(SecretMgt.GetEnvelopeKey(Source.SystemId), 'req-1', '2026-12-15T10:00:00Z', 'MDEyMzQ1Njc4OWFiY2RlZg==', 'plain-payload', CipherAfter, MacAfter);
-        Assert.AreEqual(MethodBefore, MethodAfter, 'Same method');
-        Assert.AreEqual(CipherBefore, CipherAfter, 'Same ciphertext with fixed inputs');
-        Assert.AreEqual(MacBefore, MacAfter, 'Same MAC with fixed inputs');
-        Assert.AreEqual(StrLen(BodyBefore) > 0, StrLen(BodyAfter) > 0, 'A sealed body is built before and after');
         Orphan.Delete(true);
         Other.Delete(true);
         Cleanup(PreviousLanguage);
+    end;
+
+    local procedure CleanupRequestSnapshot(Source: Record "ODBC Source ori") Snapshot: JsonObject
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        Validation: Codeunit "ODBC Setup Validation ori";
+        Transport: Codeunit "ODBC Relay Transport ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Envelope: Codeunit "ODBC Envelope ori";
+        Cipher: Codeunit "Rijndael Cryptography";
+        Base64: Codeunit "Base64 Convert";
+        Request: JsonObject;
+        Sealed: JsonObject;
+        Payload: JsonObject;
+        WireFields: JsonArray;
+        SecretBody: SecretText;
+        KeyBase64: SecretText;
+        Body: Text;
+        Method: Text;
+        Plain: Text;
+        CipherText: Text;
+        Mac: Text;
+        FieldName: Text;
+    begin
+        Validation.ValidateSetup(Source.Code);
+        Request.Add('query', 'SELECT 1');
+        Request.Add('parameters', 'x');
+        Transport.BuildRequest(Source, 'Query', Request, Body, SecretBody, Method);
+        Assert.IsTrue(Sealed.ReadFrom(Body), 'Actual wire body is JSON');
+        Assert.AreEqual(2, Sealed.GetInteger('v'), 'Actual wire version is v2');
+        Assert.AreEqual('GET', Method, 'Query HTTP method');
+        foreach FieldName in Sealed.Keys() do
+            WireFields.Add(FieldName);
+        // Decrypt the actual request with the known synthetic agent key, not an unrelated literal payload.
+        KeyBase64 := Base64.ToBase64(FakeKeyTok);
+        Cipher.InitRijndaelProvider();
+        Cipher.SetBlockSize(128);
+        Cipher.SetCipherMode('CBC');
+        Cipher.SetPaddingMode('PKCS7');
+        Cipher.SetEncryptionData(KeyBase64, Sealed.GetText('iv'));
+        Plain := Cipher.Decrypt(Sealed.GetText('sealed'));
+        Assert.IsTrue(Payload.ReadFrom(Plain), 'Actual sealed plaintext is JSON');
+        if Source."Database Alias" = '' then begin
+            Assert.AreEqual(Format(FakeConnectionTok), Payload.GetText('connectionString'), 'Caller connection string preserved');
+            Assert.IsFalse(Payload.Contains('dbAlias'), 'Caller request has no alias');
+        end else begin
+            Assert.AreEqual(Source."Database Alias", Payload.GetText('dbAlias'), 'Alias routing preserved');
+            Assert.IsFalse(Payload.Contains('connectionString'), 'Alias request has no caller connection string');
+        end;
+        Envelope.SealWith(SecretMgt.GetEnvelopeKey(Source.SystemId), Sealed.GetText('requestId'), Sealed.GetText('timestamp'), Sealed.GetText('iv'), Plain, CipherText, Mac);
+        Assert.AreEqual(Sealed.GetText('sealed'), CipherText, 'Actual ciphertext re-seals identically');
+        Assert.AreEqual(Sealed.GetText('mac'), Mac, 'Actual MAC authenticates the plaintext');
+        // Fix only random/time inputs when comparing ciphertext and MAC across cleanup passes.
+        Envelope.SealWith(SecretMgt.GetEnvelopeKey(Source.SystemId), 'req-1', '2026-12-15T10:00:00Z', 'MDEyMzQ1Njc4OWFiY2RlZg==', Plain, CipherText, Mac);
+        Relay.Get(Source."Relay Connection Code");
+        Snapshot.Add('relayCode', Relay.Code);
+        Snapshot.Add('relayNamespace', Relay."Relay Namespace");
+        Snapshot.Add('hybridConnection', Relay."Hybrid Connection Name");
+        Snapshot.Add('method', Method);
+        Snapshot.Add('wireFields', WireFields);
+        Snapshot.Add('payload', Payload);
+        Snapshot.Add('fixedCiphertext', CipherText);
+        Snapshot.Add('fixedMac', Mac);
     end;
 
     local procedure SeedAes(OwnerId: Guid; WithMain: Boolean)

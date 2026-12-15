@@ -55,6 +55,9 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Enum | 73741295 | ODBC Database Role ori |
 | Codeunit | 73741296 | ODBC Database Info ori |
 | Codeunit | 73741297 | ODBC App Status ori (OnGetAppStatus subscriber for Help.Apps.Get) |
+| Codeunit | 73741298 | ODBC Source Test Run ori |
+| Codeunit | 73741299 | ODBC Upgrade ori |
+| Test codeunit | 98163 | ODBC Validate Test Tst ori |
 | Test codeunit | 98160 | ODBC App Status Tst ori |
 | Test codeunit | 98153 | ODBC Encoding 34 Tst ori (#34 scratch writers and cleanup) |
 | Test fixture table | 98152 | ODBC Encoding Fixture ori (Windows/MSDos BLOBs, #34) |
@@ -68,7 +71,6 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Test codeunit | 98120 | ODBC Client Tst ori |
 | Test enum extension | 98121 | ODBC Mock Transport ori |
 | Test codeunit | 98122 | ODBC Mock Transport ori |
-| Test codeunit | 98130 | ODBC Agent Crypto Tst ori |
 | Test codeunit | 98105 | ODBC Object Range Tst ori |
 | Test codeunit | 98102 | ODBC Setup Tst ori |
 | Test codeunit | 98100 | ODBC Scaffold Tst ori |
