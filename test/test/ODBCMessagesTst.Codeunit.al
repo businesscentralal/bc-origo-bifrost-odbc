@@ -2178,6 +2178,33 @@ codeunit 98140 "ODBC Messages Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Issue 70 (receipt 7726963683, ruling 7727022471 point 1): the agent's database information counts toward the scan-work budget before anything is redacted, so small rows with oversized metadata refuse.</summary>
+    [Test]
+    procedure Scenario_70_DatabaseInfoCountsTowardBudget()
+    var
+        Reply: JsonObject;
+        ReplyText: Text;
+    begin
+        Initialize(1033);
+        // [GIVEN] One tiny row and a valid-shaped databaseInfo whose collation alone is 20000 characters.
+        Mock.SetResponse('{"columns":["id"],"rows":[{"id":1}],"databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"' + PadStr('', 20000, 'm') + '","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}}');
+        // [WHEN] The query runs.
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo","maxRows":1}');
+        // [THEN] LimitExceeded on sql, with no rows and no database information echoed.
+        AssertProblem(Reply, 'LimitExceeded');
+        AssertRefusedParameter(Reply, 'sql');
+        Assert.IsFalse(Reply.Contains('databaseInfo'), 'No databaseInfo on a refusal');
+        Assert.IsFalse(Reply.Contains('rows'), 'No rows on a refusal');
+        Reply.WriteTo(ReplyText);
+        Assert.IsFalse(ReplyText.Contains(PadStr('', 50, 'm')), 'The metadata value is not echoed');
+        // [THEN] The same row with normal metadata still succeeds and returns the metadata.
+        Mock.SetResponse('{"columns":["id"],"rows":[{"id":1}],"databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('Icelandic_100_CS_AS', Reply.GetObject('databaseInfo').GetText('collation'), 'Normal metadata is returned');
+        Cleanup();
+    end;
+
     /// <summary>Issue 70: the exact decoded-binary shape gets the whole-value check only, so base64 with an embedded secret stays byte-exact, while its other strings keep the full scan.</summary>
     [Test]
     procedure Scenario_70_BinaryEmbeddedNotWindowScanned()

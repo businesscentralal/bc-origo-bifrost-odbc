@@ -510,7 +510,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                         RawRows.Add(Reader.GetRowJson());
                     // Issue 70: check the scan-work budget before any redaction work.
                     Secrets.EnsureFingerprints(Source);
-                    if QueryScanWork(Reader.GetColumns(), RawRows) > MaxRedactionScanWork() then begin
+                    if QueryScanWork(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) > MaxRedactionScanWork() then begin
                         Response.Add(ScanBudgetMarkerTok, true);
                         exit;
                     end;
@@ -573,19 +573,21 @@ codeunit 73741291 "ODBC Message Handler ori"
         exit(62760);
     end;
 
-    local procedure QueryScanWork(ColumnNames: List of [Text]; RawRows: JsonArray) Work: BigInteger
+    local procedure QueryScanWork(ColumnNames: List of [Text]; RawRows: JsonArray; DatabaseInfo: JsonObject) Work: BigInteger
     var
         ColumnName: Text;
         RowToken: JsonToken;
         Cell: JsonToken;
         PropertyName: Text;
     begin
+        // The agent's database information (keys and values) is sanitized into the same response, so it counts before any redaction.
+        Work := TokenWork(DatabaseInfo.AsToken());
         foreach ColumnName in ColumnNames do
             Work += Secrets.ScanWork(ColumnName);
         foreach RowToken in RawRows do begin
             if Work > MaxRedactionScanWork() then
                 exit;
-            if RowToken.IsObject() then begin
+            if RowToken.IsObject() then
                 foreach PropertyName in RowToken.AsObject().Keys() do begin
                     RowToken.AsObject().Get(PropertyName, Cell);
                     Work += Secrets.ScanWork(PropertyName);
@@ -593,8 +595,8 @@ codeunit 73741291 "ODBC Message Handler ori"
                         Work += BinaryCellWork(Cell)
                     else
                         Work += TokenWork(Cell);
-                end;
-            end else
+                end
+            else
                 Work += TokenWork(RowToken);
         end;
     end;
