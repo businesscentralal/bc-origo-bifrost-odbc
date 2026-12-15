@@ -1951,6 +1951,372 @@ codeunit 98140 "ODBC Messages Tst ori"
         exit(Format(Value, 0, 4).ToLower());
     end;
 
+    /// <summary>Issue 70 AC01: a Query.Run row with a decoded binary cell of at least 200000 base64 characters returns the base64 byte-exact in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC01_LargeBinaryCellByteExact_1033()
+    begin
+        Initialize(1033);
+        VerifyLargeBinaryCellByteExact();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC01 in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC01_LargeBinaryCellByteExact_1039()
+    begin
+        Initialize(1039);
+        VerifyLargeBinaryCellByteExact();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC02: a decoded binary cell whose whole base64 value equals a stored secret is returned as [redacted] in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC02_BinaryCellWholeSecretRedacted_1033()
+    begin
+        Initialize(1033);
+        VerifyBinaryCellWholeSecretRedacted();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC02 in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC02_BinaryCellWholeSecretRedacted_1039()
+    begin
+        Initialize(1039);
+        VerifyBinaryCellWholeSecretRedacted();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC03: a secret embedded in a text cell under the budget becomes [redacted] and the rest is unchanged in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC03_TextCellEmbeddedSecretRedacted_1033()
+    begin
+        Initialize(1033);
+        VerifyTextCellEmbeddedSecretRedacted();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC03 in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC03_TextCellEmbeddedSecretRedacted_1039()
+    begin
+        Initialize(1039);
+        VerifyTextCellEmbeddedSecretRedacted();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC04: text cells over the scan-work budget refuse with LimitExceeded, parameter sql, with the English refusal in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC04_TextOverBudgetRefuses_1033()
+    begin
+        Initialize(1033);
+        VerifyTextOverBudgetRefuses('The query result has too much text to check for stored secrets within the time limit.', 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC04 in LCID 1039: the runtime refusal and next step are the is-IS translations (ruling 7725524442 point 3).</summary>
+    [Test]
+    procedure Scenario_AC04_TextOverBudgetRefuses_1039()
+    begin
+        Initialize(1039);
+        VerifyTextOverBudgetRefuses('Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.', 'Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC05: the budget refusal, next step and response carry no cell value, no secret and no length in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_AC05_BudgetRefusalNoEcho_1033()
+    begin
+        Initialize(1033);
+        VerifyBudgetRefusalNoEcho();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC05 in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_AC05_BudgetRefusalNoEcho_1039()
+    begin
+        Initialize(1039);
+        VerifyBudgetRefusalNoEcho();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC06: with output staged, the budget refusal leaves no Blob Staging entry.</summary>
+    [Test]
+    procedure Scenario_AC06_BudgetRefusalBeforeStaging()
+    var
+        Staging: RecordRef;
+        Reply: JsonObject;
+        Before: Integer;
+    begin
+        Initialize(1033);
+        // [GIVEN] An over-budget text result and the current number of rows in Foundation's Blob Staging table (internal, so read by number).
+        Staging.Open(BlobStagingTableId());
+        Before := Staging.Count();
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"' + PadStr('', 30000, 'n') + '"}]}');
+        // [WHEN] The query asks for staged output.
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1,"output":"staged"}');
+        // [THEN] It is refused and nothing is staged.
+        AssertProblem(Reply, 'LimitExceeded');
+        Assert.IsFalse(Reply.Contains('stagingId'), 'No stagingId on a refusal');
+        Assert.AreEqual(Before, Staging.Count(), 'No Blob Staging entry is written');
+        Staging.Close();
+        Cleanup();
+    end;
+
+    local procedure BlobStagingTableId(): Integer
+    begin
+        exit(10078382);
+    end;
+
+    /// <summary>Issue 70 AC07: a response with many string cells reads the source's secrets once, not once per string.</summary>
+    [Test]
+    procedure Scenario_AC07_FingerprintsLoadedOncePerResponse()
+    var
+        Reply: JsonObject;
+    begin
+        Initialize(1033);
+        // [GIVEN] Two rows of three string columns (12 strings with names, 3 column names).
+        Mock.Reset();
+        Mock.SetResponse('{"columns":["a","b","c"],"rows":[{"a":"one","b":"two","c":"three"},{"a":"four","b":"five","c":"six"}]}');
+        // [WHEN] The query runs.
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT a, b, c FROM demo","maxRows":2}');
+        // [THEN] Success, and the secrets were read once for the whole response.
+        AssertSuccess(Reply);
+        Assert.AreEqual(2, Reply.GetInteger('rowCount'), 'Both rows returned');
+        Assert.AreEqual(1, Mock.GetFingerprintLoads(), 'Fingerprints loaded once per response');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC08: with a secret stored without a length, an over-budget text cell refuses with LimitExceeded instead of running the complete scan.</summary>
+    [Test]
+    procedure Scenario_AC08_UnknownLengthOverBudgetRefuses()
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Reply: JsonObject;
+        Secret: SecretText;
+        SecretValue: Text;
+        Started: DateTime;
+    begin
+        Initialize(1033);
+        // [GIVEN] A relay secret stored without a length (complete-scan path) and a 500-character text cell (125250 windows).
+        Relay.Get('XODBCMSG');
+        SecretValue := 'fake-relay-key';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret);
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"' + PadStr('', 500, 'u') + '"}]}');
+        // [WHEN] The query runs.
+        Started := CurrentDateTime();
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
+        // [THEN] LimitExceeded on sql, quickly, without the complete scan.
+        AssertProblem(Reply, 'LimitExceeded');
+        AssertRefusedParameter(Reply, 'sql');
+        Assert.IsTrue(CurrentDateTime() - Started < 30000, 'Refused without running the complete scan');
+        // [THEN] A short text cell still passes and the embedded unknown-length secret is removed.
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"a fake-relay-key b"}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('a [redacted] b', Reply.GetArray('rows').GetObject(0).GetText('note'), 'Unknown-length secret still removed under the budget');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 AC10: a mock-transport Query.Run with a large decoded binary cell returns Success (handler path used by the MCP fixture).</summary>
+    [Test]
+    procedure Scenario_AC10_LargeBinaryCellSuccess()
+    var
+        Reply: JsonObject;
+    begin
+        Initialize(1033);
+        Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":' + BinaryCell(LargeBase64(), ',"contentType":"image/bmp"') + '}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Assert.AreEqual(1, Reply.GetInteger('rowCount'), 'One row');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 ruling 7725524442 point 1 (negative): cells that are not the exact decoded-binary shape get the full scan, so an embedded secret inside their base64 is removed.</summary>
+    [Test]
+    procedure Scenario_70_MalformedBinaryShapesFullScan()
+    begin
+        Initialize(1033);
+        // Extra field.
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1","bytes":4,"extra":"x"}');
+        // kind not exactly binary.
+        VerifyFullScanShape('{"kind":"Binary","encoding":"raw","base64":"%1","bytes":4}');
+        VerifyFullScanShape('{"kind":"text","encoding":"raw","base64":"%1","bytes":4}');
+        // Missing, empty or mistyped encoding.
+        VerifyFullScanShape('{"kind":"binary","base64":"%1","bytes":4}');
+        VerifyFullScanShape('{"kind":"binary","encoding":"","base64":"%1","bytes":4}');
+        VerifyFullScanShape('{"kind":"binary","encoding":7,"base64":"%1","bytes":4}');
+        // Missing, null, negative, fractional or text bytes.
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1"}');
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1","bytes":null}');
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1","bytes":-1}');
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1","bytes":1.5}');
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1","bytes":"4"}');
+        // Null or mistyped contentType.
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1","bytes":4,"contentType":null}');
+        VerifyFullScanShape('{"kind":"binary","encoding":"raw","base64":"%1","bytes":4,"contentType":1}');
+        // Nested lookalike.
+        VerifyFullScanShape('{"wrap":{"kind":"binary","encoding":"raw","base64":"%1","bytes":4}}');
+        VerifyFullScanShape('[{"kind":"binary","encoding":"raw","base64":"%1","bytes":4}]');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70 ruling 7725524442 point 1 (negative): a large lookalike with an extra field counts toward the budget and refuses.</summary>
+    [Test]
+    procedure Scenario_70_LargeLookalikeRefuses()
+    var
+        Reply: JsonObject;
+    begin
+        Initialize(1033);
+        Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":' + BinaryCell(LargeBase64(), ',"note":"x"') + '}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
+        AssertProblem(Reply, 'LimitExceeded');
+        AssertRefusedParameter(Reply, 'sql');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 70: the exact decoded-binary shape gets the whole-value check only, so base64 with an embedded secret stays byte-exact, while its other strings keep the full scan.</summary>
+    [Test]
+    procedure Scenario_70_BinaryEmbeddedNotWindowScanned()
+    var
+        Reply: JsonObject;
+        Cell: JsonObject;
+        Base64: Text;
+    begin
+        Initialize(1033);
+        // The envelope key (16 characters) is a stored secret that AssertNoSecrets does not reject, so the unscanned base64 can come back.
+        Base64 := 'AAAA0123456789abcdefAAAA';
+        Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":{"kind":"binary","encoding":"raw","base64":"' + Base64 + '","bytes":18,"contentType":"x 0123456789abcdef y"}}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Cell := Reply.GetArray('rows').GetObject(0).GetObject('payload');
+        Assert.AreEqual(Base64, Cell.GetText('base64'), 'base64 is byte-exact (no window scan)');
+        Assert.AreEqual('x [redacted] y', Cell.GetText('contentType'), 'Other strings of the cell keep the full scan');
+        Cleanup();
+    end;
+
+    local procedure VerifyFullScanShape(CellTemplate: Text)
+    var
+        Reply: JsonObject;
+        Serialized: Text;
+    begin
+        Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":' + StrSubstNo(CellTemplate, 'AAAA' + FakeKeyLbl + 'AAAA') + '}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Reply.GetArray('rows').GetObject(0).WriteTo(Serialized);
+        Assert.IsTrue(Serialized.Contains('AAAA[redacted]AAAA'), 'Full scan for ' + CellTemplate);
+    end;
+
+    local procedure VerifyLargeBinaryCellByteExact()
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Reply: JsonObject;
+        Cell: JsonObject;
+        Secret: SecretText;
+        SecretValue: Text;
+        Base64: Text;
+        Started: DateTime;
+    begin
+        // [GIVEN] The fixture secrets (lengths 14, 16, 24, 56, with scan hashes) plus one stored with a length but no scan hash (worst case).
+        Relay.Get('XODBCMSG');
+        SecretValue := 'length-only-secret-70';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Secret, StrLen(SecretValue));
+        Base64 := LargeBase64();
+        Assert.IsTrue(StrLen(Base64) >= 200000, 'Fixture has at least 200000 base64 characters');
+        Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":' + BinaryCell(Base64, ',"contentType":"image/bmp"') + '}]}');
+        // [WHEN] The query runs.
+        Started := CurrentDateTime();
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
+        // [THEN] The cell comes back byte-exact, well inside the 180-second client deadline.
+        AssertSuccess(Reply);
+        Cell := Reply.GetArray('rows').GetObject(0).GetObject('payload');
+        Assert.AreEqual(Base64, Cell.GetText('base64'), 'base64 byte-exact');
+        Assert.AreEqual(150003, Cell.GetInteger('bytes'), 'bytes unchanged');
+        Assert.AreEqual('image/bmp', Cell.GetText('contentType'), 'contentType unchanged');
+        Assert.IsTrue(CurrentDateTime() - Started < 60000, 'Large binary cell returns well inside the deadline');
+    end;
+
+    local procedure VerifyBinaryCellWholeSecretRedacted()
+    var
+        Reply: JsonObject;
+    begin
+        // [GIVEN] A decoded binary cell whose base64 is exactly the stored AES key.
+        Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":' + BinaryCell(FakeKeyLbl, '') + '}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('[redacted]', Reply.GetArray('rows').GetObject(0).GetObject('payload').GetText('base64'), 'Whole-value secret redacted');
+    end;
+
+    local procedure VerifyTextCellEmbeddedSecretRedacted()
+    var
+        Reply: JsonObject;
+    begin
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"Þjóð before ' + FakeKeyLbl + ' after"}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Assert.AreEqual('Þjóð before [redacted] after', Reply.GetArray('rows').GetObject(0).GetText('note'), 'Embedded secret redacted, rest unchanged');
+    end;
+
+    local procedure VerifyTextOverBudgetRefuses(ExpectedError: Text; ExpectedNextStep: Text)
+    var
+        Reply: JsonObject;
+    begin
+        // [GIVEN] 30000 text characters x 4 distinct secret lengths = 120000, above the budget.
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"' + PadStr('', 30000, 't') + '"}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
+        AssertProblem(Reply, 'LimitExceeded');
+        AssertRefusedParameter(Reply, 'sql');
+        Assert.AreEqual(ExpectedError, Reply.GetText('error'), 'Localized refusal');
+        Assert.AreEqual(ExpectedNextStep, Reply.GetText('nextStep'), 'Localized next step');
+    end;
+
+    local procedure VerifyBudgetRefusalNoEcho()
+    var
+        Reply: JsonObject;
+        Serialized: Text;
+    begin
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"CELLSENTINEL ' + FakeKeyLbl + ' ' + PadStr('', 30000, 'q') + '"}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
+        AssertProblem(Reply, 'LimitExceeded');
+        Reply.WriteTo(Serialized);
+        Assert.IsFalse(Serialized.Contains('CELLSENTINEL'), 'No cell value in the response');
+        Assert.IsFalse(Serialized.Contains('qqqqqqqqqq'), 'No cell text in the response');
+        Assert.IsFalse(Serialized.Contains(FakeKeyLbl), 'No secret in the response');
+        Assert.IsFalse(Serialized.Contains('fake-relay-key'), 'No relay secret in the response');
+        Assert.IsFalse(Reply.GetText('error').Contains('30'), 'No length in the message');
+        Assert.IsFalse(Reply.GetText('nextStep').Contains('30'), 'No length in the next step');
+        Assert.IsFalse(Reply.Contains('rows'), 'No rows on a refusal');
+    end;
+
+    local procedure AssertRefusedParameter(Reply: JsonObject; Expected: Text)
+    begin
+        if Reply.Contains('parameter') then
+            Assert.AreEqual(Expected, Reply.GetText('parameter'), 'Refused parameter')
+        else
+            Assert.AreEqual(Expected, Reply.GetText('field'), 'Refused parameter');
+    end;
+
+    local procedure BinaryCell(Base64: Text; Extra: Text): Text
+    begin
+        exit('{"kind":"binary","encoding":"nav-compressed","base64":"' + Base64 + '","bytes":150003' + Extra + '}');
+    end;
+
+    /// <summary>150003 bytes (01 02 03 repeated) as 200004 base64 characters.</summary>
+    local procedure LargeBase64(): Text
+    var
+        Builder: TextBuilder;
+        Index: Integer;
+    begin
+        for Index := 1 to 50001 do
+            Builder.Append('AQID');
+        exit(Builder.ToText());
+    end;
+
     local procedure Invoke(MessageType: Enum "Message Type ori"; Body: Text) Reply: JsonObject
     var
         Dispatcher: Codeunit "Dispatcher ori";

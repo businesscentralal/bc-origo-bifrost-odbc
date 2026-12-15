@@ -309,19 +309,29 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     [NonDebuggable]
     local procedure RemoveSecrets(Source: Record "ODBC Source ori"; Message: Text): Text
     var
-        Relay: Record "ODBC Relay Connection ori";
-        Blob: Record "ODBC Blob Container ori";
-        Cryptography: Codeunit System.Security.Encryption."Cryptography Management";
-        Kind: Enum "ODBC Secret Kind ori";
         Fingerprints: List of [Text];
         SecretLengths: List of [Integer];
         SecretScans: List of [Integer];
-        Ordinal: Integer;
         UnknownLength: Boolean;
-        CandidateSecret: SecretText;
     begin
         if Message = '' then
             exit(Message);
+        CollectFingerprints(Source, Fingerprints, SecretLengths, SecretScans, UnknownLength);
+        exit(RemoveWithFingerprints(Message, Fingerprints, SecretLengths, SecretScans, UnknownLength));
+    end;
+
+    [NonDebuggable]
+    local procedure CollectFingerprints(Source: Record "ODBC Source ori"; var Fingerprints: List of [Text]; var SecretLengths: List of [Integer]; var SecretScans: List of [Integer]; var UnknownLength: Boolean)
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
+        Kind: Enum "ODBC Secret Kind ori";
+        Ordinal: Integer;
+    begin
+        Clear(Fingerprints);
+        Clear(SecretLengths);
+        Clear(SecretScans);
+        UnknownLength := false;
         foreach Ordinal in Kind.Ordinals() do begin
             Kind := Enum::"ODBC Secret Kind ori".FromInteger(Ordinal);
             AddFingerprint(Source.SystemId, Kind, Fingerprints, SecretLengths, SecretScans, UnknownLength);
@@ -330,15 +340,103 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             if Blob.Get(Source."Blob Container Code") then
                 AddFingerprint(Blob.SystemId, Kind, Fingerprints, SecretLengths, SecretScans, UnknownLength);
         end;
+        OnAfterCollectFingerprints(Source.SystemId);
+    end;
+
+    [NonDebuggable]
+    local procedure RemoveWithFingerprints(Message: Text; Fingerprints: List of [Text]; SecretLengths: List of [Integer]; SecretScans: List of [Integer]; UnknownLength: Boolean): Text
+    begin
+        if Message = '' then
+            exit(Message);
         if Fingerprints.Count() = 0 then
             exit(Message);
         // A value that is exactly a stored secret of any length is always removed.
-        CandidateSecret := Message;
-        if Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)) then
+        if MatchesFingerprint(Message, Fingerprints) then
             exit(RedactedTok);
         if UnknownLength then
             exit(RemoveUnknownLengthSecrets(Message, Fingerprints));
         exit(RemoveKnownLengthSecrets(Message, Fingerprints, SecretLengths, SecretScans));
+    end;
+
+    [NonDebuggable]
+    local procedure MatchesFingerprint(Value: Text; Fingerprints: List of [Text]): Boolean
+    var
+        Cryptography: Codeunit System.Security.Encryption."Cryptography Management";
+        CandidateSecret: SecretText;
+    begin
+        CandidateSecret := Value;
+        exit(Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)));
+    end;
+
+    /// <summary>Loads the fingerprints, lengths and scan hashes of the source, its relay connection and its blob container once into this instance (issue 70).</summary>
+    /// <remarks>The instance keeps HMAC fingerprints, lengths and non-secret scan hashes only, never a secret value. Load again for another source or a new response.</remarks>
+    /// <param name="Source">Source whose secrets must be removed from the response.</param>
+    [NonDebuggable]
+    internal procedure LoadFingerprints(Source: Record "ODBC Source ori")
+    begin
+        CollectFingerprints(Source, LoadedFingerprints, LoadedLengths, LoadedScans, LoadedUnknownLength);
+        LoadedSourceId := Source.SystemId;
+        FingerprintsLoaded := true;
+    end;
+
+    /// <summary>Loads the fingerprints of the source unless this instance already holds them for that source.</summary>
+    /// <param name="Source">Source whose secrets must be removed from the response.</param>
+    [NonDebuggable]
+    internal procedure EnsureFingerprints(Source: Record "ODBC Source ori")
+    begin
+        if FingerprintsLoaded and (LoadedSourceId = Source.SystemId) then
+            exit;
+        LoadFingerprints(Source);
+    end;
+
+    /// <summary>Same result as RedactValue, using the fingerprints loaded by LoadFingerprints.</summary>
+    /// <param name="Value">Data value returned by the agent.</param>
+    /// <returns>The value with each exact stored secret replaced by [redacted].</returns>
+    [NonDebuggable]
+    internal procedure RedactLoaded(Value: Text): Text
+    begin
+        exit(RemoveWithFingerprints(Value, LoadedFingerprints, LoadedLengths, LoadedScans, LoadedUnknownLength));
+    end;
+
+    /// <summary>Whole-value check only, using the loaded fingerprints: one HMAC, no embedded-window scan. Used for the base64 value of an agent-decoded binary cell (issue 70, option A).</summary>
+    /// <param name="Value">base64 value of a decoded binary cell.</param>
+    /// <returns>[redacted] when the whole value equals a stored secret, otherwise the value unchanged.</returns>
+    [NonDebuggable]
+    internal procedure RedactWholeLoaded(Value: Text): Text
+    begin
+        if (Value = '') or (LoadedFingerprints.Count() = 0) then
+            exit(Value);
+        if MatchesFingerprint(Value, LoadedFingerprints) then
+            exit(RedactedTok);
+        exit(Value);
+    end;
+
+    /// <summary>Scan work that RedactLoaded spends on a value with the loaded fingerprints, in characters x distinct secret lengths.</summary>
+    /// <remarks>StrLen x distinct stored lengths; StrLen x (StrLen + 1) / 2 while a secret has no stored length (complete scan); 0 without secrets. Saturates at the BigInteger range.</remarks>
+    /// <param name="Value">Value that would get the embedded scan.</param>
+    /// <returns>The scan work of the value.</returns>
+    internal procedure ScanWork(Value: Text): BigInteger
+    var
+        Distinct: List of [Integer];
+        SecretLength: Integer;
+        ValueLength: BigInteger;
+    begin
+        if LoadedFingerprints.Count() = 0 then
+            exit(0);
+        ValueLength := StrLen(Value);
+        if LoadedUnknownLength then
+            exit(ValueLength * (ValueLength + 1) div 2);
+        foreach SecretLength in LoadedLengths do
+            if not Distinct.Contains(SecretLength) then
+                Distinct.Add(SecretLength);
+        exit(ValueLength * Distinct.Count());
+    end;
+
+    /// <summary>Raised each time the secrets of a source are read to build fingerprints. Test seam for issue 70 AC07; carries no secret.</summary>
+    /// <param name="SourceId">SystemId of the source.</param>
+    [InternalEvent(false)]
+    local procedure OnAfterCollectFingerprints(SourceId: Guid)
+    begin
     end;
 
     /// <summary>Complete scan used only while a secret has no stored length. Longest match at each index, then that match is consumed.</summary>
@@ -654,6 +752,12 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     end;
 
     var
+        LoadedFingerprints: List of [Text];
+        LoadedLengths: List of [Integer];
+        LoadedScans: List of [Integer];
+        LoadedUnknownLength: Boolean;
+        LoadedSourceId: Guid;
+        FingerprintsLoaded: Boolean;
         SafeDiagnosticErr: Label 'The ODBC request failed. The agent diagnostic contained sensitive or oversized content.', Comment = 'is-IS=ODBC-beiðni mistókst. Greining miðlarans innihélt viðkvæmt eða of stórt efni.';
         KeyTok: Label 'ODBC-%1-%2', Locked = true;
         ReenterConnectionErr: Label 'Set the connection string of this ODBC source again (action Set connection string). Local SQL Agent 1.0.53 or later needs it sealed in the v2 envelope.', Comment = 'is-IS=Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.';

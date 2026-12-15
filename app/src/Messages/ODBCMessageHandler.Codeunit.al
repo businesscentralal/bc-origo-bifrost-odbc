@@ -65,6 +65,11 @@ codeunit 73741291 "ODBC Message Handler ori"
             Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Response.GetText('invalidParameter'), InvalidRequestLbl, ReadContractLbl);
             exit;
         end;
+        if Response.Contains(ScanBudgetMarkerTok) then begin
+            // Refused before ApplyOutput: nothing is staged, logged as data or written. No value, secret or length is named.
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', ScanBudgetErr, ScanBudgetNextLbl);
+            exit;
+        end;
         if MessageType = MessageType::"ODBC.Source.Test" then
             CacheIdentity(Source, Response);
         if Response.Contains('databaseInfo') then begin
@@ -442,7 +447,11 @@ codeunit 73741291 "ODBC Message Handler ori"
         DecodingStatus: Text;
         MaxRows: Integer;
         StartedAt: DateTime;
+        RawRows: JsonArray;
+        RowToken: JsonToken;
     begin
+        // Fingerprints are loaded once per response (per source for Source.List), never once per string.
+        Clear(Secrets);
         Response.Add('status', 'Success');
         case MessageType of
             MessageType::"ODBC.Source.List":
@@ -497,6 +506,14 @@ codeunit 73741291 "ODBC Message Handler ori"
                         exit;
                     end;
                     Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
+                    while Reader.Read() do
+                        RawRows.Add(Reader.GetRowJson());
+                    // Issue 70: check the scan-work budget before any redaction work.
+                    Secrets.EnsureFingerprints(Source);
+                    if QueryScanWork(Reader.GetColumns(), RawRows) > MaxRedactionScanWork() then begin
+                        Response.Add(ScanBudgetMarkerTok, true);
+                        exit;
+                    end;
                     if Client.GetDatabaseInfo().Keys().Count() > 0 then begin
                         Sanitize(Source, Client.GetDatabaseInfo().AsToken(), CleanToken);
                         Response.Add('databaseInfo', CleanToken);
@@ -505,8 +522,8 @@ codeunit 73741291 "ODBC Message Handler ori"
                         Response.Add('blobDecoding', DecodingStatus);
                     foreach Column in Reader.GetColumns() do
                         Columns.Add(SafeText(Source, Column));
-                    while Reader.Read() do begin
-                        Sanitize(Source, Reader.GetRowJson().AsToken(), CleanToken);
+                    foreach RowToken in RawRows do begin
+                        SanitizeRow(Source, RowToken, CleanToken);
                         Items.Add(CleanToken);
                     end;
                     Response.Add('columns', Columns);
@@ -538,10 +555,173 @@ codeunit 73741291 "ODBC Message Handler ori"
     end;
 
     local procedure SafeText(Source: Record "ODBC Source ori"; Value: Text): Text
-    var
-        Secrets: Codeunit "ODBC Secret Mgt ori";
     begin
-        exit(Secrets.RedactValue(Source, Value));
+        Secrets.EnsureFingerprints(Source);
+        exit(Secrets.RedactLoaded(Value));
+    end;
+
+    /// <summary>Scan-work budget of one ODBC.Query.Run response, in characters x distinct secret lengths (issue 70, Architect ruling 7705820187 option A).</summary>
+    /// <remarks>
+    /// Unit: characters x distinct secret lengths, the work ODBC Secret Mgt ori.ScanWork counts for every string that gets the embedded scan.
+    /// PROVISIONAL value from a preliminary own-tenant measurement, not the binding IS29-12 measurement: worker-36 on w129-46 (BC 29), 15.12.2026,
+    /// worst case (one secret with a length but no scan hash, one HMAC per window) 19987 windows in 9.552 s = 2092 windows/s; floor(2092 x 30) = 62760.
+    /// Tenant IS29-12, measured candidate full SHA, measured rate (windows/s) and the bounded response timing at budget-minus-one: pending Brokkr's (worker-2) IS29-12 measurement (issue 70 AC11 and AC12, ruling 7725524442 point 2).
+    /// </remarks>
+    /// <returns>The budget.</returns>
+    local procedure MaxRedactionScanWork(): BigInteger
+    begin
+        exit(62760);
+    end;
+
+    local procedure QueryScanWork(ColumnNames: List of [Text]; RawRows: JsonArray) Work: BigInteger
+    var
+        ColumnName: Text;
+        RowToken: JsonToken;
+        Cell: JsonToken;
+        PropertyName: Text;
+    begin
+        foreach ColumnName in ColumnNames do
+            Work += Secrets.ScanWork(ColumnName);
+        foreach RowToken in RawRows do begin
+            if Work > MaxRedactionScanWork() then
+                exit;
+            if RowToken.IsObject() then begin
+                foreach PropertyName in RowToken.AsObject().Keys() do begin
+                    RowToken.AsObject().Get(PropertyName, Cell);
+                    Work += Secrets.ScanWork(PropertyName);
+                    if IsDecodedBinaryCell(Cell) then
+                        Work += BinaryCellWork(Cell)
+                    else
+                        Work += TokenWork(Cell);
+                end;
+            end else
+                Work += TokenWork(RowToken);
+        end;
+    end;
+
+    local procedure TokenWork(Token: JsonToken) Work: BigInteger
+    var
+        Child: JsonToken;
+        PropertyName: Text;
+        TextValue: Text;
+    begin
+        if Token.IsObject() then begin
+            foreach PropertyName in Token.AsObject().Keys() do begin
+                Token.AsObject().Get(PropertyName, Child);
+                Work += Secrets.ScanWork(PropertyName) + TokenWork(Child);
+            end;
+            exit;
+        end;
+        if Token.IsArray() then begin
+            foreach Child in Token.AsArray() do
+                Work += TokenWork(Child);
+            exit;
+        end;
+        if ReadString(Token, TextValue) then
+            Work := Secrets.ScanWork(TextValue);
+    end;
+
+    local procedure BinaryCellWork(Cell: JsonToken) Work: BigInteger
+    var
+        Child: JsonToken;
+        PropertyName: Text;
+    begin
+        // Only the base64 value skips the embedded scan; property names and the other strings keep it.
+        foreach PropertyName in Cell.AsObject().Keys() do begin
+            Work += Secrets.ScanWork(PropertyName);
+            if PropertyName <> 'base64' then begin
+                Cell.AsObject().Get(PropertyName, Child);
+                Work += TokenWork(Child);
+            end;
+        end;
+    end;
+
+    /// <summary>True only for the exact agent-decoded binary cell shape of Architect ruling 7725524442 point 1.</summary>
+    /// <remarks>kind exactly binary, non-empty string encoding, string base64, non-negative integer bytes and an optional string contentType; any other key, or a missing, null or mistyped field, is not a match.</remarks>
+    local procedure IsDecodedBinaryCell(Cell: JsonToken): Boolean
+    var
+        CellObject: JsonObject;
+        Child: JsonToken;
+        PropertyName: Text;
+        TextValue: Text;
+        Serialized: Text;
+    begin
+        if not Cell.IsObject() then
+            exit(false);
+        CellObject := Cell.AsObject();
+        foreach PropertyName in CellObject.Keys() do
+            if not (PropertyName in ['kind', 'encoding', 'base64', 'bytes', 'contentType']) then
+                exit(false);
+        if not CellObject.Get('kind', Child) then
+            exit(false);
+        if not ReadString(Child, TextValue) then
+            exit(false);
+        if TextValue <> 'binary' then
+            exit(false);
+        if not CellObject.Get('encoding', Child) then
+            exit(false);
+        if not ReadString(Child, TextValue) then
+            exit(false);
+        if TextValue = '' then
+            exit(false);
+        if not CellObject.Get('base64', Child) then
+            exit(false);
+        if not ReadString(Child, TextValue) then
+            exit(false);
+        if not CellObject.Get('bytes', Child) then
+            exit(false);
+        if not Child.IsValue() then
+            exit(false);
+        Child.WriteTo(Serialized);
+        if (Serialized = '') or (DelChr(Serialized, '=', '0123456789') <> '') then
+            exit(false);
+        if CellObject.Get('contentType', Child) then
+            if not ReadString(Child, TextValue) then
+                exit(false);
+        exit(true);
+    end;
+
+    local procedure SanitizeRow(Source: Record "ODBC Source ori"; Row: JsonToken; var Output: JsonToken)
+    var
+        ResultObject: JsonObject;
+        Cell: JsonToken;
+        CleanCell: JsonToken;
+        PropertyName: Text;
+    begin
+        if not Row.IsObject() then begin
+            Sanitize(Source, Row, Output);
+            exit;
+        end;
+        foreach PropertyName in Row.AsObject().Keys() do begin
+            Row.AsObject().Get(PropertyName, Cell);
+            if IsDecodedBinaryCell(Cell) then
+                SanitizeBinaryCell(Source, Cell, CleanCell)
+            else
+                Sanitize(Source, Cell, CleanCell);
+            ResultObject.Add(SafeText(Source, PropertyName), CleanCell);
+        end;
+        Output := ResultObject.AsToken();
+    end;
+
+    local procedure SanitizeBinaryCell(Source: Record "ODBC Source ori"; Cell: JsonToken; var Output: JsonToken)
+    var
+        ResultObject: JsonObject;
+        Value: JsonValue;
+        Child: JsonToken;
+        CleanChild: JsonToken;
+        PropertyName: Text;
+    begin
+        foreach PropertyName in Cell.AsObject().Keys() do begin
+            Cell.AsObject().Get(PropertyName, Child);
+            if PropertyName = 'base64' then begin
+                // Whole-value check only: a [redacted] inside base64 would break byte-exact decoding.
+                Value.SetValue(Secrets.RedactWholeLoaded(Child.AsValue().AsText()));
+                CleanChild := Value.AsToken();
+            end else
+                Sanitize(Source, Child, CleanChild);
+            ResultObject.Add(SafeText(Source, PropertyName), CleanChild);
+        end;
+        Output := ResultObject.AsToken();
     end;
 
     local procedure Sanitize(Source: Record "ODBC Source ori"; Input: JsonToken; var Output: JsonToken)
@@ -578,6 +758,10 @@ codeunit 73741291 "ODBC Message Handler ori"
     end;
 
     var
+        Secrets: Codeunit "ODBC Secret Mgt ori";
+        ScanBudgetMarkerTok: Label 'scanBudgetExceeded', Locked = true;
+        ScanBudgetErr: Label 'The query result has too much text to check for stored secrets within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.';
+        ScanBudgetNextLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Comment = 'is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.';
         SourceRequiredLbl: Label 'Send a configured ODBC source code of at most 20 characters.', Comment = 'is-IS=Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.';
         SelectSourceLbl: Label 'Use ODBC.Source.List and select an existing source code.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu kóða fyrirliggjandi uppsprettu.';
         SourceMissingLbl: Label 'The ODBC source does not exist.', Comment = 'is-IS=ODBC-uppsprettan er ekki til.';

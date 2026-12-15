@@ -567,6 +567,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu samning skilaboðanna. Sendu eina SELECT-setningu, samsvarandi stika í röð og jákvætt maxRows sem er ekki hærra en línuhámark uppsprettu. Athugasemdum og setningaskilum er hafnað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType ReadContractLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1697564833" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The query result has too much text to check for stored secrets within the time limit.</source>
+          <target>Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType ScanBudgetErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 13637433" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.</source>
+          <target>Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType ScanBudgetNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 1228699857" size-unit="char" translate="yes" xml:space="preserve">
           <source>Use ODBC.Source.List and select an existing source code.</source>
           <target>Notaðu ODBC.Source.List og veldu kóða fyrirliggjandi uppsprettu.</target>
