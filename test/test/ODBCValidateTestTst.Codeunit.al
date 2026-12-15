@@ -219,7 +219,9 @@ codeunit 98161 "ODBC Validate Test Tst ori"
     begin
         PreviousLanguage := Initialize(LanguageId, '');
         Mock.SetResponse(PassResponseTok);
-        LowerPermissions.SetExactPermissionSet('BIFROST ODBCRead ori');
+        // The shipped Foundation Read role includes ODBC through ODBC Read Role ori.
+        // Its platform grants are required by the Dispatcher deployment-scope check.
+        LowerPermissions.SetExactPermissionSet('BIFROST Read ori');
         Assert.IsTrue(TestRun.Run(SourceCodeTok, Detail), 'The Read role can run the test: ' + Detail);
         Assert.AreEqual(1, MockCalls(), 'One send');
         Assert.IsFalse(Source.WritePermission(), 'The Read role has no write permission');
