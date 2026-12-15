@@ -325,7 +325,7 @@ codeunit 98163 "ODBC Validate Test Tst ori"
         Request.Add('parameters', 'x');
         Transport.BuildRequest(Source, 'Query', Request, Body, SecretBody, Method);
         Assert.IsTrue(Sealed.ReadFrom(Body), 'Actual wire body is JSON');
-        Assert.AreEqual(2, Sealed.GetInteger('v'), 'Actual wire version is v2');
+        Assert.AreEqual('v2', Sealed.GetText('v'), 'Actual wire version is v2');
         Assert.AreEqual('GET', Method, 'Query HTTP method');
         foreach FieldName in Sealed.Keys() do
             WireFields.Add(FieldName);
