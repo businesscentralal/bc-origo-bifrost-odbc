@@ -243,9 +243,9 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
     [Test]
     procedure Scenario_AC2_ReplyInvalidPointerNoBlobCall()
     var
+        NoBlobSource: Record "ODBC Source ori";
         Relay: Codeunit "ODBC Relay Transport ori";
         Stub: Codeunit "ODBC Blob Seam Stub ori";
-        NoBlobSource: Record "ODBC Source ori";
         Response: JsonObject;
         LanguageId: Integer;
         OriginalLanguage: Integer;

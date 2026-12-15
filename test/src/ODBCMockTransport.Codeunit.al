@@ -242,10 +242,10 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     end;
 
     var
+        RelayTransport: Codeunit "ODBC Relay Transport ori";
         LastEncryptedConnection: SecretText;
         LastRequest: JsonObject;
         Reply: JsonObject;
-        RelayTransport: Codeunit "ODBC Relay Transport ori";
         UseRelayReply: Boolean;
         RelayReplyBody: Text;
         LastOperation: Text;

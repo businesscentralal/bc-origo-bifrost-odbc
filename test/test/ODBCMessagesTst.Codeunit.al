@@ -21,7 +21,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         OriginalDefaultLanguage: Text;
         LanguageId: Integer;
         FakeConnectionLbl: Label 'Driver={Mock};Server=example.invalid;Password=x-unit-only;', Locked = true;
-        BlobIdentityLbl: Label '{"driverName":"Blob Driver","dbmsName":"BlobDB","dbmsVersion":"1.0"}', Locked = true;
+        BlobIdentityLbl: Label '{"driverName":"Blob Driver","dbmsName":"BlobDB","dbmsVersion":"1.0","databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["XDemo"]}}', Locked = true;
         BlobPointerReplyLbl: Label '{"queryFileId":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"}', Locked = true;
         BlobBadPointerReplyLbl: Label '{"queryFileId":"response-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"}', Locked = true;
         BlobNameLbl: Label 'response-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', Locked = true;
@@ -2368,6 +2368,7 @@ codeunit 98140 "ODBC Messages Tst ori"
 
     local procedure VerifyBlobPointerResponse()
     var
+        Source: Record "ODBC Source ori";
         Stub: Codeunit "ODBC Blob Seam Stub ori";
         Reply: JsonObject;
     begin
@@ -2380,6 +2381,14 @@ codeunit 98140 "ODBC Messages Tst ori"
         AssertSuccess(Reply);
         Assert.AreEqual('Blob Driver', Reply.GetText('driverName'), 'driver from the blob body');
         Assert.AreEqual('BlobDB', Reply.GetText('dbmsName'), 'dbms from the blob body');
+        Assert.AreEqual('1.0', Reply.GetText('dbmsVersion'), 'version from the blob body');
+        Assert.AreEqual('BC', Reply.GetObject('databaseInfo').GetText('databaseKind'), 'database kind returned from the blob body');
+        Assert.AreEqual('Icelandic_100_CS_AS', Reply.GetObject('databaseInfo').GetText('collation'), 'collation returned from the blob body');
+        Assert.AreEqual(1252, Reply.GetObject('databaseInfo').GetInteger('codePage'), 'code page returned from the blob body');
+        Source.Get('XODBCMSG');
+        Assert.AreEqual('BlobDB', Source."DBMS Name", 'DBMS name persisted from the blob body');
+        Assert.AreEqual(Source."Database Kind"::BC, Source."Database Kind", 'database kind persisted from the blob body');
+        Assert.AreEqual(1252, Source."Code Page", 'code page persisted from the blob body');
         Assert.AreEqual(1, Stub.DownloadCount(), 'one blob read');
         Assert.AreEqual(BlobNameLbl, Stub.DownloadedName(), 'blob read name');
         Assert.AreEqual(1, Stub.DeleteCount(), 'one blob delete');
