@@ -25,6 +25,7 @@ permissionset 73741263 "BIFROST ODBCRead ori"
         page "ODBC Secret Entry ori" = X,
         codeunit "ODBC Secret Mgt ori" = X,
         codeunit "ODBC Setup Validation ori" = X,
+        codeunit "ODBC Source Test Run ori" = X,
         codeunit "ODBC Client ori" = X,
         codeunit "ODBC Reader ori" = X,
         codeunit "ODBC Relay Transport ori" = X,

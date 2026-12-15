@@ -296,7 +296,6 @@ codeunit 73741280 "ODBC Client ori"
         Transport: Interface "ODBC Transport ori";
         Request: JsonObject;
         Token: JsonToken;
-        EncryptedConnection: SecretText;
         Count: Integer;
         Identity: Text;
     begin
@@ -324,7 +323,7 @@ codeunit 73741280 "ODBC Client ori"
         Request.Add('rowCap', Source."Row Cap");
         Request.Add('timeoutSeconds', Source."Timeout (s)");
         Transport := Source.Transport;
-        if not TrySend(Transport, Source, Operation, Request, EncryptedConnection, Response) then
+        if not TrySend(Transport, Source, Operation, Request, Response) then
             Error(TransportErr, GetLastErrorText());
         if Response.Get('error', Token) then
             if not Token.AsValue().IsNull() then
@@ -379,9 +378,9 @@ codeunit 73741280 "ODBC Client ori"
     end;
 
     [TryFunction]
-    local procedure TrySend(Transport: Interface "ODBC Transport ori"; Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; EncryptedConnection: SecretText; var Response: JsonObject)
+    local procedure TrySend(Transport: Interface "ODBC Transport ori"; Source: Record "ODBC Source ori"; Operation: Text; Request: JsonObject; var Response: JsonObject)
     begin
-        Transport.Send(Source, Operation, Request, EncryptedConnection, Response);
+        Transport.Send(Source, Operation, Request, Response);
     end;
 
     local procedure LogCall(SourceCode: Code[20]; Operation: Text; RowCount: Integer; Elapsed: Duration; Success: Boolean)

@@ -413,7 +413,6 @@ codeunit 98140 "ODBC Messages Tst ori"
         Initialize(NewLanguageId);
         Source.Get('XODBCMSG');
         Source."Database Alias" := 'localhost-master';
-        Source."AES Vector" := '';
         Source."Read Only" := false;
         Source.Modify(true);
         SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
@@ -2190,8 +2189,8 @@ codeunit 98140 "ODBC Messages Tst ori"
         ReplyText: Text;
     begin
         Initialize(1033);
-        // [GIVEN] One tiny row and a valid-shaped databaseInfo whose collation alone is 20000 characters.
-        Mock.SetResponse('{"columns":["id"],"rows":[{"id":1}],"databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"' + PadStr('', 20000, 'm') + '","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}}');
+        // [GIVEN] One tiny row and a valid-shaped databaseInfo whose collation alone is 30000 characters.
+        Mock.SetResponse('{"columns":["id"],"rows":[{"id":1}],"databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"' + PadStr('', 30000, 'm') + '","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}}');
         // [WHEN] The query runs.
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT id FROM demo","maxRows":1}');
         // [THEN] LimitExceeded on sql, with no rows and no database information echoed.
@@ -2218,6 +2217,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Base64: Text;
     begin
         Initialize(1033);
+        UseSixteenCharacterKey();
         // The envelope key (16 characters) is a stored secret that AssertNoSecrets does not reject, so the unscanned base64 can come back.
         Base64 := 'AAAA0123456789abcdefAAAA';
         Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":{"kind":"binary","encoding":"raw","base64":"' + Base64 + '","bytes":18,"contentType":"x 0123456789abcdef y"}}]}');
@@ -2276,7 +2276,7 @@ codeunit 98140 "ODBC Messages Tst ori"
     var
         Reply: JsonObject;
     begin
-        // [GIVEN] A decoded binary cell whose base64 is exactly the stored AES key.
+        // [GIVEN] A decoded binary cell whose base64 is exactly the stored agent encryption key.
         Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":' + BinaryCell(FakeKeyLbl, '') + '}]}');
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
         AssertSuccess(Reply);
@@ -2485,8 +2485,17 @@ codeunit 98140 "ODBC Messages Tst ori"
     begin
         Assert.IsFalse(Value.Contains('x-unit-only'), 'No password');
         Assert.IsFalse(Value.Contains('example.invalid'), 'No connection string');
-        Assert.IsFalse(Value.Contains('MDEyMzQ1Njc4OWFiY2RlZg=='), 'No AES key');
+        Assert.IsFalse(Value.Contains('MDEyMzQ1Njc4OWFiY2RlZg=='), 'No stored key text');
         Assert.IsFalse(Value.Contains('fake-relay-key'), 'No SAS key');
+    end;
+
+    local procedure UseSixteenCharacterKey()
+    var
+        Source: Record "ODBC Source ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+    begin
+        Source.Get('XODBCMSG');
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
     end;
 
     local procedure Initialize(NewLanguageId: Integer)
@@ -2522,15 +2531,12 @@ codeunit 98140 "ODBC Messages Tst ori"
         SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, FakeText);
         Source.Code := 'XODBCMSG';
         Source."Relay Connection Code" := Relay.Code;
-        Source."AES Vector" := FakeKeyLbl;
         Source.Transport := Source.Transport::Mock;
         Source."Read Only" := true;
         Source."Row Cap" := 2;
         Source."Timeout (s)" := 17;
         Source.Insert(true);
-        FakeText := FakeKeyLbl;
-        SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, FakeText);
-        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
+        SecretMgt.SetEnvelopeKey(Source.SystemId, FakeKeyLbl);
         FakeText := FakeConnectionLbl;
         SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, FakeText);
     end;

@@ -20,10 +20,6 @@ enum 73741279 "ODBC Secret Kind ori"
     {
         Caption = 'Connection string or DSN', Comment = 'is-IS=Tengistrengur eða DSN';
     }
-    value(3; AesKey)
-    {
-        Caption = 'AES key', Comment = 'is-IS=AES-lykill';
-    }
     value(4; EnvelopeKey)
     {
         Caption = 'Agent encryption key', Comment = 'is-IS=Dulkóðunarlykill miðlara';

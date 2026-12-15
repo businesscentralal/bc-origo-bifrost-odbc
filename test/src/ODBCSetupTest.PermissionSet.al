@@ -38,7 +38,7 @@ permissionset 98101 "ODBC Setup Test ori"
         codeunit "ODBC Mock Transport ori" = X,
         codeunit "ODBC Client Tst ori" = X,
         codeunit "ODBC Bifrost Tst ori" = X,
-        codeunit "ODBC Agent Crypto Tst ori" = X,
         codeunit "ODBC Encoding 34 Tst ori" = X,
-        codeunit "ODBC Blob Decode Tst ori" = X;
+        codeunit "ODBC Blob Decode Tst ori" = X,
+        codeunit "ODBC Validate Test Tst ori" = X;
 }

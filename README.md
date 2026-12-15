@@ -101,15 +101,18 @@ parameters, connection strings, keys and agent diagnostics never enter this even
   "readOnly": true,
   "rowCap": 10000,
   "timeoutSeconds": 60,
-  "dbConnectionString": "<AES-CBC/PKCS7 ciphertext in base64>",
   "operation": "Query"
 }
 ```
 
 The relay receives a JSON body over HTTPS: GET for Query, TestConnection and GetSchema; PUT for Execute.
 `ServiceBusAuthorization` carries a short-lived SAS token. Relay namespaces must end in `.servicebus.windows.net`.
-Store the AES key and 16-byte AES vector in base64. The connection string stays in company-scoped IsolatedStorage;
-only ciphertext goes to the transport. The transport enum defaults to Relay; the test app adds Mock. Other apps can
+Every request, with a database alias or with a caller connection string, is sent as the Local SQL Agent v2 sealed envelope:
+the JSON body above is the plaintext, encrypted with AES-CBC/PKCS7 (random IV) and authenticated with HMAC-SHA256 using the agent
+`Encryption:Key` (16, 24 or 32 characters, action **Set agent encryption key**). The relay carries `requestId`, `timestamp`, `iv`,
+`sealed` and `mac`. A source with a database alias names the alias in the sealed payload; a source without one seals the stored
+`connectionString`. The connection string stays in company-scoped IsolatedStorage. The minimum supported agent is Local SQL Agent
+1.0.53; older agents are not supported. The transport enum defaults to Relay; the test app adds Mock. Other apps can
 extend the enum and implement `ODBC Transport ori.Send` without changing the client.
 
 | Operation | Response |

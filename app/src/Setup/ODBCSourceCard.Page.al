@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
 /// <summary>
-/// Card for one ODBC source. The connection string or DSN and the AES key are entered through a dialog and are never shown again.
+/// Card for one ODBC source. The connection string or DSN and the agent encryption key are entered through a dialog and are never shown again.
 /// </summary>
 page 73741273 "ODBC Source Card ori"
 {
@@ -106,19 +106,9 @@ page 73741273 "ODBC Source Card ori"
                     ToolTip = 'Specifies whether a connection string or DSN is stored. It is never shown.', Comment = 'is-IS=Tilgreinir hvort tengistrengur eða DSN er geymt. Það er aldrei sýnt.';
                     Editable = false;
                 }
-                field(HasAesKey; HasAesKey)
-                {
-                    Caption = 'Has AES key', Comment = 'is-IS=AES-lykill til';
-                    ToolTip = 'Specifies whether an AES key is stored. It is never shown.', Comment = 'is-IS=Tilgreinir hvort AES-lykill er geymdur. Hann er aldrei sýndur.';
-                    Editable = false;
-                }
                 field("Database Alias"; Rec."Database Alias")
                 {
                     ToolTip = 'Specifies the database alias configured on Local SQL Agent 1.0.53 or later. When set, the sealed v2 payload names the alias and the connection string is not used. When empty, the connection string is sealed in the same v2 payload. Both need the agent encryption key.', Comment = 'is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt er tengistrengurinn innsiglaður í sama v2-farmi. Hvort tveggja þarf dulkóðunarlykil miðlara.';
-                }
-                field("AES Vector"; Rec."AES Vector")
-                {
-                    ToolTip = 'Specifies the AES initialization vector. It is not secret and is not used by Local SQL Agent 1.0.53 or later.', Comment = 'is-IS=Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur og er ekki notaður af Local SQL Agent 1.0.53 eða nýrri.';
                 }
             }
         }
@@ -140,20 +130,6 @@ page 73741273 "ODBC Source Card ori"
                 trigger OnAction()
                 begin
                     EnterSecret(Enum::"ODBC Secret Kind ori"::ConnectionString);
-                end;
-            }
-            action(SetAesKey)
-            {
-                Caption = 'Set AES key', Comment = 'is-IS=Setja AES-lykil';
-                ToolTip = 'Enters the AES key. It is kept in isolated storage and is never shown again. Local SQL Agent 1.0.53 or later does not use it.', Comment = 'is-IS=Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur. Local SQL Agent 1.0.53 eða nýrri notar hann ekki.';
-                Image = EncryptionKeys;
-                Promoted = true;
-                PromotedCategory = Process;
-                PromotedOnly = true;
-
-                trigger OnAction()
-                begin
-                    EnterSecret(Enum::"ODBC Secret Kind ori"::AesKey);
                 end;
             }
             action(SetEnvelopeKey)
@@ -181,7 +157,7 @@ page 73741273 "ODBC Source Card ori"
             action(ValidateSetup)
             {
                 Caption = 'Validate setup', Comment = 'is-IS=Sannreyna uppsetningu';
-                ToolTip = 'Checks that the source is not blocked and that the relay connection and all secrets are set.', Comment = 'is-IS=Athugar að uppsprettan sé ekki læst og að relay-tenging og öll leyndarmál séu til staðar.';
+                ToolTip = 'Checks that the source is not blocked and that the relay connection and all secrets are set. When the checks pass, it runs the connection test through the local agent and fills in the database detection fields.', Comment = 'is-IS=Athugar að uppsprettan sé ekki læst og að relay-tenging og öll leyndarmál séu til staðar. Þegar athuganir standast keyrir það tengiprófun í gegnum staðbundna miðlarann og fyllir út greiningarreiti gagnagrunns.';
                 Image = CheckList;
                 Promoted = true;
                 PromotedCategory = Process;
@@ -189,11 +165,15 @@ page 73741273 "ODBC Source Card ori"
 
                 trigger OnAction()
                 var
-                    SetupValidation: Codeunit "ODBC Setup Validation ori";
+                    SourceTestRun: Codeunit "ODBC Source Test Run ori";
+                    Detail: Text;
                 begin
                     CurrPage.SaveRecord();
-                    SetupValidation.ValidateSetup(Rec.Code);
-                    Message(SetupOkMsg);
+                    if not SourceTestRun.Run(Rec.Code, Detail) then
+                        Error(TestFailedErr, Detail);
+                    Rec.Get(Rec.Code);
+                    CurrPage.Update(false);
+                    Message(SetupOkMsg + ' ' + Detail);
                 end;
             }
         }
@@ -217,7 +197,6 @@ page 73741273 "ODBC Source Card ori"
     begin
         Clear(CompaniesText);
         HasConnectionString := false;
-        HasAesKey := false;
     end;
 
     local procedure UpdateIndicators()
@@ -225,7 +204,6 @@ page 73741273 "ODBC Source Card ori"
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
     begin
         HasConnectionString := SecretMgt.HasSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString);
-        HasAesKey := SecretMgt.HasSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::AesKey);
     end;
 
     local procedure EnterSecret(SecretKind: Enum "ODBC Secret Kind ori")
@@ -247,7 +225,7 @@ page 73741273 "ODBC Source Card ori"
     var
         CompaniesText: Text;
         HasConnectionString: Boolean;
-        HasAesKey: Boolean;
         SaveFirstErr: Label 'Enter a code before you set a secret.', Comment = 'is-IS=Sláðu inn kóða áður en þú setur leyndarmál.';
+        TestFailedErr: Label 'The connection test failed: %1', Comment = '%1 = safe diagnostic from the agent. is-IS=Tengiprófun mistókst: %1';
         SetupOkMsg: Label 'The ODBC source is set up completely.', Comment = 'is-IS=ODBC-uppsprettan er fullkomlega uppsett.';
 }

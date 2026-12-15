@@ -93,12 +93,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppspretta</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Table 2306967109 - Field 102687002 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>AES vector</source>
-          <target>AES-upphafsvigur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=AES-upphafsvigur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field AES Vector - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Table 2306967109 - Field 2531959187 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Blob container</source>
           <target>Blob-gámur</target>
@@ -1131,29 +1125,11 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Leyndarmál</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Secrets - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 4203541481 - Control 102687002 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the AES initialization vector. It is not secret and is not used by Local SQL Agent 1.0.53 or later.</source>
-          <target>Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur og er ekki notaður af Local SQL Agent 1.0.53 eða nýrri.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir AES-upphafsvigurinn. Hann er ekki leynilegur og er ekki notaður af Local SQL Agent 1.0.53 eða nýrri.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control AES Vector - Property ToolTip</note>
-        </trans-unit>
         <trans-unit id="Page 4203541481 - Control 3664595917 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the database alias configured on Local SQL Agent 1.0.53 or later. When set, the sealed v2 payload names the alias and the connection string is not used. When empty, the connection string is sealed in the same v2 payload. Both need the agent encryption key.</source>
           <target>Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt er tengistrengurinn innsiglaður í sama v2-farmi. Hvort tveggja þarf dulkóðunarlykil miðlara.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnagrunnsalias sem er stilltur á Local SQL Agent 1.0.53 eða nýrri. Þegar það er stillt nefnir innsiglaði v2-farmurinn aliasið og tengistrengurinn er ekki notaður. Þegar það er autt er tengistrengurinn innsiglaður í sama v2-farmi. Hvort tveggja þarf dulkóðunarlykil miðlara.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Database Alias - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 4203541481 - Control 1829576918 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether an AES key is stored. It is never shown.</source>
-          <target>Tilgreinir hvort AES-lykill er geymdur. Hann er aldrei sýndur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort AES-lykill er geymdur. Hann er aldrei sýndur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control HasAesKey - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 4203541481 - Control 1829576918 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Has AES key</source>
-          <target>AES-lykill til</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=AES-lykill til</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control HasAesKey - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 1778090803 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies whether a connection string or DSN is stored. It is never shown.</source>
@@ -1166,18 +1142,6 @@
           <target>Tengistrengur til</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tengistrengur til</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control HasConnectionString - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 4203541481 - Action 3554709342 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enters the AES key. It is kept in isolated storage and is never shown again. Local SQL Agent 1.0.53 or later does not use it.</source>
-          <target>Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur. Local SQL Agent 1.0.53 eða nýrri notar hann ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn AES-lykilinn. Hann er geymdur í einangraðri geymslu og er aldrei sýndur aftur. Local SQL Agent 1.0.53 eða nýrri notar hann ekki.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetAesKey - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 4203541481 - Action 3554709342 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set AES key</source>
-          <target>Setja AES-lykil</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Setja AES-lykil</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetAesKey - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Action 4045583451 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Enters the connection string or DSN. It is kept in isolated storage and is never shown again.</source>
@@ -1204,9 +1168,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action SetEnvelopeKey - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Action 2570329715 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Checks that the source is not blocked and that the relay connection and all secrets are set.</source>
-          <target>Athugar að uppsprettan sé ekki læst og að relay-tenging og öll leyndarmál séu til staðar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Athugar að uppsprettan sé ekki læst og að relay-tenging og öll leyndarmál séu til staðar.</note>
+          <source>Checks that the source is not blocked and that the relay connection and all secrets are set. When the checks pass, it runs the connection test through the local agent and fills in the database detection fields.</source>
+          <target>Athugar að uppsprettan sé ekki læst og að relay-tenging og öll leyndarmál séu til staðar. Þegar athuganir standast keyrir það tengiprófun í gegnum staðbundna miðlarann og fyllir út greiningarreiti gagnagrunns.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugar að uppsprettan sé ekki læst og að relay-tenging og öll leyndarmál séu til staðar. Þegar athuganir standast keyrir það tengiprófun í gegnum staðbundna miðlarann og fyllir út greiningarreiti gagnagrunns.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Action ValidateSetup - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Action 2570329715 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -1317,12 +1281,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Leigjandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Database Role ori - EnumValue Tenant - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Enum 256748268 - EnumValue 888627004 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>AES key</source>
-          <target>AES-lykill</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=AES-lykill</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Secret Kind ori - EnumValue AesKey - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Enum 256748268 - EnumValue 527687175 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Blob container secret</source>
           <target>Leyndarmál blob-gáms</target>
@@ -1370,6 +1328,24 @@
           <target>Bifröst - ODBC (lestur)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (lestur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCRead ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2400725952 - NamedType 751038299" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The connection test failed. Check the relay, the agent and the source setup.</source>
+          <target>Tengiprófun mistókst. Athugaðu relay-tenginguna, miðlarann og uppsetningu uppsprettunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tengiprófun mistókst. Athugaðu relay-tenginguna, miðlarann og uppsetningu uppsprettunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Source Test Run ori - NamedType FailedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2400725952 - NamedType 4108859710" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The connection test passed. Driver: %1. Database system: %2.</source>
+          <target>Tengiprófun tókst. Rekill: %1. Gagnagrunnskerfi: %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = driver name, %2 = database system name. is-IS=Tengiprófun tókst. Rekill: %1. Gagnagrunnskerfi: %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Source Test Run ori - NamedType PassedLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 4203541481 - NamedType 459534428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The connection test failed: %1</source>
+          <target>Tengiprófun mistókst: %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = safe diagnostic from the agent. is-IS=Tengiprófun mistókst: %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - NamedType TestFailedErr</note>
         </trans-unit>
       </group>
     </body>

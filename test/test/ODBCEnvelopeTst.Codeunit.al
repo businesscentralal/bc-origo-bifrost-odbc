@@ -99,21 +99,21 @@ codeunit 98144 "ODBC Envelope Tst ori"
         Assert.IsFalse(Envelope.IsValidKey(''), 'empty');
     end;
 
-    /// <summary>A Database Alias source validates without connection string or AES vector (English).</summary>
+    /// <summary>A Database Alias source validates without connection string (English).</summary>
     [Test]
     procedure AliasValidationEnglish()
     begin
         VerifyAlias(1033);
     end;
 
-    /// <summary>A Database Alias source validates without connection string or AES vector (Icelandic).</summary>
+    /// <summary>A Database Alias source validates without connection string (Icelandic).</summary>
     [Test]
     procedure AliasValidationIcelandic()
     begin
         VerifyAlias(1039);
     end;
 
-    /// <summary>A Database Alias source without an AES key is refused.</summary>
+    /// <summary>A Database Alias source without an agent encryption key is refused.</summary>
     [Test]
     procedure AliasWithoutKeyRefused()
     var
@@ -596,13 +596,12 @@ codeunit 98144 "ODBC Envelope Tst ori"
         Source: Record "ODBC Source ori";
         Transport: Codeunit "ODBC Relay Transport ori";
         Request: JsonObject;
-        NoConnection: SecretText;
         SecretBody: SecretText;
     begin
         // The body is built by the same BuildRequest that TrySend sends; the test decrypts it with the agent key.
         PrepareSource(LanguageId, 'localhost-master', Source);
         Request := ClientRequest(Operation, Statement, Parameters, BlobDecoding);
-        Transport.BuildRequest(Source, Operation, Request, NoConnection, Body, SecretBody, Method);
+        Transport.BuildRequest(Source, Operation, Request, Body, SecretBody, Method);
         Payload := OpenSealed(Body);
     end;
 
@@ -611,17 +610,16 @@ codeunit 98144 "ODBC Envelope Tst ori"
         Source: Record "ODBC Source ori";
         Transport: Codeunit "ODBC Relay Transport ori";
         Request: JsonObject;
-        NoConnection: SecretText;
         SecretBody: SecretText;
     begin
-        // A connection-string source (#37): no alias. BuildRequest gets no AES ciphertext; it seals the stored connection string.
+        // A connection-string source (#37): no alias. BuildRequest seals the stored connection string.
         PrepareSource(LanguageId, '', Source);
         if WithBlob then begin
             Source."Blob Container Code" := 'XODBC28';
             Source.Modify();
         end;
         Request := ClientRequest(Operation, Statement, Parameters, BlobDecoding);
-        Transport.BuildRequest(Source, Operation, Request, NoConnection, Body, SecretBody, Method);
+        Transport.BuildRequest(Source, Operation, Request, Body, SecretBody, Method);
         Payload := OpenSealed(Body);
     end;
 

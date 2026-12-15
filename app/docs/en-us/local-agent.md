@@ -18,12 +18,13 @@ Windows and database administrators install the agent beside the ODBC data sourc
 
 ## Match BC and the service
 
+The minimum supported agent is Local SQL Agent 1.0.53. Older agents are no longer supported.
+
 | BC setting | Service setting |
 | --- | --- |
 | Relay hostname and hybrid connection | `BIFROST_ODBC_RELAY_CONNECTION`: protected Listen connection configuration for the same route. BC uses a separate Send policy/key. |
 | Set connection string | Must exactly match the approved connection configuration. For a read-only deployment use `BIFROST_ODBC_READ_CONNECTION`. |
-| Set AES key | `BIFROST_ODBC_AES_KEY`: matching Base64 key representing 16, 24 or 32 bytes. |
-| AES vector | `BIFROST_ODBC_AES_VECTOR`: matching Base64 vector representing 16 bytes. |
+| Set agent encryption key | The agent's `Encryption:Key`: 16, 24 or 32 characters. Every request is sealed with it. |
 | Blob container | Optional `BIFROST_ODBC_BLOB_CONNECTION` and `BIFROST_ODBC_BLOB_CONTAINER` for the same storage destination. |
 
 Leave `BIFROST_ODBC_WRITE_CONNECTION` unset for a read-only deployment. It exists for the separate AL Execute API, not for assistant operations. A different database connection cannot be substituted merely because a payload decrypts successfully.

@@ -67,7 +67,6 @@ codeunit 98102 "ODBC Setup Tst ori"
         ODBCSource.Get(SourceCodeTok);
         Assert.AreEqual(RelayCodeTok, ODBCSource."Relay Connection Code", 'Relay code');
         Assert.AreEqual(BlobCodeTok, ODBCSource."Blob Container Code", 'Blob code');
-        Assert.AreEqual('0123456789abcdef', ODBCSource."AES Vector", 'AES vector');
         Assert.IsFalse(ODBCSource.Blocked, 'Blocked defaults to false');
 
         Cleanup();
@@ -285,7 +284,6 @@ codeunit 98102 "ODBC Setup Tst ori"
         SecretMgt.SetSecret(RelayConnection.SystemId, Kind::RelaySasKey, FakeSecret);
         SecretMgt.SetSecret(BlobContainer.SystemId, Kind::BlobSecret, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
-        SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
         SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, '0123456789abcdef');
         RelaySystemId := RelayConnection.SystemId;
         BlobSystemId := BlobContainer.SystemId;
@@ -295,7 +293,6 @@ codeunit 98102 "ODBC Setup Tst ori"
         Assert.IsTrue(SecretMgt.HasSecret(RelaySystemId, Kind::RelaySasKey), 'SAS key stored');
         Assert.IsTrue(SecretMgt.HasSecret(BlobSystemId, Kind::BlobSecret), 'Blob secret stored');
         Assert.IsTrue(SecretMgt.HasSecret(SourceSystemId, Kind::ConnectionString), 'Connection string stored');
-        Assert.IsTrue(SecretMgt.HasSecret(SourceSystemId, Kind::AesKey), 'AES key stored');
         RecRef.GetTable(RelayConnection);
         AssertNoSecretInFields(RecRef);
         RecRef.GetTable(BlobContainer);
@@ -313,7 +310,6 @@ codeunit 98102 "ODBC Setup Tst ori"
         Assert.IsFalse(SecretMgt.HasSecret(RelaySystemId, Kind::RelaySasKey), 'SAS key removed');
         Assert.IsFalse(SecretMgt.HasSecret(BlobSystemId, Kind::BlobSecret), 'Blob secret removed');
         Assert.IsFalse(SecretMgt.HasSecret(SourceSystemId, Kind::ConnectionString), 'Connection string removed');
-        Assert.IsFalse(SecretMgt.HasSecret(SourceSystemId, Kind::AesKey), 'AES key removed');
     end;
 
     local procedure AssertNoSecretInFields(var RecRef: RecordRef)
@@ -418,11 +414,9 @@ codeunit 98102 "ODBC Setup Tst ori"
         Initialize();
         CreateCompleteSource(ODBCSource);
         ODBCSource.Transport := ODBCSource.Transport::Mock;
-        ODBCSource."AES Vector" := 'MDEyMzQ1Njc4OWFiY2RlZg==';
         ODBCSource.Modify();
         TestKeyText := 'MDEyMzQ1Njc4OWFiY2RlZg==';
         TestKey := TestKeyText;
-        SecretMgt.SetSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, TestKey);
         SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, '0123456789abcdef');
         Mock.Reset();
         Mock.SetResponse('{"driverName":"Mock ODBC","dbmsName":"MockDB","dbmsVersion":"1.0"}');
@@ -503,7 +497,6 @@ codeunit 98102 "ODBC Setup Tst ori"
     begin
         ODBCSource.Init();
         ODBCSource.Code := SourceCodeTok;
-        ODBCSource."AES Vector" := '0123456789abcdef';
         ODBCSource.Insert(true);
         if RelayExists() then
             ODBCSource."Relay Connection Code" := RelayCodeTok;
@@ -538,7 +531,6 @@ codeunit 98102 "ODBC Setup Tst ori"
         SecretMgt.SetSecret(RelayConnection.SystemId, Kind::RelaySasKey, FakeSecret);
         SecretMgt.SetSecret(BlobContainer.SystemId, Kind::BlobSecret, FakeSecret);
         SecretMgt.SetSecret(ODBCSource.SystemId, Kind::ConnectionString, FakeSecret);
-        SecretMgt.SetSecret(ODBCSource.SystemId, Kind::AesKey, FakeSecret);
         SecretMgt.SetEnvelopeKey(ODBCSource.SystemId, FakeSecretTok);
     end;
 
@@ -785,7 +777,7 @@ codeunit 98102 "ODBC Setup Tst ori"
         // [GIVEN] Secrets of two distinct lengths (4, 4 and 9).
         SetKnownSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, 'rrrr');
         SetKnownSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, 'bbbb');
-        SetKnownSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::AesKey, 'aaaaaaaaa');
+        SetKnownSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey, 'aaaaaaaaa');
         Loaded.LoadFingerprints(Source);
         // [THEN] Same result as RedactValue; whole-value check only redacts an exact match.
         Assert.AreEqual(SecretMgt.RedactValue(Source, 'x-rrrr-bbbb-aaaaaaaaa-y'), Loaded.RedactLoaded('x-rrrr-bbbb-aaaaaaaaa-y'), 'Loaded redaction equals RedactValue');
