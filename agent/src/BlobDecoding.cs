@@ -233,9 +233,38 @@ public static class BlobDecoder
         if (data.StartsWith(new byte[] { 255, 216, 255 })) return "image/jpeg";
         if (data.StartsWith("GIF87a"u8) || data.StartsWith("GIF89a"u8)) return "image/gif";
         // The two-letter signature also starts ordinary text (for example "BMW").
-        // Require a complete BITMAPFILEHEADER with its declared size before classifying it.
-        if (data.Length >= 14 && data.StartsWith("BM"u8) &&
-            BinaryPrimitives.ReadUInt32LittleEndian(data[2..6]) == data.Length) return "image/bmp";
+        // Preserve exact-size recognition; NAV also writes structurally valid BMPs with size zero.
+        if (data.Length >= 14 && data.StartsWith("BM"u8))
+        {
+            uint fileSize = BinaryPrimitives.ReadUInt32LittleEndian(data[2..6]);
+            if (fileSize == data.Length) return "image/bmp";
+            if (fileSize == 0 && data.Length >= 18 &&
+                BinaryPrimitives.ReadUInt16LittleEndian(data[6..8]) == 0 &&
+                BinaryPrimitives.ReadUInt16LittleEndian(data[8..10]) == 0)
+            {
+                uint dibSize = BinaryPrimitives.ReadUInt32LittleEndian(data[14..18]);
+                if (dibSize is 12 or 40 or 52 or 56 or 64 or 108 or 124 && 14L + dibSize <= data.Length)
+                {
+                    bool core = dibSize == 12;
+                    long width = core ? BinaryPrimitives.ReadUInt16LittleEndian(data[18..20])
+                        : BinaryPrimitives.ReadInt32LittleEndian(data[18..22]);
+                    long height = core ? BinaryPrimitives.ReadUInt16LittleEndian(data[20..22])
+                        : BinaryPrimitives.ReadInt32LittleEndian(data[22..26]);
+                    ushort planes = BinaryPrimitives.ReadUInt16LittleEndian(core ? data[22..24] : data[26..28]);
+                    ushort bpp = BinaryPrimitives.ReadUInt16LittleEndian(core ? data[24..26] : data[28..30]);
+                    uint pixelOffset = BinaryPrimitives.ReadUInt32LittleEndian(data[10..14]);
+                    if (width != 0 && height != 0 && planes == 1 && bpp is 1 or 4 or 8 or 16 or 24 or 32 &&
+                        pixelOffset >= 14L + dibSize && pixelOffset < data.Length)
+                    {
+                        uint compression = core ? 0 : BinaryPrimitives.ReadUInt32LittleEndian(data[30..34]);
+                        // Widen before Abs; divide the available bytes to avoid stride * height overflow.
+                        long stride = ((Math.Abs(width) * bpp + 31) / 32) * 4;
+                        if (compression is not (0 or 3) || stride <= (data.Length - pixelOffset) / Math.Abs(height))
+                            return "image/bmp";
+                    }
+                }
+            }
+        }
         if (data.StartsWith("%PDF-"u8)) return "application/pdf";
         if (data.StartsWith("PK\u0003\u0004"u8) || data.StartsWith("PK\u0005\u0006"u8) || data.StartsWith("PK\u0007\u0008"u8)) return "application/zip";
         return null;
