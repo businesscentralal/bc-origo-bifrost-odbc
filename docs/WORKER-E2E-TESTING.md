@@ -127,14 +127,16 @@ Because `ODBC.Query.Run` is read-only and the source is read only, create and dr
 
    ```sql
    CREATE TABLE dbo.BifrostOdbcE2E_<runId> (Id int NOT NULL PRIMARY KEY, Marker nvarchar(50) NOT NULL);
-   INSERT INTO dbo.BifrostOdbcE2E_<runId> (Id, Marker) VALUES (1, N'e2e-<runId>');
+   INSERT INTO dbo.BifrostOdbcE2E_<runId> (Id, Marker)
+       VALUES (1, N'e2e-<runId>'), (2, N'e2e-<runId>-second');
    ```
 
 2. Through BC, in English (1033) and Icelandic (1039):
    - `ODBC.Source.Test` succeeds and returns the database identity.
    - `ODBC.Schema.Get` with `objectFilter` `BifrostOdbcE2E_<runId>` returns the table and its columns.
    - `ODBC.Query.Run` with `SELECT Id, Marker FROM dbo.BifrostOdbcE2E_<runId> WHERE Id = ?` and `parameters` `[1]` returns one row with marker `e2e-<runId>`.
-   - A write statement through `ODBC.Query.Run` is refused before transport, and a `maxRows` below the row count returns `truncated: true`.
+   - Separately, `ODBC.Query.Run` with `SELECT Id, Marker FROM dbo.BifrostOdbcE2E_<runId> ORDER BY Id` and `maxRows: 1` returns only the row with `Id = 1` and `truncated: true`, because the query matches both seeded rows.
+   - A write statement through `ODBC.Query.Run` is refused before transport.
 
 3. Clean up, also after a failure:
 
