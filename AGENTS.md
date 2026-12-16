@@ -15,3 +15,8 @@ before pushing; do not disable the guard or exclude generated workflows from fut
 
 Read the epic businesscentralal/bifrost-support#36 and `.claude/CLAUDE.md` before designing anything.
 Agents get read-only access only: never add a message type that writes to an ODBC source.
+
+## Worker end-to-end SQL tests
+
+To test end to end against your own tenant database through Azure Relay and the Local SQL Agent on ORI1058,
+follow [docs/WORKER-E2E-TESTING.md](docs/WORKER-E2E-TESTING.md). Never paste secrets; refer to the settings file by path only.

@@ -1,0 +1,158 @@
+# Worker guide: end-to-end SQL test through the Local SQL Agent
+
+This guide is for Bifröst development workers (Codex and Claude Docker workers on the worker host ORI1058). It shows how to run an end-to-end SQL test from Business Central through Azure Relay and the **Local SQL Agent** to the SQL Server database of your own BC tenant. It is internal and does not go on the public documentation site. Customer setup is in the public `odbc/usage/setup` page and in the in-app help under `app/docs/`.
+
+> **Never paste secrets.** Do not paste the relay Send key, the agent encryption key, the AES key or IV, the blob SAS or connection string, or any live connection string into an issue, a PR, a comment, a log, a screenshot, a test or this repository. Refer to a value by its location (a file path and key name), never by its content.
+
+## Path
+
+Business Central never opens the database connection itself. The path is:
+
+1. Business Central: the ODBC setup pages, the public AL API (`ODBC Client ori`) and the `ODBC.*` message types.
+2. An Azure Relay hybrid connection. BC calls it with the **Send** rule; the agent listens with the **Listen** rule.
+3. **Local SQL Agent 1.0.53 or later**, the Windows service `LocalSQLAgent` on ORI1058. It supports ODBC and the Bifröst operations `Query`, `Execute`, `GetSchema` and `TestConnection`. Agents older than 1.0.53 are not supported.
+4. The database: the SQL Server instance on ORI1058 (`localhost` from the agent's point of view), or another ODBC engine the agent reaches through a 64-bit Windows ODBC driver.
+
+Every request is a Local SQL Agent v2 sealed envelope: the JSON body is encrypted with AES-CBC and authenticated with HMAC-SHA256 under the agent encryption key. A source names the database in one of two ways (see [section 3](#3-choose-the-source-mode)):
+
+- **Database alias**: the source sends an alias. The agent resolves it to a connection string in its own configuration (`SqlAgent:Databases`).
+- **Caller connection string**: the source has no alias. BC seals the connection string it stores in IsolatedStorage. The agent accepts it only when `SqlAgent:AllowCallerConnectionString` is enabled.
+
+The standalone **BifrostODBC** Windows service (story #4, the `agent/` folder) is retired (decision d-20261203-odbc-listener-which). Do **not** install, build or register a `BifrostODBC` service on ORI1058. Only `LocalSQLAgent` runs on that host.
+
+## Prerequisites
+
+- Your own local BC 29 tenant (for example `w129-NN` on BC290 or `is29-NN` on BC290IS), with Bifröst Foundation, Bifröst ODBC and, for test runs, the ODBC test app published at tenant scope. Never use another worker's tenant, Origo Demo UAT or a production tenant.
+- Permission set `BIFROST ODBCFull ori` (or one that includes it) for the user who maintains the setup.
+- Read access to the worker settings file `/run/agent-secrets/local-sql-agent/local-sql-agent.ori1058.json` (section 1).
+- A way to run commands on the Windows host ORI1058 (`sqlcmd` with Windows authentication) for the sanity check and for creating and dropping the test table.
+
+## 1. Read the ORI1058 settings
+
+The agent setup on ORI1058 writes its settings to `local-sql-agent.ori1058.json`. In a worker container the file is mounted read-only at:
+
+```text
+/run/agent-secrets/local-sql-agent/local-sql-agent.ori1058.json
+```
+
+The same folder holds the setup `README.md` and the setup and update scripts. The file is **secret**. Read single keys only when you enter them in BC; never print, copy, commit or log the whole file. To see its structure without the values, list only the key names:
+
+```bash
+node -e 'const j=require("/run/agent-secrets/local-sql-agent/local-sql-agent.ori1058.json");const w=(o,p)=>{for(const k of Object.keys(o)){const v=o[k];if(v&&typeof v==="object"&&!Array.isArray(v))w(v,p+k+".");else console.log(p+k)}};w(j,"")'
+```
+
+The keys you need:
+
+| Key | Use in BC |
+| --- | --- |
+| `relay.namespace` | **ODBC Relay Connection**: Azure Relay namespace. |
+| `relay.connectionName` | **ODBC Relay Connection**: hybrid connection name. |
+| `relay.sendKeyName` | **ODBC Relay Connection**: SAS key name (the Send rule). |
+| `relay.sendKey` | **ODBC Relay Connection** > **Set SAS key** (secret). |
+| `encryption.key` | **ODBC Source** > **Set agent encryption key** (secret). |
+| `blobStorage.container` | **ODBC Blob Container**: container name (optional, for large requests and responses). |
+| `blobStorage.connectionString` | **ODBC Blob Container** > **Set secret** (secret, optional). |
+| `tests[].name` / `tests[].dbAlias` | The aliases configured on the agent, for example `localhost-master` and a `tenant-…` alias. |
+| `serviceAccount` | The Windows identity the agent runs as. That identity, not your own account, needs the SQL login (section 6). |
+
+`encryption.iv` and `encryption.algorithm` belong to the old AES envelope. Bifröst ODBC no longer uses them; do not enter them anywhere.
+
+Enter each secret in the masked dialog of its BC action, in the Web Client of your own tenant. Do not send a secret through MCP or a message type: the Foundation stores message requests.
+
+## 2. Find your tenant database
+
+The SQL database of a BC tenant is named after its **tenant id**. For your local BC 29 tenant this is the tenant name in the Web Client URL (`?tenant=w129-NN`), and the database is `w129-NN`. The blob verification runner in `agent/verification/` uses the same rule for `w129-17`. Use only your own tenant id; never a leftover or another worker's tenant. Confirm the database exists with the sanity check in section 4 before you go on.
+
+## 3. Choose the source mode
+
+**Database alias (preferred).** The alias names a connection string in the agent's `appsettings.json` (`SqlAgent:Databases`). BC sends only the alias. Use an alias that already exists (see `tests[].dbAlias`). If your tenant database has no alias yet, ask for one on the issue: an administrator adds it on the host with `Add-SqlAlias.ps1` from the settings folder. Workers do not edit the agent configuration.
+
+**Caller connection string.** Leave **Database alias** empty and use **Set connection string**. The agent refuses a caller connection string unless `SqlAgent:AllowCallerConnectionString` is enabled in its `appsettings.json`; the 1.0.53 update script logs the value as `AllowCallerConnectionString=`. For the local SQL Server use the ODBC Driver 18 form:
+
+```text
+Driver={ODBC Driver 18 for SQL Server};Server=localhost;Database=<tenantId>;Trusted_Connection=Yes;TrustServerCertificate=Yes
+```
+
+Replace `<tenantId>` only. Do not add `UID` or `PWD`: the connection uses Windows integrated authentication as the agent's service identity. `Server=localhost` is from the agent's point of view on ORI1058, not from inside a Linux worker container.
+
+**Other engines.** ORI1058 runs Linux Docker containers only. For PostgreSQL, MySQL or another engine, start the test container on demand with its port bound to `127.0.0.1`, reach it through a dedicated test alias and the matching 64-bit Windows ODBC driver, and stop the container right after the run. SQLite needs no container: a local `.db` file and the SQLite3 ODBC driver.
+
+## 4. Sanity check on the host
+
+On ORI1058, as your own Windows account:
+
+```text
+sqlcmd -S localhost -E -d <tenantId> -Q "SELECT DB_NAME(), SUSER_SNAME()"
+```
+
+Expect `DB_NAME()` to be your tenant id and `SUSER_SNAME()` to be the account that ran `sqlcmd`. This proves that the database exists and that SQL Server answers on `localhost`. It does **not** prove that the agent's service identity can read the database; section 6 covers that, and `ODBC.Source.Test` in section 5 is the real check.
+
+Also confirm that the `LocalSQLAgent` service is running and is version 1.0.53 or later (the update script reports the version it installed).
+
+## 5. Configure the source in BC
+
+In the Web Client of your own tenant:
+
+1. **ODBC Relay Connection**: code, `relay.namespace`, `relay.connectionName`, `relay.sendKeyName`, then **Set SAS key** with `relay.sendKey`. **Has key** becomes Yes; the key is never shown again.
+2. Optional **ODBC Blob Container** for requests or responses above 64 KB: code, storage account, `blobStorage.container`, authentication type, then **Set secret**.
+3. **ODBC Source**: a dedicated code and description for this test, the relay connection, the optional blob container, and either **Database alias** or **Set connection string** (section 3). Then **Set agent encryption key** with `encryption.key`. Keep **Read only** = Yes and **Blocked** = No; keep the default row cap and timeout unless the test needs other values.
+4. **Validate setup**. It runs the local checks and then `ODBC.Source.Test` through the Foundation Dispatcher. On success the Database detection fields on the card are filled (kind, collation, code page, platform version, database role, company names). On failure it shows only the safe diagnostic.
+
+Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. There is no write message type; `Execute` is AL only, on a source that is not read only.
+
+## 6. SQL login for the agent's service identity
+
+`sqlcmd -E` uses **your** account. The agent connects as its service identity (`serviceAccount` in the settings file). For a trusted connection that identity needs a login and a read-only user in your tenant database. Ask an administrator on the host to run, with the identity from `serviceAccount`:
+
+```sql
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'<serviceAccount>')
+    CREATE LOGIN [<serviceAccount>] FROM WINDOWS;
+GO
+USE [<tenantId>];
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'<serviceAccount>')
+    CREATE USER [<serviceAccount>] FOR LOGIN [<serviceAccount>];
+ALTER ROLE [db_datareader] ADD MEMBER [<serviceAccount>];
+GO
+```
+
+Bifröst ODBC needs read access only. Do not grant `db_datawriter`, `db_owner` or DDL rights for an ODBC test.
+
+## 7. End-to-end test with your own data
+
+Tests build all their data from raw data up. Do not depend on CRONUS demo rows or on leftovers.
+
+Because `ODBC.Query.Run` is read-only and the source is read only, create and drop the test table with `sqlcmd` on the host, not through a message type.
+
+1. Prepare a uniquely named throwaway table (never a BC company table):
+
+   ```sql
+   CREATE TABLE dbo.BifrostOdbcE2E_<runId> (Id int NOT NULL PRIMARY KEY, Marker nvarchar(50) NOT NULL);
+   INSERT INTO dbo.BifrostOdbcE2E_<runId> (Id, Marker)
+       VALUES (1, N'e2e-<runId>'), (2, N'e2e-<runId>-second');
+   ```
+
+2. Through BC, in English (1033) and Icelandic (1039):
+   - `ODBC.Source.Test` succeeds and returns the database identity.
+   - `ODBC.Schema.Get` with `objectFilter` `BifrostOdbcE2E_<runId>` returns the table and its columns.
+   - `ODBC.Query.Run` with `SELECT Id, Marker FROM dbo.BifrostOdbcE2E_<runId> WHERE Id = ?` and `parameters` `[1]` returns one row with marker `e2e-<runId>`.
+   - Separately, `ODBC.Query.Run` with `SELECT Id, Marker FROM dbo.BifrostOdbcE2E_<runId> ORDER BY Id` and `maxRows: 1` returns only the row with `Id = 1` and `truncated: true`, because the query matches both seeded rows.
+   - A write statement through `ODBC.Query.Run` is refused before transport.
+
+3. Clean up, also after a failure:
+
+   ```sql
+   DROP TABLE IF EXISTS dbo.BifrostOdbcE2E_<runId>;
+   ```
+
+   Delete the test ODBC source, relay connection and blob container records from your tenant when the test is done, so no secret stays stored. If a blob container was used, check that no `request-` or `response-` blobs of your run remain.
+
+## 8. Evidence
+
+The PR **Current state** comment records:
+
+- the full commit SHA, your tenant (not its database contents), the agent version and the source mode (alias or caller connection string);
+- the message types run in 1033 and 1039, with passed, failed and skipped counts;
+- that the test created its own table `dbo.BifrostOdbcE2E_<runId>` and dropped it;
+- Web Client screenshots of the setup in English and Icelandic if the UI changed, with no secret, connection string or key visible.
+
+Never include a secret, a connection string, a SAS token or the contents of the settings file in the evidence.
