@@ -51,7 +51,7 @@ The keys you need:
 | `relay.sendKey` | **ODBC Relay Connection** > **Set SAS key** (secret). |
 | `encryption.key` | **ODBC Source** > **Set agent encryption key** (secret). |
 | `blobStorage.container` | **ODBC Blob Container**: container name (optional, for large requests and responses). |
-| `blobStorage.connectionString` | **ODBC Blob Container** > **Set secret** (secret, optional). |
+| `blobStorage.connectionString` | **ODBC Blob Container** > **Set secret** (secret, optional). With **Authentication type** SAS token, paste the SAS token alone (`sv=...&sig=...`), with or without a leading `?`, the `https://<account>.blob.core.windows.net/...?<token>` address, or this connection string as it is; only the token is stored. With Account key, paste the key alone or a connection string with `AccountKey=`. **Storage account** and **Container** on the card must match the account and container the value names, or the value is refused. |
 | `tests[].name` / `tests[].dbAlias` | The aliases configured on the agent, for example `localhost-master` and a `tenant-…` alias. |
 | `serviceAccount` | The Windows identity the agent runs as. That identity, not your own account, needs the SQL login (section 6). |
 

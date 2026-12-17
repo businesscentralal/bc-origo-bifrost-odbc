@@ -56,7 +56,7 @@ page 73741271 "ODBC Blob Container Card ori"
             action(SetSecret)
             {
                 Caption = 'Set secret', Comment = 'is-IS=Setja leyndarmál';
-                ToolTip = 'Enters the secret. It is kept in isolated storage and is never shown again.', Comment = 'is-IS=Setur inn leyndarmálið. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur.';
+                ToolTip = 'Enters the key. For SAS token, paste the token (sv=...&sig=...), with or without a leading ?, the https://<account>.blob.core.windows.net address with the token after ?, or a connection string with SharedAccessSignature. For Account key, paste the key or a connection string with AccountKey. Only the token or key is stored, in isolated storage, and it is never shown again.', Comment = 'is-IS=Setur inn lykilinn. Fyrir SAS-tóka skaltu líma inn tókann (sv=...&sig=...), með eða án ? fremst, slóðina https://<account>.blob.core.windows.net með tókanum á eftir ? eða tengistreng með SharedAccessSignature. Fyrir reikningslykil skaltu líma inn lykilinn eða tengistreng með AccountKey. Aðeins tókinn eða lykillinn er geymdur, í einangraðri geymslu, og hann er aldrei sýndur aftur.';
                 Image = EncryptionKeys;
                 Promoted = true;
                 PromotedCategory = Process;
@@ -89,14 +89,20 @@ page 73741271 "ODBC Blob Container Card ori"
 
     local procedure EnterSecret()
     var
-        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        KeyParser: Codeunit "ODBC Blob Key Parser ori";
         SecretEntry: Page "ODBC Secret Entry ori";
+        Warnings: Text;
     begin
         CurrPage.SaveRecord();
         if Rec.Code = '' then
             Error(SaveFirstErr);
-        if SecretEntry.RunModal() = Action::OK then
-            SecretMgt.SetSecret(Rec.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, SecretEntry.GetSecretText());
+        if SecretEntry.RunModal() = Action::OK then begin
+            // #87: any accepted form is reduced to the token or key; a refusal errors before anything is stored.
+            Warnings := KeyParser.ApplySecret(Rec, SecretEntry.GetSecretText());
+            UpdateIndicator();
+            if Warnings <> '' then
+                Message('%1', Warnings);
+        end;
         UpdateIndicator();
     end;
 

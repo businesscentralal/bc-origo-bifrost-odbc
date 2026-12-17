@@ -76,6 +76,42 @@ codeunit 98164 "ODBC Blob Failure Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Both public read refusals report a call Business Central did not make (#87) for download and deletion in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_NotSentFromBC_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusals(-2, '');
+        Cleanup();
+    end;
+
+    /// <summary>Both public read refusals report a failure whose cause could not be determined (#87) for download and deletion in LCID 1033.</summary>
+    [Test]
+    procedure Scenario_CauseUnknown_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusals(-3, '');
+        Cleanup();
+    end;
+
+    /// <summary>Both public read refusals report a call Business Central did not make (#87) for download and deletion in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_NotSentFromBC_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusals(-2, '');
+        Cleanup();
+    end;
+
+    /// <summary>Both public read refusals report a failure whose cause could not be determined (#87) for download and deletion in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_CauseUnknown_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusals(-3, '');
+        Cleanup();
+    end;
+
     /// <summary>Both public read refusals preserve Access401 for download and deletion in LCID 1039.</summary>
     [Test]
     procedure Scenario_Access401_1039()
@@ -312,12 +348,16 @@ codeunit 98164 "ODBC Blob Failure Tst ori"
                 401, 403: exit('Aðgangi að ODBC blob-þjónustunni var hafnað.');
                 404: exit('ODBC blob-gámurinn eða svarskráin fannst ekki.');
                 -1: exit('Ekki tókst að koma á tengingu við ODBC blob-þjónustuna.');
+                -2: exit('Ekki var hægt að kalla á ODBC blob-þjónustuna úr Business Central.');
+                -3: exit('Ekki tókst að greina orsök villunnar í ODBC blob-flutningi.');
                 else exit('ODBC blob-flutningur mistókst.');
             end;
         case Status of
             401, 403: exit('Access to the ODBC blob service was refused.');
             404: exit('The ODBC blob container or response file was not found.');
             -1: exit('No connection to the ODBC blob service could be established.');
+            -2: exit('The call to the ODBC blob service could not be made from Business Central.');
+            -3: exit('The cause of the ODBC blob failure could not be determined.');
             else exit('The ODBC blob transfer failed.');
         end;
     end;
@@ -329,12 +369,16 @@ codeunit 98164 "ODBC Blob Failure Tst ori"
                 401, 403: exit('les- og eyðingarheimildir');
                 404: exit('sama geymslureikning og gám');
                 -1: exit('DNS og TLS');
+                -2: exit('Allow HttpClient Requests');
+                -3: exit('bæði að ODBC-forritið');
                 else exit('uppsetningu blob-gámsins');
             end;
         case Status of
             401, 403: exit('read and delete permissions');
             404: exit('same storage account and container');
             -1: exit('DNS and TLS');
+            -2: exit('Allow HttpClient Requests');
+            -3: exit('Check both that the ODBC app');
             else exit('blob container configuration');
         end;
     end;

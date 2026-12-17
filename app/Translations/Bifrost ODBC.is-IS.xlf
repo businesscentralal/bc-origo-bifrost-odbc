@@ -315,6 +315,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu að auðkenni blob-þjónustunnar hafi les- og eyðingarheimildir og sé ekki útrunnið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType AccessNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 256296728" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The cause of the ODBC blob failure could not be determined.</source>
+          <target>Ekki tókst að greina orsök villunnar í ODBC blob-flutningi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki tókst að greina orsök villunnar í ODBC blob-flutningi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType CauseUnknownErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 1732064320" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check both that the ODBC app may make outbound HTTP requests (Allow HttpClient Requests) and that outbound access, DNS and TLS for the blob service work, then retry.</source>
+          <target>Athugaðu bæði að ODBC-forritið megi senda HTTP-beiðnir út (Allow HttpClient Requests) og að útleiðandi aðgangur, DNS og TLS fyrir blob-þjónustuna virki og reyndu svo aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu bæði að ODBC-forritið megi senda HTTP-beiðnir út (Allow HttpClient Requests) og að útleiðandi aðgangur, DNS og TLS fyrir blob-þjónustuna virki og reyndu svo aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType CauseUnknownNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 3426680361" size-unit="char" translate="yes" xml:space="preserve">
           <source>Storage error code: %1.</source>
           <target>Villukóði geymslu: %1.</target>
@@ -345,6 +357,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu að Business Central og miðlarinn noti sama geymslureikning og gám og að svarskráin sé enn til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType MissingNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 1816982192" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The call to the ODBC blob service could not be made from Business Central.</source>
+          <target>Ekki var hægt að kalla á ODBC blob-þjónustuna úr Business Central.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki var hægt að kalla á ODBC blob-þjónustuna úr Business Central.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType NotSentErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 334143608" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check that the ODBC app may make outbound HTTP requests (the extension setting Allow HttpClient Requests) and the outbound rules of the environment.</source>
+          <target>Athugaðu að ODBC-forritið megi senda HTTP-beiðnir út (viðbótarstillingin Allow HttpClient Requests) og reglur umhverfisins um útleiðandi umferð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu að ODBC-forritið megi senda HTTP-beiðnir út (viðbótarstillingin Allow HttpClient Requests) og reglur umhverfisins um útleiðandi umferð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType NotSentNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 2174347907" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC blob transfer failed.</source>
           <target>ODBC blob-flutningur mistókst.</target>
@@ -362,6 +386,84 @@
           <target>HTTP-staða: %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = numeric HTTP status; is-IS=HTTP-staða: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType StatusLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 745370835" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This is an account key, but the authentication type is SAS token. Change the authentication type to Account key, or paste the SAS token.</source>
+          <target>Þetta er reikningslykill en auðkenningartegundin er SAS-tóki. Breyttu auðkenningartegundinni í Reikningslykil eða límdu inn SAS-tókann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta er reikningslykill en auðkenningartegundin er SAS-tóki. Breyttu auðkenningartegundinni í Reikningslykil eða límdu inn SAS-tókann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType AccountKeyForSasErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 3168910145" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The SAS token has expired (se).</source>
+          <target>SAS-tókinn er útrunninn (se).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=SAS-tókinn er útrunninn (se).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType ExpiredWarnLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 79327305" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The expiry of the SAS token (se) could not be checked.</source>
+          <target>Ekki tókst að athuga gildistíma SAS-tókans (se).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki tókst að athuga gildistíma SAS-tókans (se).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType ExpiryUnknownWarnLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 2399338426" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The pasted value names a different %1 than this card. Correct the card or paste the key for this container.</source>
+          <target>Gildið sem var límt inn vísar á annan reit %1 en þetta spjald. Leiðréttu spjaldið eða límdu inn lykilinn fyrir þennan gám.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption; is-IS=Gildið sem var límt inn vísar á annan reit %1 en þetta spjald. Leiðréttu spjaldið eða límdu inn lykilinn fyrir þennan gám.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType FieldDiffersErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 3089918480" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The connection string could not be read: a setting is repeated, it has both AccountKey and SharedAccessSignature, or its account names do not agree. Paste the SAS token or account key alone.</source>
+          <target>Ekki tókst að lesa tengistrenginn: stilling kemur oftar en einu sinni fyrir, hann hefur bæði AccountKey og SharedAccessSignature eða heiti reikninga stemma ekki. Límdu SAS-tókann eða reikningslykilinn inn einan og sér.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki tókst að lesa tengistrenginn: stilling kemur oftar en einu sinni fyrir, hann hefur bæði AccountKey og SharedAccessSignature eða heiti reikninga stemma ekki. Límdu SAS-tókann eða reikningslykilinn inn einan og sér.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType MalformedConnectionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 2243563349" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The SAS token is incomplete: it must have exactly one non-empty sig value. Copy the whole SAS token again from Azure and paste it.</source>
+          <target>SAS-tókinn er ófullgerður: hann verður að hafa nákvæmlega eitt sig-gildi sem er ekki autt. Afritaðu allan SAS-tókann aftur úr Azure og límdu hann inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=SAS-tókinn er ófullgerður: hann verður að hafa nákvæmlega eitt sig-gildi sem er ekki autt. Afritaðu allan SAS-tókann aftur úr Azure og límdu hann inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType MalformedSasErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 1378600646" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No account key was found. Paste the storage account key alone or a connection string with AccountKey.</source>
+          <target>Enginn reikningslykill fannst. Límdu inn lykil geymslureikningsins einan og sér eða tengistreng með AccountKey.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Enginn reikningslykill fannst. Límdu inn lykil geymslureikningsins einan og sér eða tengistreng með AccountKey.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType NoAccountKeyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 2277041255" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No SAS token was found. Paste the SAS token (it contains sig=), with or without a leading ?, the blob address with the token after ?, or a connection string with SharedAccessSignature.</source>
+          <target>Enginn SAS-tóki fannst. Límdu inn SAS-tókann (hann inniheldur sig=), með eða án ? fremst, slóð blob-þjónustunnar með tókanum á eftir ? eða tengistreng með SharedAccessSignature.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Enginn SAS-tóki fannst. Límdu inn SAS-tókann (hann inniheldur sig=), með eða án ? fremst, slóð blob-þjónustunnar með tókanum á eftir ? eða tengistreng með SharedAccessSignature.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType NoSasErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 4053999749" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The SAS token does not give both read (r) and delete (d) rights in sp.</source>
+          <target>SAS-tókinn veitir ekki bæði les- (r) og eyðingarheimild (d) í sp.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=SAS-tókinn veitir ekki bæði les- (r) og eyðingarheimild (d) í sp.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType RightsWarnLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 1395281347" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This is a SAS token, but the authentication type is Account key. Change the authentication type to SAS token, or paste the account key.</source>
+          <target>Þetta er SAS-tóki en auðkenningartegundin er Reikningslykill. Breyttu auðkenningartegundinni í SAS-tóka eða límdu inn reikningslykilinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta er SAS-tóki en auðkenningartegundin er Reikningslykill. Breyttu auðkenningartegundinni í SAS-tóka eða límdu inn reikningslykilinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType SasForAccountKeyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 1904068920" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The key was saved, but check it:</source>
+          <target>Lykillinn var vistaður en athugaðu hann:</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lykillinn var vistaður en athugaðu hann:</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType SavedWithWarningsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 2294282310" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The pasted value names a different %1 and %2 than this card. Correct the card or paste the key for this container.</source>
+          <target>Gildið sem var límt inn vísar á aðra reiti %1 og %2 en þetta spjald. Leiðréttu spjaldið eða límdu inn lykilinn fyrir þennan gám.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = field caption; is-IS=Gildið sem var límt inn vísar á aðra reiti %1 og %2 en þetta spjald. Leiðréttu spjaldið eða límdu inn lykilinn fyrir þennan gám.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType TwoFieldsDifferErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2813978719 - NamedType 3880607394" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only addresses of the form https://&lt;account&gt;.blob.core.windows.net are accepted. Paste the token alone.</source>
+          <target>Aðeins slóðir á forminu https://&lt;account&gt;.blob.core.windows.net eru samþykktar. Límdu tókann inn einan og sér.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins slóðir á forminu https://&lt;account&gt;.blob.core.windows.net eru samþykktar. Límdu tókann inn einan og sér.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Key Parser ori - NamedType UnsupportedAddressErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3337392626 - NamedType 721392426" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC blob transfer failed. Check the container configuration.</source>
@@ -928,9 +1030,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Blob Container Card ori - Control Storage Account - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Action 1175953560 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enters the secret. It is kept in isolated storage and is never shown again.</source>
-          <target>Setur inn leyndarmálið. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn leyndarmálið. Það er geymt í einangraðri geymslu og er aldrei sýnt aftur.</note>
+          <source>Enters the key. For SAS token, paste the token (sv=...&amp;sig=...), with or without a leading ?, the https://&lt;account&gt;.blob.core.windows.net address with the token after ?, or a connection string with SharedAccessSignature. For Account key, paste the key or a connection string with AccountKey. Only the token or key is stored, in isolated storage, and it is never shown again.</source>
+          <target>Setur inn lykilinn. Fyrir SAS-tóka skaltu líma inn tókann (sv=...&amp;sig=...), með eða án ? fremst, slóðina https://&lt;account&gt;.blob.core.windows.net með tókanum á eftir ? eða tengistreng með SharedAccessSignature. Fyrir reikningslykil skaltu líma inn lykilinn eða tengistreng með AccountKey. Aðeins tókinn eða lykillinn er geymdur, í einangraðri geymslu, og hann er aldrei sýndur aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setur inn lykilinn. Fyrir SAS-tóka skaltu líma inn tókann (sv=...&amp;sig=...), með eða án ? fremst, slóðina https://&lt;account&gt;.blob.core.windows.net með tókanum á eftir ? eða tengistreng með SharedAccessSignature. Fyrir reikningslykil skaltu líma inn lykilinn eða tengistreng með AccountKey. Aðeins tókinn eða lykillinn er geymdur, í einangraðri geymslu, og hann er aldrei sýndur aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Blob Container Card ori - Action SetSecret - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Action 1175953560 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
