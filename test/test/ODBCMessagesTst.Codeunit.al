@@ -2053,6 +2053,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Before: Integer;
     begin
         Initialize(1033);
+        UseLegacyRelayKey();
         // [GIVEN] An over-budget text result and the current number of rows in Foundation's Blob Staging table (internal, so read by number).
         Staging.Open(BlobStagingTableId());
         Before := Staging.Count();
@@ -2174,6 +2175,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Reply: JsonObject;
     begin
         Initialize(1033);
+        UseLegacyRelayKey();
         Mock.SetResponse('{"columns":["payload"],"rows":[{"payload":' + BinaryCell(LargeBase64(), ',"note":"x"') + '}]}');
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT payload FROM demo","maxRows":1}');
         AssertProblem(Reply, 'LimitExceeded');
@@ -2189,6 +2191,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         ReplyText: Text;
     begin
         Initialize(1033);
+        UseLegacyRelayKey();
         // [GIVEN] One tiny row and a valid-shaped databaseInfo whose collation alone is 30000 characters.
         Mock.SetResponse('{"columns":["id"],"rows":[{"id":1}],"databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"' + PadStr('', 30000, 'm') + '","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}}');
         // [WHEN] The query runs.
@@ -2297,6 +2300,7 @@ codeunit 98140 "ODBC Messages Tst ori"
     var
         Reply: JsonObject;
     begin
+        UseLegacyRelayKey();
         // [GIVEN] 30000 text characters x 4 distinct secret lengths = 120000, above the budget.
         Mock.SetResponse('{"columns":["note"],"rows":[{"note":"' + PadStr('', 30000, 't') + '"}]}');
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
@@ -2311,6 +2315,7 @@ codeunit 98140 "ODBC Messages Tst ori"
         Reply: JsonObject;
         Serialized: Text;
     begin
+        UseLegacyRelayKey();
         Mock.SetResponse('{"columns":["note"],"rows":[{"note":"CELLSENTINEL ' + FakeKeyLbl + ' ' + PadStr('', 30000, 'q') + '"}]}');
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
         AssertProblem(Reply, 'LimitExceeded');
@@ -2498,6 +2503,139 @@ codeunit 98140 "ODBC Messages Tst ori"
         SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
     end;
 
+    /// <summary>Issue 92: the HMAC scan budget now applies only to a relay key or blob secret that an earlier version stored as SecretText. Re-stores the fixture relay key that way, without a length.</summary>
+    local procedure UseLegacyRelayKey()
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Secret: SecretText;
+        SecretValue: Text;
+    begin
+        Relay.Get('XODBCMSG');
+        SecretValue := 'fake-relay-key';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret);
+    end;
+
+    /// <summary>Issue 92 AC3/AC5: secrets in a column name and in database information are replaced; no secret is in the response.</summary>
+    [Test]
+    procedure Scenario_92_ColumnAndDatabaseInfoRedacted_1033()
+    begin
+        VerifyColumnAndDatabaseInfoRedacted(1033);
+    end;
+
+    /// <summary>Issue 92 AC3/AC5/AC6: the same in Icelandic (1039).</summary>
+    [Test]
+    procedure Scenario_92_ColumnAndDatabaseInfoRedacted_1039()
+    begin
+        VerifyColumnAndDatabaseInfoRedacted(1039);
+    end;
+
+    local procedure VerifyColumnAndDatabaseInfoRedacted(NewLanguageId: Integer)
+    var
+        Reply: JsonObject;
+        Serialized: Text;
+    begin
+        Initialize(NewLanguageId);
+        Mock.SetResponse('{"columns":["c fake-relay-key"],"rows":[{"c fake-relay-key":"x ' + FakeKeyLbl + ' y"}],"databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"fake-relay-key","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT c FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Reply.WriteTo(Serialized);
+        Assert.IsFalse(Serialized.Contains('fake-relay-key'), 'No relay key in the response');
+        Assert.IsFalse(Serialized.Contains(FakeKeyLbl), 'No envelope key in the response');
+        Assert.IsTrue(Serialized.Contains('c [redacted]'), 'Column name redacted');
+        Assert.IsTrue(Serialized.Contains('x [redacted] y'), 'Cell redacted');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 92 AC2: one text of 1,000,000 characters is checked and returned (inline or staged by the source limit).</summary>
+    [Test]
+    procedure Scenario_92_MillionCharacterText()
+    var
+        Reply: JsonObject;
+        Builder: TextBuilder;
+        Index: Integer;
+    begin
+        Initialize(1033);
+        Builder.Append('{"columns":["note"],"rows":[{"note":"');
+        for Index := 1 to 1000 do
+            Builder.Append(PadStr('', 1000, 'n'));
+        Builder.Append('"}]}');
+        Mock.SetResponse(Builder.ToText());
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
+        AssertSuccess(Reply);
+        Assert.AreEqual(1, Reply.GetInteger('rowCount'), 'One row returned');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 92 AC1: 100 rows x 10 columns (the duration of this test is the measurement).</summary>
+    [Test]
+    procedure Scenario_92_Timing_100Rows()
+    begin
+        VerifyTimedQuery(100);
+    end;
+
+    /// <summary>Issue 92 AC1: 1,000 rows x 10 columns.</summary>
+    [Test]
+    procedure Scenario_92_Timing_1000Rows()
+    begin
+        VerifyTimedQuery(1000);
+    end;
+
+    /// <summary>Issue 92 AC1: 10,000 rows x 10 columns, about 5 million characters, four stored secrets: checked and staged within 60 seconds.</summary>
+    [Test]
+    procedure Scenario_92_Timing_10000Rows()
+    begin
+        VerifyTimedQuery(10000);
+    end;
+
+    local procedure VerifyTimedQuery(RowCount: Integer)
+    var
+        Source: Record "ODBC Source ori";
+        Blob: Record "ODBC Blob Container ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Reply: JsonObject;
+        Builder: TextBuilder;
+        Cell: Text;
+        StartedAt: DateTime;
+        Row: Integer;
+        Column: Integer;
+    begin
+        Initialize(1033);
+        // [GIVEN] Four stored secrets: relay key, connection string, envelope key and a blob secret.
+        Blob.Code := 'XODBCMSG';
+        if not Blob.Insert(true) then;
+        SecretMgt.SetSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, 'blob-92-timing-secret');
+        Source.Get('XODBCMSG');
+        Source."Row Cap" := 10000;
+        Source."Blob Container Code" := Blob.Code;
+        Source.Modify();
+        // [GIVEN] RowCount rows of ten 50-character cells (about 500 characters of cell text a row).
+        Cell := PadStr('', 50, 'd');
+        Builder.Append('{"columns":["c01","c02","c03","c04","c05","c06","c07","c08","c09","c10"],"rows":[');
+        for Row := 1 to RowCount do begin
+            if Row > 1 then
+                Builder.Append(',');
+            Builder.Append('{');
+            for Column := 1 to 10 do begin
+                if Column > 1 then
+                    Builder.Append(',');
+                Builder.Append('"c' + PadStr('', 2 - StrLen(Format(Column)), '0') + Format(Column) + '":"' + Cell + '"');
+            end;
+            Builder.Append('}');
+        end;
+        Builder.Append(']}');
+        Mock.SetResponse(Builder.ToText());
+        // [WHEN] The query runs with staged output.
+        StartedAt := CurrentDateTime();
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBCMSG","sql":"SELECT * FROM demo","maxRows":' + Format(RowCount) + ',"output":"staged"}');
+        // [THEN] Checked and staged within 60 seconds.
+        AssertSuccess(Reply);
+        Assert.AreEqual(RowCount, Reply.GetInteger('rowCount'), 'All rows staged');
+        Assert.IsTrue(CurrentDateTime() - StartedAt <= 60000, 'Checked and staged within 60 seconds');
+        Cleanup();
+    end;
+
     local procedure Initialize(NewLanguageId: Integer)
     var
         Setup: Record "Setup ori";
@@ -2561,10 +2699,13 @@ codeunit 98140 "ODBC Messages Tst ori"
     var
         Source: Record "ODBC Source ori";
         Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
     begin
         if Source.Get('XODBCMSG') then
             Source.Delete(true);
         if Relay.Get('XODBCMSG') then
             Relay.Delete(true);
+        if Blob.Get('XODBCMSG') then
+            Blob.Delete(true);
     end;
 }
