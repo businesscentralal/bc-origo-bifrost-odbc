@@ -322,9 +322,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType CauseUnknownErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 1732064320" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Check both that the ODBC app may make outbound HTTP requests (Allow HttpClient Requests) and that outbound access, DNS and TLS for the blob service work, then retry.</source>
-          <target>Athugaðu bæði að ODBC-forritið megi senda HTTP-beiðnir út (Allow HttpClient Requests) og að útleiðandi aðgangur, DNS og TLS fyrir blob-þjónustuna virki og reyndu svo aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu bæði að ODBC-forritið megi senda HTTP-beiðnir út (Allow HttpClient Requests) og að útleiðandi aðgangur, DNS og TLS fyrir blob-þjónustuna virki og reyndu svo aftur.</note>
+          <source>Open Extension Management, choose System Application, then Configure, and turn on Allow HttpClient Requests; then turn it on for the ODBC app. After that check outbound access, DNS and TLS for the blob service, then retry.</source>
+          <target>Opnaðu Viðbótastjórnun, veldu System Application, síðan Setja upp og kveiktu á Leyfa HttpClient-beiðnir; kveiktu svo á því fyrir ODBC-forritið. Athugaðu síðan útleiðandi aðgang, DNS og TLS fyrir blob-þjónustuna og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu Viðbótastjórnun, veldu System Application, síðan Setja upp og kveiktu á Leyfa HttpClient-beiðnir; kveiktu svo á því fyrir ODBC-forritið. Athugaðu síðan útleiðandi aðgang, DNS og TLS fyrir blob-þjónustuna og reyndu aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType CauseUnknownNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 3054443255" size-unit="char" translate="yes" xml:space="preserve">
@@ -406,9 +406,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType NotSentErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 334143608" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Check that the ODBC app may make outbound HTTP requests (the extension setting Allow HttpClient Requests) and the outbound rules of the environment.</source>
-          <target>Athugaðu að ODBC-forritið megi senda HTTP-beiðnir út (viðbótarstillingin Allow HttpClient Requests) og reglur umhverfisins um útleiðandi umferð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu að ODBC-forritið megi senda HTTP-beiðnir út (viðbótarstillingin Allow HttpClient Requests) og reglur umhverfisins um útleiðandi umferð.</note>
+          <source>Turn on Allow HttpClient Requests for the ODBC app (Extension Management > the ODBC app > Configure), then for System Application, which reads the blob, then check the outbound rules of the environment.</source>
+          <target>Kveiktu á Leyfa HttpClient-beiðnir fyrir ODBC-forritið (Viðbótastjórnun > ODBC-forritið > Setja upp), síðan fyrir System Application sem les blob-ið, og athugaðu svo reglur umhverfisins um útleiðandi umferð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á Leyfa HttpClient-beiðnir fyrir ODBC-forritið (Viðbótastjórnun > ODBC-forritið > Setja upp), síðan fyrir System Application sem les blob-ið, og athugaðu svo reglur umhverfisins um útleiðandi umferð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType NotSentNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 2174347907" size-unit="char" translate="yes" xml:space="preserve">
@@ -1036,9 +1036,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Blob Container Card ori - Control Auth Type - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Control 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the code of the blob container.</source>
-          <target>Tilgreinir kóða blob-gámsins.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða blob-gámsins.</note>
+          <source>Specifies the code of the blob container. If a blob read fails, turn on Allow HttpClient Requests for System Application (Extension Management > System Application > Configure) and then for this app.</source>
+          <target>Tilgreinir kóða blob-gámsins. Ef blob-lestur mistekst skaltu kveikja á Leyfa HttpClient-beiðnir fyrir System Application (Viðbótastjórnun > System Application > Setja upp) og síðan fyrir þetta forrit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða blob-gámsins. Ef blob-lestur mistekst skaltu kveikja á Leyfa HttpClient-beiðnir fyrir System Application (Viðbótastjórnun > System Application > Setja upp) og síðan fyrir þetta forrit.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Blob Container Card ori - Control Code - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Control 2505711900 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">

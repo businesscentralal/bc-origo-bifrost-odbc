@@ -310,7 +310,7 @@ codeunit 98165 "ODBC Blob Key Tst ori"
         SetProbe(true, false, true);
         asserterror Transport.CaptureNoResponse('');
         Assert.IsTrue(GetLastErrorText().Contains(UnknownClass), 'Unknown class: ' + GetLastErrorText());
-        Assert.IsTrue(GetLastErrorText().Contains('Allow HttpClient Requests'), 'Blocked probe status kept');
+        Assert.IsTrue(GetLastErrorText().Contains(Pick(LanguageId, 'Allow HttpClient Requests', 'Leyfa HttpClient-beiðnir')), 'Blocked probe status kept');
         Assert.IsTrue(Failure.GetDetails(Status, StorageCode, FailureClass), 'Failure recorded');
         Assert.AreEqual(-2, Status, 'Blocked status');
         Assert.AreEqual(6, FailureClass, 'Unknown class');

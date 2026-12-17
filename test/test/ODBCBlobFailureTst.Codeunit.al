@@ -424,16 +424,16 @@ codeunit 98164 "ODBC Blob Failure Tst ori"
                 401, 403: exit('les- og eyðingarheimildir');
                 404: exit('sama geymslureikning og gám');
                 -1: exit('DNS og TLS');
-                -2: exit('Allow HttpClient Requests');
-                -3: exit('bæði að ODBC-forritið');
+                -2: exit('Leyfa HttpClient-beiðnir fyrir ODBC-forritið (Viðbótastjórnun > ODBC-forritið > Setja upp), síðan fyrir System Application');
+                -3: exit('veldu System Application, síðan Setja upp og kveiktu á Leyfa HttpClient-beiðnir');
                 else exit('uppsetningu blob-gámsins');
             end;
         case Status of
             401, 403: exit('read and delete permissions');
             404: exit('same storage account and container');
             -1: exit('DNS and TLS');
-            -2: exit('Allow HttpClient Requests');
-            -3: exit('Check both that the ODBC app');
+            -2: exit('Turn on Allow HttpClient Requests for the ODBC app (Extension Management > the ODBC app > Configure), then for System Application');
+            -3: exit('choose System Application, then Configure, and turn on Allow HttpClient Requests');
             else exit('blob container configuration');
         end;
     end;
