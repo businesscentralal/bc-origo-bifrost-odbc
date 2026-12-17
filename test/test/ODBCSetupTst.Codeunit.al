@@ -784,7 +784,8 @@ codeunit 98102 "ODBC Setup Tst ori"
         Assert.AreEqual('x-[redacted]-[redacted]-[redacted]-y', Loaded.RedactLoaded('x-rrrr-bbbb-aaaaaaaaa-y'), 'Embedded secrets removed');
         Assert.AreEqual('[redacted]', Loaded.RedactWholeLoaded('aaaaaaaaa'), 'Whole value redacted');
         Assert.AreEqual('x-rrrr-y', Loaded.RedactWholeLoaded('x-rrrr-y'), 'Whole-value check does not scan windows');
-        Assert.IsTrue(Loaded.ScanWork('abcdefghij') = 20, '10 characters x 2 distinct lengths');
+        // Issue 92: secrets stored as text are searched directly; only an earlier SecretText value adds HMAC scan work.
+        Assert.IsTrue(Loaded.ScanWork('abcdefghij') = 0, 'Text secrets add no HMAC scan work');
         Cleanup();
     end;
 
@@ -807,6 +808,91 @@ codeunit 98102 "ODBC Setup Tst ori"
         Loaded.LoadFingerprints(Source);
         Assert.IsTrue(Loaded.ScanWork(PadStr('', 500, 'u')) = 125250, '500 x 501 / 2');
         Assert.AreEqual('a[redacted]b', Loaded.RedactLoaded('alegacy-secret-9b'), 'Unknown-length secret still removed');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 92 AC3: the direct search replaces a secret as the whole value, at the start, in the middle, at the end and twice; the longest secret is replaced first.</summary>
+    [Test]
+    procedure Scenario_92_DirectSearchPositions()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
+        Loaded: Codeunit "ODBC Secret Mgt ori";
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateBlob(Blob);
+        CreateSource(Source);
+        // [GIVEN] A relay key that contains the blob secret.
+        SetKnownSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, 'xx-key-92-yy');
+        SetKnownSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, 'key-92');
+        Loaded.LoadFingerprints(Source);
+        // [THEN] Each position is replaced, the longest secret first.
+        Assert.AreEqual('[redacted]', Loaded.RedactLoaded('xx-key-92-yy'), 'Whole value');
+        Assert.AreEqual('[redacted] tail', Loaded.RedactLoaded('xx-key-92-yy tail'), 'At the start');
+        Assert.AreEqual('head [redacted] tail', Loaded.RedactLoaded('head xx-key-92-yy tail'), 'In the middle');
+        Assert.AreEqual('head [redacted]', Loaded.RedactLoaded('head xx-key-92-yy'), 'At the end');
+        Assert.AreEqual('[redacted]|[redacted]', Loaded.RedactLoaded('xx-key-92-yy|xx-key-92-yy'), 'Twice in one text');
+        Assert.AreEqual('a [redacted] b [redacted]', Loaded.RedactLoaded('a xx-key-92-yy b key-92'), 'Longest first, then the contained secret');
+        Assert.AreEqual(Loaded.RedactLoaded('a xx-key-92-yy b key-92'), SecretMgt.RedactValue(Source, 'a xx-key-92-yy b key-92'), 'Loaded and per-call redaction agree');
+        Assert.AreEqual('[redacted]', Loaded.RedactWholeLoaded('key-92'), 'Whole-value check on text secrets');
+        Assert.AreEqual('KEY-92', Loaded.RedactLoaded('KEY-92'), 'Search is exact (case-sensitive)');
+        Loaded.ClearLoaded();
+        Assert.AreEqual('key-92', Loaded.RedactLoaded('key-92'), 'Cleared instance holds no secret');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 92 AC3: each of the four secret kinds is found by the direct search, and an empty secret is skipped.</summary>
+    [Test]
+    procedure Scenario_92_FourKinds()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateBlob(Blob);
+        CreateSource(Source);
+        SetKnownSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, 'relay-92-secret');
+        SetKnownSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, 'blob-92-secret');
+        SecretMgt.SetEnvelopeKey(Source.SystemId, 'envelope-92-secret');
+        SecretMgt.SetConnectionText(Source.SystemId, 'Driver={X};Pwd=conn-92-secret;');
+        SetKnownSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, '');
+        Assert.AreEqual('r=[redacted]', SecretMgt.RedactValue(Source, 'r=relay-92-secret'), 'Relay key');
+        Assert.AreEqual('b=[redacted]', SecretMgt.RedactValue(Source, 'b=blob-92-secret'), 'Blob secret');
+        Assert.AreEqual('e=[redacted]', SecretMgt.RedactValue(Source, 'e=envelope-92-secret'), 'Envelope key');
+        Assert.AreEqual('c=[redacted]', SecretMgt.RedactValue(Source, 'c=Driver={X};Pwd=conn-92-secret;'), 'Connection string');
+        Assert.AreEqual('plain text', SecretMgt.RedactValue(Source, 'plain text'), 'Other text unchanged');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 92 change 4: setting a secret again stores it as text and removes the length and scan hash an earlier version stored; a legacy SecretText value is still found.</summary>
+    [Test]
+    procedure Scenario_92_LegacyKeysRemovedAndLegacyFound()
+    var
+        Source: Record "ODBC Source ori";
+        Relay: Record "ODBC Relay Connection ori";
+        Secret: SecretText;
+        SecretValue: Text;
+    begin
+        Initialize();
+        CreateRelay(Relay);
+        CreateSource(Source);
+        // [GIVEN] A relay key saved the earlier way: SecretText, with a length key.
+        SecretValue := 'legacy-92-key';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret, 13);
+        Assert.IsFalse(SecretMgt.HasLegacySearchKeys(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey), 'Nothing new is written next to a SecretText value');
+        // [THEN] It is still found (HMAC scan), embedded too.
+        Assert.AreEqual('a[redacted]b', SecretMgt.RedactValue(Source, 'alegacy-92-keyb'), 'Legacy SecretText secret found');
+        // [WHEN] It is set again from text.
+        SetKnownSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, 'new-92-key');
+        // [THEN] No length or scan hash key remains; the new value is found and the old one is not.
+        Assert.IsFalse(SecretMgt.HasLegacySearchKeys(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey), 'No stored length or scan hash');
+        Assert.AreEqual('a[redacted]b', SecretMgt.RedactValue(Source, 'anew-92-keyb'), 'New text secret found');
+        Assert.AreEqual('alegacy-92-keyb', SecretMgt.RedactValue(Source, 'alegacy-92-keyb'), 'Old value no longer matches');
         Cleanup();
     end;
 
