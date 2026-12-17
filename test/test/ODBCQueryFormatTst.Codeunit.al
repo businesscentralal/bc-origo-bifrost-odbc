@@ -679,7 +679,7 @@ codeunit 98172 "ODBC Query Format Tst ori"
     local procedure AgentTruncatedTxt(): Text
     var
         Lbl: Label 'The agent reported a truncated result (requested cap %1).', Comment = '%1 = cap';
-        IsLbl: Label 'Miðlarinn tilkynnti styttta niðurstöðu (umbeðið hámark %1).', Locked = true;
+        IsLbl: Label 'Miðlarinn tilkynnti stytta niðurstöðu (umbeðið hámark %1).', Locked = true;
     begin
         if LanguageId = 1039 then
             exit(IsLbl);
