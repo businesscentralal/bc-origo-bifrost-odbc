@@ -14,6 +14,7 @@ codeunit 73741261 "ODBC Blob Failure ori"
     begin
         HasFailure := false;
         Status := 0;
+        FailureClass := 0;
         Clear(ServiceCode);
     end;
 
@@ -23,7 +24,20 @@ codeunit 73741261 "ODBC Blob Failure ori"
     [NonDebuggable]
     procedure SetFailure(HttpStatus: Integer; StorageCode: Text)
     begin
+        SetFailure(HttpStatus, StorageCode, 0);
+    end;
+
+    /// <summary>Records safe metadata plus the fixed failure class of a blob call that raised an AL error (#89).</summary>
+    /// <param name="HttpStatus">HTTP status, -3 to 0. Other values become 0.</param>
+    /// <param name="StorageCode">Untrusted service header; only known Azure error codes are retained.</param>
+    /// <param name="NewFailureClass">0 none, 1 blocked by the environment, 2 request or address error, 3 timeout, 4 authorization, 5 error raised by application code, 6 unknown. Other values become 0.</param>
+    [NonDebuggable]
+    procedure SetFailure(HttpStatus: Integer; StorageCode: Text; NewFailureClass: Integer)
+    begin
         HasFailure := true;
+        FailureClass := NewFailureClass;
+        if (FailureClass < 0) or (FailureClass > 6) then
+            FailureClass := 0;
         Status := HttpStatus;
         if (Status < -3) or ((Status > 0) and (Status < 100)) or (Status > 599) then
             Status := 0;
@@ -43,9 +57,22 @@ codeunit 73741261 "ODBC Blob Failure ori"
     /// <param name="StorageCode">Allowlisted code or empty.</param>
     /// <returns>True when the current call has a storage failure.</returns>
     procedure GetDetails(var HttpStatus: Integer; var StorageCode: Text): Boolean
+    var
+        CurrentClass: Integer;
+    begin
+        exit(GetDetails(HttpStatus, StorageCode, CurrentClass));
+    end;
+
+    /// <summary>Snapshots sanitized metadata, including the failure class, before best-effort deletion can change the current failure.</summary>
+    /// <param name="HttpStatus">Safe status.</param>
+    /// <param name="StorageCode">Allowlisted code or empty.</param>
+    /// <param name="CurrentClass">Fixed failure class, 0 when none was captured.</param>
+    /// <returns>True when the current call has a storage failure.</returns>
+    procedure GetDetails(var HttpStatus: Integer; var StorageCode: Text; var CurrentClass: Integer): Boolean
     begin
         HttpStatus := Status;
         StorageCode := ServiceCode;
+        CurrentClass := FailureClass;
         exit(HasFailure);
     end;
 
@@ -94,12 +121,32 @@ codeunit 73741261 "ODBC Blob Failure ori"
             Reason += ' ' + StrSubstNo(StatusLbl, Status);
         if ServiceCode <> '' then
             Reason += ' ' + StrSubstNo(CodeLbl, ServiceCode);
+        if FailureClass <> 0 then
+            Reason += ' ' + StrSubstNo(ClassLbl, ClassName());
         exit(true);
+    end;
+
+    local procedure ClassName(): Text
+    begin
+        case FailureClass of
+            1:
+                exit(ClassBlockedLbl);
+            2:
+                exit(ClassRequestLbl);
+            3:
+                exit(ClassTimeoutLbl);
+            4:
+                exit(ClassAuthorizationLbl);
+            5:
+                exit(ClassAppErrorLbl);
+        end;
+        exit(ClassUnknownLbl);
     end;
 
     var
         HasFailure: Boolean;
         Status: Integer;
+        FailureClass: Integer;
         ServiceCode: Text;
         AccessErr: Label 'Access to the ODBC blob service was refused.', Comment = 'is-IS=Aðgangi að ODBC blob-þjónustunni var hafnað.';
         AccessNextLbl: Label 'Check that the blob credential has read and delete permissions and has not expired.', Comment = 'is-IS=Athugaðu að auðkenni blob-þjónustunnar hafi les- og eyðingarheimildir og sé ekki útrunnið.';
@@ -115,4 +162,11 @@ codeunit 73741261 "ODBC Blob Failure ori"
         OtherNextLbl: Label 'Check the blob container configuration and service availability. If cleanup failed, remove the temporary response through the app after access is restored.', Comment = 'is-IS=Athugaðu uppsetningu blob-gámsins og aðgengi þjónustunnar. Ef hreinsun mistókst skal fjarlægja tímabundna svarið í gegnum forritið þegar aðgangur er kominn aftur.';
         StatusLbl: Label 'HTTP status: %1.', Comment = '%1 = numeric HTTP status; is-IS=HTTP-staða: %1.';
         CodeLbl: Label 'Storage error code: %1.', Comment = '%1 = allowlisted Azure error code; is-IS=Villukóði geymslu: %1.';
+        ClassLbl: Label 'Failure class: %1.', Comment = '%1 = fixed failure class name; is-IS=Flokkur villu: %1.';
+        ClassBlockedLbl: Label 'blocked by the environment', Comment = 'is-IS=lokað af umhverfinu';
+        ClassRequestLbl: Label 'request or address error', Comment = 'is-IS=villa í beiðni eða slóð';
+        ClassTimeoutLbl: Label 'timeout', Comment = 'is-IS=tímamörk runnu út';
+        ClassAuthorizationLbl: Label 'authorization', Comment = 'is-IS=heimild';
+        ClassAppErrorLbl: Label 'error raised by application code', Comment = 'is-IS=villa frá forritskóða';
+        ClassUnknownLbl: Label 'unknown', Comment = 'is-IS=óþekkt';
 }

@@ -327,6 +327,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu bæði að ODBC-forritið megi senda HTTP-beiðnir út (Allow HttpClient Requests) og að útleiðandi aðgangur, DNS og TLS fyrir blob-þjónustuna virki og reyndu svo aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType CauseUnknownNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 3054443255" size-unit="char" translate="yes" xml:space="preserve">
+          <source>error raised by application code</source>
+          <target>villa frá forritskóða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=villa frá forritskóða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType ClassAppErrorLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 2791659985" size-unit="char" translate="yes" xml:space="preserve">
+          <source>authorization</source>
+          <target>heimild</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=heimild</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType ClassAuthorizationLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 3836275936" size-unit="char" translate="yes" xml:space="preserve">
+          <source>blocked by the environment</source>
+          <target>lokað af umhverfinu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=lokað af umhverfinu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType ClassBlockedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 2691832960" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Failure class: %1.</source>
+          <target>Flokkur villu: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = fixed failure class name; is-IS=Flokkur villu: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType ClassLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 2943191855" size-unit="char" translate="yes" xml:space="preserve">
+          <source>request or address error</source>
+          <target>villa í beiðni eða slóð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=villa í beiðni eða slóð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType ClassRequestLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 1818983161" size-unit="char" translate="yes" xml:space="preserve">
+          <source>timeout</source>
+          <target>tímamörk runnu út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=tímamörk runnu út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType ClassTimeoutLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3195034303 - NamedType 1355302776" size-unit="char" translate="yes" xml:space="preserve">
+          <source>unknown</source>
+          <target>óþekkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=óþekkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType ClassUnknownLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 3426680361" size-unit="char" translate="yes" xml:space="preserve">
           <source>Storage error code: %1.</source>
           <target>Villukóði geymslu: %1.</target>

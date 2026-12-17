@@ -143,6 +143,39 @@ codeunit 98165 "ODBC Blob Key Tst ori"
         Assert.AreEqual(4, ProbeCalls, 'One probe per classification');
     end;
 
+    /// <summary>#89: platform error codes map to the fixed classes; empty and unrelated codes are unknown.</summary>
+    [Test]
+    procedure ErrorCodeClassification()
+    var
+        Transport: Codeunit "ODBC Blob Transport ori";
+    begin
+        Assert.AreEqual(1, Transport.ClassifyErrorCode('NavHttpRequestBlockedByEnvironment'), 'Blocked');
+        Assert.AreEqual(2, Transport.ClassifyErrorCode('InvalidUri'), 'URI');
+        Assert.AreEqual(2, Transport.ClassifyErrorCode('HttpRequestFailed'), 'Request');
+        Assert.AreEqual(3, Transport.ClassifyErrorCode('HttpClientTimeout'), 'Timeout wins over HTTP');
+        Assert.AreEqual(3, Transport.ClassifyErrorCode('TaskCanceled'), 'Canceled');
+        Assert.AreEqual(4, Transport.ClassifyErrorCode('AuthorizationFailure'), 'Authorization');
+        Assert.AreEqual(4, Transport.ClassifyErrorCode('NavSecretTextAccess'), 'Secret');
+        Assert.AreEqual(5, Transport.ClassifyErrorCode('Dialog'), 'AL Error()');
+        Assert.AreEqual(5, Transport.ClassifyErrorCode(' dialog '), 'Case and spaces');
+        Assert.AreEqual(6, Transport.ClassifyErrorCode(''), 'Empty');
+        Assert.AreEqual(6, Transport.ClassifyErrorCode('DB:RecordNotFound'), 'Unrelated');
+    end;
+
+    /// <summary>#89: the captured class is reported with the probe status in LCID 1033 and the code itself never appears.</summary>
+    [Test]
+    procedure CaptureNoResponse_1033()
+    begin
+        VerifyCapture(1033, 'Failure class: timeout.', 'Failure class: unknown.');
+    end;
+
+    /// <summary>#89: the captured class is reported with the probe status in LCID 1039 and the code itself never appears.</summary>
+    [Test]
+    procedure CaptureNoResponse_1039()
+    begin
+        VerifyCapture(1039, 'Flokkur villu: tímamörk runnu út.', 'Flokkur villu: óþekkt.');
+    end;
+
     /// <summary>Without the seam and without a validated Storage Account no probe is sent: the cause is unknown.</summary>
     [Test]
     procedure ClassifyWithoutAccountIsUnknown()
@@ -250,6 +283,40 @@ codeunit 98165 "ODBC Blob Key Tst ori"
         Assert.IsFalse(Refusal.Contains('otheracct87'), 'No pasted account');
         Assert.IsFalse(Refusal.Contains('othercont87'), 'No pasted container');
         Assert.IsFalse(Refusal.Contains('example.invalid'), 'No pasted host');
+    end;
+
+    local procedure VerifyCapture(LanguageId: Integer; TimeoutClass: Text; UnknownClass: Text)
+    var
+        Transport: Codeunit "ODBC Blob Transport ori";
+        Failure: Codeunit "ODBC Blob Failure ori";
+        OriginalLanguage: Integer;
+        Status: Integer;
+        StorageCode: Text;
+        FailureClass: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        BindSubscription(this);
+        Failure.Reset();
+        SetProbe(true, true, false);
+        asserterror Transport.CaptureNoResponse('HttpClientTimeout-DO-NOT-ECHO');
+        Assert.IsTrue(GetLastErrorText().Contains(TimeoutClass), 'Timeout class: ' + GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().StartsWith(Pick(LanguageId, 'The cause of the ODBC blob failure could not be determined.', 'Ekki tókst að greina orsök villunnar í ODBC blob-flutningi.')), 'Probe status kept');
+        Assert.IsFalse(GetLastErrorText().Contains('DO-NOT-ECHO'), 'No error code text');
+        Assert.IsTrue(Failure.GetDetails(Status, StorageCode, FailureClass), 'Failure recorded');
+        Assert.AreEqual(-3, Status, 'Status from the probe');
+        Assert.AreEqual(3, FailureClass, 'Timeout class');
+        Failure.Reset();
+        SetProbe(true, false, true);
+        asserterror Transport.CaptureNoResponse('');
+        Assert.IsTrue(GetLastErrorText().Contains(UnknownClass), 'Unknown class: ' + GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains('Allow HttpClient Requests'), 'Blocked probe status kept');
+        Assert.IsTrue(Failure.GetDetails(Status, StorageCode, FailureClass), 'Failure recorded');
+        Assert.AreEqual(-2, Status, 'Blocked status');
+        Assert.AreEqual(6, FailureClass, 'Unknown class');
+        Failure.Reset();
+        UnbindSubscription(this);
+        GlobalLanguage(OriginalLanguage);
     end;
 
     local procedure Pick(LanguageId: Integer; English: Text; Icelandic: Text): Text

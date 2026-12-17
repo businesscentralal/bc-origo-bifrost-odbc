@@ -47,11 +47,12 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         CleanupSucceeded: Boolean;
         PrimaryFailure: Boolean;
         PrimaryStatus: Integer;
+        PrimaryClass: Integer;
         PrimaryCode: Text;
         Reason: Text;
         NextStep: Text;
     begin
-        PrimaryFailure := BlobFailure.GetDetails(PrimaryStatus, PrimaryCode);
+        PrimaryFailure := BlobFailure.GetDetails(PrimaryStatus, PrimaryCode, PrimaryClass);
         BlobFailure.Reset();
         if Source."Blob Container Code" <> '' then begin
             CleanupSucceeded := BlobTransport.TryDelete(RequestFileId);
@@ -62,7 +63,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
             // A cleanup failure must never replace the original read/relay failure.
             BlobFailure.Reset();
             if PrimaryFailure then begin
-                BlobFailure.SetFailure(PrimaryStatus, PrimaryCode);
+                BlobFailure.SetFailure(PrimaryStatus, PrimaryCode, PrimaryClass);
                 BlobFailure.GetFailure(Reason, NextStep);
                 Error('%1 %2', Reason, NextStep);
             end;
