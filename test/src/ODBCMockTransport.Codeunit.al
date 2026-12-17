@@ -70,6 +70,8 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         if RaiseFailure then
             Error('Mock failure: Driver={Mock};Server=example.invalid;Password=x-unit-only; MDEyMzQ1Njc4OWFiY2RlZg== fake-relay-key');
         if Source.Code = 'XODBCMCP' then begin
+            if TryBlobFailureFixture(Source, Operation, Response) then
+                exit;
             if not Request.GetBoolean('readOnly') then
                 Error('The MCP fixture requires readOnly=true.');
             if (Operation = 'Query') and not Request.Contains('databaseInfo') then begin
@@ -114,6 +116,54 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
             exit;
         end;
         Response := Reply.Clone().AsObject();
+    end;
+
+    local procedure TryBlobFailureFixture(Source: Record "ODBC Source ori"; Operation: Text; var Response: JsonObject): Boolean
+    var
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Status: Integer;
+        ServiceCode: Text;
+        Diagnostic: Text;
+        Success: Boolean;
+    begin
+        case Source.Description of
+            'X85-401': begin
+                    Status := 401;
+                    ServiceCode := 'AuthenticationFailed';
+                end;
+            'X85-403': begin
+                    Status := 403;
+                    ServiceCode := 'AuthorizationPermissionMismatch';
+                end;
+            'X85-404': begin
+                    Status := 404;
+                    ServiceCode := 'BlobNotFound';
+                end;
+            'X85-CONNECTION': Status := -1;
+            'X85-OTHER': begin
+                    Status := 500;
+                    ServiceCode := 'InternalError';
+                end;
+            else exit(false);
+        end;
+        if not (Operation in ['TestConnection', 'Query']) then
+            exit(false);
+        Stub.Setup('', false, true);
+        Stub.SetStatuses(Status, ServiceCode, 200, '');
+        BindSubscription(Stub);
+        Source."Blob Container Code" := 'XBLOB';
+        Success := TryProcessBlobFixture(Source, Response);
+        Diagnostic := GetLastErrorText();
+        UnbindSubscription(Stub);
+        if not Success then
+            Error(Diagnostic);
+        exit(true);
+    end;
+
+    [TryFunction]
+    local procedure TryProcessBlobFixture(Source: Record "ODBC Source ori"; var Response: JsonObject)
+    begin
+        RelayTransport.ProcessReply(Source, '{"queryFileId":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"}', Response);
     end;
 
     local procedure FixtureDatabaseInfo(Source: Record "ODBC Source ori"; Request: JsonObject) Info: JsonObject

@@ -128,7 +128,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, StagedLimitWhenLbl, StagedLimitFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, ScanBudgetWhenLbl, ScanBudgetFixLbl));
         end;
-        Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Source blocked, invalid setup, agent unavailable or malformed agent result.', 'Ask an administrator to check source setup and agent availability, then retry.'));
+        Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Source blocked, invalid setup, agent unavailable or malformed agent result. Blob failures distinguish access refused (401/403), missing container or response (404), no connection and other failures; available HTTP status and known storage error codes are included without storage identifiers.', 'Follow the returned nextStep: check blob read/delete rights and expiry, matching storage configuration or connectivity. Other failures require checking source setup and agent availability.'));
     end;
 
     /// <summary>Declares read-only source behavior and the identity cache.</summary>

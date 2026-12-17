@@ -43,3 +43,5 @@ Windows-encoded text needs an explicit 1252 override. The bytes alone cannot rel
 ```
 
 The original string column format remains valid. Object entries accept only `format` and optional `codePage` (integer 1–65535, supported by the agent). `encoding` reports the encoding actually used per cell, such as `nav-compressed+codepage-850`, `utf8` or `utf16le`. Unlisted columns in listed mode stay raw.
+
+Blob failures show a safe reason for refused access (401/403), a missing container or response (404), no connection or another transfer failure, with an action to take. Available HTTP status and known storage error codes are shown; storage identifiers and provider response bodies are hidden. See [Troubleshooting](../../docs/en-us/troubleshooting.md).

@@ -15,7 +15,7 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
         UpperIdLbl: Label '0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D', Locked = true;
         ExpectedNameLbl: Label 'response-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', Locked = true;
         BodyLbl: Label '{"columns":[]}', Locked = true;
-        BlobErr: Label 'The ODBC blob transfer failed. Check the container configuration.', Locked = true;
+        BlobErr: Label 'The ODBC blob transfer failed.', Locked = true;
         TransportEnLbl: Label 'The ODBC relay request failed.', Locked = true;
         TransportIsLbl: Label 'ODBC relay-beiðni mistókst', Locked = true;
         CleanupEnLbl: Label 'temporary blob cleanup failed', Locked = true;
@@ -179,7 +179,10 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
                 BindSubscription(Stub);
                 asserterror Relay.ProcessReply(BlobSource(), PointerReply(UpperIdLbl), Response);
                 UnbindSubscription(Stub);
-                AssertTransportError(LanguageId);
+                if Variant = 1 then
+                    AssertStorageError(LanguageId)
+                else
+                    AssertTransportError(LanguageId);
                 Assert.AreEqual(1, Stub.DownloadCount(), 'read attempted');
                 Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted after failed handling');
                 Assert.AreEqual(ExpectedNameLbl, Stub.DeletedName(), 'delete name');
@@ -205,7 +208,7 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
             BindSubscription(Stub);
             asserterror Relay.ProcessReply(BlobSource(), PointerReply(LowerIdLbl), Response);
             UnbindSubscription(Stub);
-            AssertTransportError(LanguageId);
+            AssertStorageError(LanguageId);
             Assert.IsFalse(GetLastErrorText().Contains(CleanupEnLbl) or GetLastErrorText().Contains(CleanupIsLbl), 'cleanup error does not replace the transport error');
             Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted');
         end;
@@ -229,10 +232,7 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
             BindSubscription(Stub);
             asserterror Relay.ProcessReply(BlobSource(), PointerReply(LowerIdLbl), Response);
             UnbindSubscription(Stub);
-            if LanguageId = 1039 then
-                Assert.ExpectedError(CleanupIsLbl)
-            else
-                Assert.ExpectedError(CleanupEnLbl);
+            AssertStorageError(LanguageId);
             Assert.AreEqual(1, Stub.DownloadCount(), 'read once');
             Assert.AreEqual(1, Stub.DeleteCount(), 'delete attempted');
         end;
@@ -288,6 +288,14 @@ codeunit 98162 "ODBC Blob Pointer Tst ori"
         Reply.Add('queryFileId', Pointer);
         Reply.WriteTo(Json);
         exit(Json);
+    end;
+
+    local procedure AssertStorageError(LanguageId: Integer)
+    begin
+        if LanguageId = 1039 then
+            Assert.ExpectedError('ODBC blob-flutningur mistókst.')
+        else
+            Assert.ExpectedError(BlobErr);
     end;
 
     local procedure AssertTransportError(LanguageId: Integer)

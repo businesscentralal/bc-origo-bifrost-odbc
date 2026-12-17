@@ -19,7 +19,11 @@ Kerfisstjórar nota þessar athuganir þegar sannprófun uppsetningar eða lestu
 | Engar eða færri línur en vænst var | Lestu lýsigögn og athugaðu afmarkanir, gagnagrunn, heimildir og röð stika. Athugaðu styttingu og línuhámark. Tóm niðurstaða er gild og inniheldur samt lýsigögn dálka. |
 | Beiðni er hafnað eða hún rennur út á tíma | Notaðu eina SELECT-skipun með samsvarandi einföldum stikum, án athugasemda eða aukaskipana. Minnkaðu umfang og stærð niðurstöðu. Meðfylgjandi miðlari takmarkar beiðnir við 60 sekúndur og 10.000 línur. |
 | Svar inniheldur vistunartilvísun í stað lína | Óskað var eftir vistun eða niðurstaða fór yfir bein stærðarmörk. Lestu tilvísunina með uppsettum aðgerðum fyrir vistuð gögn; hærri mörk fara ekki fram hjá takmörkunum miðlara eða vistunar. |
-| Upphleðsla, niðurhal eða hreinsun Blob mistekst | Athugaðu að reikningur og gámur séu þau sömu báðum megin og heimildir leyfi lestur, stofnun, skrif og eyðingu. Athugaðu gildistíma og varahreinsun með líftímareglu. Ekki líta á misheppnaða hreinsun sem árangur. |
+| Aðgangi að Blob var hafnað (HTTP 401/403) | Athugaðu að vistaður aðgangslykill eða SAS-tóki samsvari auðkenningartegundinni, hafi les- og eyðingarheimildir og sé ekki útrunninn. Leiðréttu gildið með **Stilla leyndarmál** á spjaldi gámsins. |
+| Blob-gámur eða svarskrá fannst ekki (HTTP 404) | Athugaðu að Business Central og miðlarinn noti sama geymslureikning og gám og að tímabundna svarskráin hafi ekki þegar verið fjarlægð. |
+| Engin tenging við Blob-þjónustuna | Athugaðu útleiðandi aðgang, DNS og TLS. Reyndu aftur þegar tenging er komin á. |
+| Önnur villa í Blob-flutningi | Athugaðu uppsetningu gámsins og aðgengi þjónustunnar. HTTP-staða og þekktur villukóði geymslu fylgja þegar þau eru tiltæk. Slóðir, auðkenni geymslu, leyndarmál og svartextar eru aldrei birt. |
+| Hreinsun Blob mistókst | Lestri er hafnað í stað þess að tilkynna árangur. Fjarlægðu afgangssvör í gegnum forritið þegar aðgangur er kominn aftur. Þegar bæði lestur og hreinsun mistakast er upphaflega lestrarvillan sýnd. |
 | Leyndarmál hvarf eftir notkun gluggans | Staðfesting á auðum reit fjarlægir það. Sláðu varið gildi aftur inn með aðgerðinni; Hætta við hefði haldið eldra gildinu. |
 | Hjálp krefst aðgangs að kóðageymslu | Hjálp óútgefna forritsins er í þessari geymslu. Notaðu heimilaðan aðgang; engar opinberar ODBC-hjálparsíður eru til enn. Ný hjálparskrá birtist á main eftir sameiningu. |
 

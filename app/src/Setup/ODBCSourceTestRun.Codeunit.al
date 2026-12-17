@@ -47,6 +47,8 @@ codeunit 73741298 "ODBC Source Test Run ori"
             exit(true);
         end;
         Detail := Reply.GetText('error');
+        if Reply.GetText('nextStep') <> '' then
+            Detail += ' ' + Reply.GetText('nextStep');
         if Detail = '' then
             Detail := FailedLbl;
         exit(false);

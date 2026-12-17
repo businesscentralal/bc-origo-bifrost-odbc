@@ -43,3 +43,5 @@ Windows-texti þarf tiltekið stafasett 1252. Bætin ein geta ekki greint árei�
 ```
 
 Fyrri sniðstrengur dálks er áfram gildur. Hlutir mega aðeins hafa `format` og valfrjálst `codePage` (heiltala 1–65535 sem miðlarinn styður). `encoding` sýnir stafasettið sem var notað fyrir hvern reit, t.d. `nav-compressed+codepage-850`, `utf8` eða `utf16le`. Óskráðir dálkar í listed-ham haldast óbreyttir.
+
+Blob-villur sýna örugga ástæðu þegar aðgangi er hafnað (401/403), gámur eða svar vantar (404), tenging næst ekki eða önnur flutningsvilla verður, ásamt næsta skrefi. HTTP-staða og þekktir villukóðar geymslu birtast þegar þau eru tiltæk; auðkenni geymslu og svartextar þjónustunnar eru falin. Sjá [Úrræðaleit](../../docs/is-is/troubleshooting.md).

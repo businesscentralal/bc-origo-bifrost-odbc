@@ -19,6 +19,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     var
         Success: Boolean;
     begin
+        BlobFailure.Reset();
         Clear(RequestFileId);
         Clear(ResponseFileId);
         Success := TrySend(Source, Operation, Request, Response);
@@ -34,6 +35,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     var
         Success: Boolean;
     begin
+        BlobFailure.Reset();
         Clear(RequestFileId);
         Clear(ResponseFileId);
         Success := TryHandleReply(Source, ReplyBody, Response);
@@ -43,16 +45,34 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     local procedure Finish(Source: Record "ODBC Source ori"; Success: Boolean)
     var
         CleanupSucceeded: Boolean;
+        PrimaryFailure: Boolean;
+        PrimaryStatus: Integer;
+        PrimaryCode: Text;
+        Reason: Text;
+        NextStep: Text;
     begin
+        PrimaryFailure := BlobFailure.GetDetails(PrimaryStatus, PrimaryCode);
+        BlobFailure.Reset();
         if Source."Blob Container Code" <> '' then begin
             CleanupSucceeded := BlobTransport.TryDelete(RequestFileId);
             CleanupSucceeded := BlobTransport.TryDelete(ResponseFileId) and CleanupSucceeded;
         end else
             CleanupSucceeded := true;
-        if not Success then
+        if not Success then begin
+            // A cleanup failure must never replace the original read/relay failure.
+            BlobFailure.Reset();
+            if PrimaryFailure then begin
+                BlobFailure.SetFailure(PrimaryStatus, PrimaryCode);
+                BlobFailure.GetFailure(Reason, NextStep);
+                Error('%1 %2', Reason, NextStep);
+            end;
             Error(TransportErr);
-        if not CleanupSucceeded then
+        end;
+        if not CleanupSucceeded then begin
+            if BlobFailure.GetFailure(Reason, NextStep) then
+                Error('%1 %2', Reason, NextStep);
             Error(CleanupErr);
+        end;
     end;
 
     [TryFunction]
@@ -201,6 +221,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     end;
 
     var
+        BlobFailure: Codeunit "ODBC Blob Failure ori";
         BlobTransport: Codeunit "ODBC Blob Transport ori";
         Envelope: Codeunit "ODBC Envelope ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
