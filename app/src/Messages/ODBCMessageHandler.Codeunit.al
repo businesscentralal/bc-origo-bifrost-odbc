@@ -183,7 +183,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         ByteSize := TempBlob.Length();
         MaxBytes := MaxStagedBytes();
         if ByteSize > MaxBytes then begin
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'maxRows', StrSubstNo(TooLargeErr, ByteSize, MaxBytes), TooLargeNextStepLbl);
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'format', StrSubstNo(TooLargeErr, ByteSize, MaxBytes), TooLargeNextStepLbl);
             exit(false);
         end;
         if QueryFormat = CsvFormatTok then
