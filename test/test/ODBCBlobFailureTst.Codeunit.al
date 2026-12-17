@@ -240,6 +240,7 @@ codeunit 98164 "ODBC Blob Failure Tst ori"
         Stub.SetStatuses(403, 'AuthorizationPermissionMismatch', 200, '');
         BindSubscription(Stub);
         Mock.SetRelayReply(PointerReplyTok);
+        Commit();
         Card.OpenEdit();
         Card.GoToRecord(Source);
         asserterror Card.ValidateSetup.Invoke();
