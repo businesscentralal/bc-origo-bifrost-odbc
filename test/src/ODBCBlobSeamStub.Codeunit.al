@@ -16,6 +16,8 @@ codeunit 98161 "ODBC Blob Seam Stub ori"
         DownloadBody: Text;
         DownloadSucceeds: Boolean;
         DeleteSucceeds: Boolean;
+        RaiseStorageError: Boolean;
+        StorageErr: Label 'DO-NOT-ECHO https://private.invalid/account/container/%1?sig=fake-secret-85', Locked = true;
         DownloadedNames: List of [Text];
         DeletedNames: List of [Text];
 
@@ -31,6 +33,13 @@ codeunit 98161 "ODBC Blob Seam Stub ori"
         DeleteSucceeds := NewDeleteSucceeds;
         Clear(DownloadedNames);
         Clear(DeletedNames);
+        RaiseStorageError := false;
+    end;
+
+    /// <summary>Issue #89: leaves both calls unhandled and raises an AL error inside the storage try-function instead, as System Application would. The error text carries markers that must never reach a reply.</summary>
+    procedure RaiseFromStorage()
+    begin
+        RaiseStorageError := true;
     end;
 
     /// <summary>Sets storage status and untrusted service codes for the two operations without network traffic.</summary>
@@ -70,6 +79,8 @@ codeunit 98161 "ODBC Blob Seam Stub ori"
     local procedure OnDownload(BlobName: Text; var Body: Text; var Handled: Boolean; var Success: Boolean; var HttpStatus: Integer; var StorageCode: Text)
     begin
         DownloadedNames.Add(BlobName);
+        if RaiseStorageError then
+            exit;
         Body := DownloadBody;
         HttpStatus := DownloadStatus;
         StorageCode := DownloadCode;
@@ -81,9 +92,18 @@ codeunit 98161 "ODBC Blob Seam Stub ori"
     local procedure OnDelete(BlobName: Text; var Handled: Boolean; var Success: Boolean; var HttpStatus: Integer; var StorageCode: Text)
     begin
         DeletedNames.Add(BlobName);
+        if RaiseStorageError then
+            exit;
         HttpStatus := DeleteStatus;
         StorageCode := DeleteCode;
         Success := DeleteSucceeds;
         Handled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"ODBC Blob Transport ori", 'OnBeforeStorageCall', '', false, false)]
+    local procedure OnBeforeStorageCall(BlobName: Text)
+    begin
+        if RaiseStorageError then
+            Error(StorageErr, BlobName);
     end;
 }

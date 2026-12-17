@@ -95,7 +95,7 @@ codeunit 73741284 "ODBC Blob Transport ori"
             exit;
         end;
         if not TryDownload(BlobName, Body, OperationResponse) then
-            RaiseFailure(ClassifyNoResponse(), '');
+            CaptureNoResponse(GetLastErrorCode());
         CheckResponse(OperationResponse);
     end;
 
@@ -123,20 +123,61 @@ codeunit 73741284 "ODBC Blob Transport ori"
             exit;
         end;
         if not TryRemove(BlobName, OperationResponse) then
-            RaiseFailure(ClassifyNoResponse(), '');
+            CaptureNoResponse(GetLastErrorCode());
         CheckResponse(OperationResponse);
     end;
 
     [TryFunction]
     local procedure TryDownload(BlobName: Text; var Body: Text; var OperationResponse: Codeunit "ABS Operation Response")
     begin
+        OnBeforeStorageCall(BlobName);
         OperationResponse := BlobClient.GetBlobAsText(BlobName, Body);
     end;
 
     [TryFunction]
     local procedure TryRemove(BlobName: Text; var OperationResponse: Codeunit "ABS Operation Response")
     begin
+        OnBeforeStorageCall(BlobName);
         OperationResponse := BlobClient.DeleteBlob(BlobName);
+    end;
+
+    /// <summary>Raises the safe failure for a blob call that raised an AL error instead of returning a storage answer (#89).</summary>
+    /// <remarks>The caller passes GetLastErrorCode() right after the failed System Application call, before the probe can
+    /// replace the last error. Only the fixed failure class derived from the code is kept: never the error text, an address,
+    /// a token or a body. When System Application raised an error, no Operation Response exists, so no HTTP status is known.</remarks>
+    /// <param name="ErrorCode">The platform error code of the failed call; untrusted, never retained or emitted.</param>
+    internal procedure CaptureNoResponse(ErrorCode: Text)
+    var
+        FailureClass: Integer;
+    begin
+        FailureClass := ClassifyErrorCode(ErrorCode);
+        ClearLastError();
+        RaiseFailure(ClassifyNoResponse(), '', FailureClass);
+    end;
+
+    /// <summary>Maps a platform error code to a fixed failure class; the code itself is never returned (#89).</summary>
+    /// <remarks>Matches only on the code identifier, case-insensitively and in this order: blocked, timeout, authorization,
+    /// request or address, then the plain AL Error() code Dialog. Anything else, including an empty code, is unknown.</remarks>
+    /// <param name="ErrorCode">The value of GetLastErrorCode().</param>
+    /// <returns>1 blocked by the environment, 2 request or address error, 3 timeout, 4 authorization, 5 error raised by application code, 6 unknown.</returns>
+    internal procedure ClassifyErrorCode(ErrorCode: Text): Integer
+    var
+        Code: Text;
+    begin
+        Code := UpperCase(ErrorCode.Trim());
+        if Code = '' then
+            exit(6);
+        if Code.Contains('BLOCKED') then
+            exit(1);
+        if Code.Contains('TIMEOUT') or Code.Contains('TIMEDOUT') or Code.Contains('CANCELED') or Code.Contains('CANCELLED') then
+            exit(3);
+        if Code.Contains('AUTH') or Code.Contains('PERMISSION') or Code.Contains('FORBIDDEN') or Code.Contains('CREDENTIAL') or Code.Contains('SECRET') then
+            exit(4);
+        if Code.Contains('URI') or Code.Contains('URL') or Code.Contains('REQUEST') or Code.Contains('HTTP') then
+            exit(2);
+        if Code = 'DIALOG' then
+            exit(5);
+        exit(6);
     end;
 
     /// <summary>Classifies a blob call that raised an AL error instead of returning a storage answer (#87).</summary>
@@ -226,12 +267,17 @@ codeunit 73741284 "ODBC Blob Transport ori"
     end;
 
     local procedure RaiseFailure(HttpStatus: Integer; StorageCode: Text)
+    begin
+        RaiseFailure(HttpStatus, StorageCode, 0);
+    end;
+
+    local procedure RaiseFailure(HttpStatus: Integer; StorageCode: Text; FailureClass: Integer)
     var
         Failure: Codeunit "ODBC Blob Failure ori";
         Reason: Text;
         NextStep: Text;
     begin
-        Failure.SetFailure(HttpStatus, StorageCode);
+        Failure.SetFailure(HttpStatus, StorageCode, FailureClass);
         Failure.GetFailure(Reason, NextStep);
         ClearLastError();
         Error('%1 %2', Reason, NextStep);
@@ -246,6 +292,12 @@ codeunit 73741284 "ODBC Blob Transport ori"
     /// <summary>Test seam: lets a test answer the blob delete without storage traffic.</summary>
     [InternalEvent(false)]
     local procedure OnDeleteBlob(BlobName: Text; var Handled: Boolean; var Success: Boolean; var HttpStatus: Integer; var StorageCode: Text)
+    begin
+    end;
+
+    /// <summary>Test seam (#89): runs inside the storage try-functions, so a test can raise an AL error exactly where System Application would.</summary>
+    [InternalEvent(false)]
+    local procedure OnBeforeStorageCall(BlobName: Text)
     begin
     end;
 

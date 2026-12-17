@@ -195,6 +195,43 @@ codeunit 98164 "ODBC Blob Failure Tst ori"
         Cleanup();
     end;
 
+    /// <summary>#89: an AL error raised inside the storage call reaches ODBC.Source.Test as the fixed class only, in LCID 1033; the read failure wins over cleanup.</summary>
+    [Test]
+    procedure Scenario_StorageErrorClass_1033()
+    begin
+        Initialize(1033);
+        VerifyStorageErrorClass('Failure class: error raised by application code.');
+        Cleanup();
+    end;
+
+    /// <summary>#89: an AL error raised inside the storage call reaches ODBC.Source.Test as the fixed class only, in LCID 1039.</summary>
+    [Test]
+    procedure Scenario_StorageErrorClass_1039()
+    begin
+        Initialize(1039);
+        VerifyStorageErrorClass('Flokkur villu: villa frá forritskóða.');
+        Cleanup();
+    end;
+
+    /// <summary>#89: a storage answer with an HTTP status carries no failure class.</summary>
+    [Test]
+    procedure Scenario_StatusHasNoClass()
+    var
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Reply: JsonObject;
+    begin
+        Initialize(1033);
+        Stub.Setup('', false, false);
+        Stub.SetStatuses(403, 'AuthenticationFailed', 403, 'AuthenticationFailed');
+        BindSubscription(Stub);
+        Mock.SetRelayReply(PointerReplyTok);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test");
+        UnbindSubscription(Stub);
+        AssertFailure(Reply, 403, 'AuthenticationFailed');
+        Assert.IsFalse(Reply.GetText('error').Contains('Failure class'), 'No class for a storage answer');
+        Cleanup();
+    end;
+
     /// <summary>A cleanup 403 cannot replace an earlier malformed reply error.</summary>
     [Test]
     procedure Scenario_MalformedReplyWinsOverCleanup()
@@ -318,6 +355,24 @@ codeunit 98164 "ODBC Blob Failure Tst ori"
                 Assert.AreEqual(1, Stub.DeleteCount(), 'Delete attempted after download');
             end;
         end;
+    end;
+
+    local procedure VerifyStorageErrorClass(ExpectedClass: Text)
+    var
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Reply: JsonObject;
+    begin
+        Stub.Setup('', false, false);
+        Stub.RaiseFromStorage();
+        BindSubscription(Stub);
+        Mock.SetRelayReply(PointerReplyTok);
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test");
+        UnbindSubscription(Stub);
+        AssertFailure(Reply, -3, '');
+        Assert.IsTrue(Reply.GetText('error').EndsWith(ExpectedClass), 'Translated failure class: ' + Reply.GetText('error'));
+        Assert.IsFalse(Reply.GetText('error').Contains('Dialog'), 'No platform error code');
+        Assert.AreEqual(1, Stub.DownloadCount(), 'One download');
+        Assert.AreEqual(1, Stub.DeleteCount(), 'Delete attempted after download');
     end;
 
     local procedure AssertFailure(Reply: JsonObject; Status: Integer; StorageCode: Text)
