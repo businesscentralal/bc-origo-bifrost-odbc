@@ -150,7 +150,7 @@ codeunit 98166 "ODBC Telemetry 96 Tst ori"
         Stub.Setup(ReplyTok, true, true);
         BindSubscription(Stub);
         Mock.SetRelayReply('{"queryFileId":"https://private.invalid/response-0a1b2c3d"}');
-        asserterror RunOperation(1);
+        Assert.IsFalse(TryRunOperation(1), 'The invalid request refuses the call');
         UnbindSubscription(Stub);
         AssertDimensions('blob', 'none');
         Assert.AreEqual(0, Stub.DownloadCount(), 'Invalid pointer never reaches storage');
@@ -181,7 +181,7 @@ codeunit 98166 "ODBC Telemetry 96 Tst ori"
             else
                 Mock.SetRelayReply(ReplyTok);
             if Blob and (not DownloadSucceeds or not DeleteSucceeds) then
-                asserterror RunOperation(Operation)
+                Assert.IsFalse(TryRunOperation(Operation), 'The failed Blob operation refuses the call')
             else
                 RunOperation(Operation);
             UnbindSubscription(Stub);
@@ -204,8 +204,14 @@ codeunit 98166 "ODBC Telemetry 96 Tst ori"
         Source.Get('XODBC96');
         Source.Blocked := true;
         Source.Modify();
-        asserterror RunOperation(1);
+        Assert.IsFalse(TryRunOperation(1), 'The invalid request refuses the call');
         AssertDimensions('inline', 'none');
+    end;
+
+    [TryFunction]
+    local procedure TryRunOperation(Operation: Integer)
+    begin
+        RunOperation(Operation);
     end;
 
     local procedure RunOperation(Operation: Integer)
