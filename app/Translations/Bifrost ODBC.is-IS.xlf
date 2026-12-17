@@ -406,9 +406,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType NotSentErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 334143608" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Turn on Allow HttpClient Requests for the ODBC app (Extension Management > the ODBC app > Configure), then for System Application, which reads the blob, then check the outbound rules of the environment.</source>
-          <target>Kveiktu á Leyfa HttpClient-beiðnir fyrir ODBC-forritið (Viðbótastjórnun > ODBC-forritið > Setja upp), síðan fyrir System Application sem les blob-ið, og athugaðu svo reglur umhverfisins um útleiðandi umferð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á Leyfa HttpClient-beiðnir fyrir ODBC-forritið (Viðbótastjórnun > ODBC-forritið > Setja upp), síðan fyrir System Application sem les blob-ið, og athugaðu svo reglur umhverfisins um útleiðandi umferð.</note>
+          <source>Turn on Allow HttpClient Requests for the ODBC app (Extension Management &gt; the ODBC app &gt; Configure), then for System Application, which reads the blob, then check the outbound rules of the environment.</source>
+          <target>Kveiktu á Leyfa HttpClient-beiðnir fyrir ODBC-forritið (Viðbótastjórnun &gt; ODBC-forritið &gt; Setja upp), síðan fyrir System Application sem les blob-ið, og athugaðu svo reglur umhverfisins um útleiðandi umferð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á Leyfa HttpClient-beiðnir fyrir ODBC-forritið (Viðbótastjórnun &gt; ODBC-forritið &gt; Setja upp), síðan fyrir System Application sem les blob-ið, og athugaðu svo reglur umhverfisins um útleiðandi umferð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType NotSentNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 2174347907" size-unit="char" translate="yes" xml:space="preserve">
@@ -716,6 +716,12 @@
           <target>Aðeins við vistun. SystemId Blob Staging-línunnar í núverandi fyrirtæki, aðeins læsileg þeim notanda sem keyrði fyrirspurnina. Sendu hana í síðara skref sem stagingId, t.d. @10.stagingId í Orchestrator-leikbók.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. SystemId Blob Staging-línunnar í núverandi fyrirtæki, aðeins læsileg þeim notanda sem keyrði fyrirspurnina. Sendu hana í síðara skref sem stagingId, t.d. @10.stagingId í Orchestrator-leikbók.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagingIdFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 3848749407" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Telemetry ODBC-0001 and OnCallCompleted record responseTransport (inline/blob) and blobCleanup (none/deleted/failed); no file IDs, blob names, URLs, SQL or data.</source>
+          <target>Fjarmælingar ODBC-0001 og OnCallCompleted skrá responseTransport (inline/blob) og blobCleanup (none/deleted/failed); engin skráarauðkenni, blob-heiti, vefslóðir, SQL eða gögn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarmælingar ODBC-0001 og OnCallCompleted skrá responseTransport (inline/blob) og blobCleanup (none/deleted/failed); engin skráarauðkenni, blob-heiti, vefslóðir, SQL eða gögn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType TelemetryLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 2887506519" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step 20: pass "stagingId": "@10.stagingId" to any type that takes a stagingId, for example to store the result as a memory.</source>
@@ -1036,9 +1042,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Blob Container Card ori - Control Auth Type - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Control 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the code of the blob container. If a blob read fails, turn on Allow HttpClient Requests for System Application (Extension Management > System Application > Configure) and then for this app.</source>
-          <target>Tilgreinir kóða blob-gámsins. Ef blob-lestur mistekst skaltu kveikja á Leyfa HttpClient-beiðnir fyrir System Application (Viðbótastjórnun > System Application > Setja upp) og síðan fyrir þetta forrit.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða blob-gámsins. Ef blob-lestur mistekst skaltu kveikja á Leyfa HttpClient-beiðnir fyrir System Application (Viðbótastjórnun > System Application > Setja upp) og síðan fyrir þetta forrit.</note>
+          <source>Specifies the code of the blob container. If a blob read fails, turn on Allow HttpClient Requests for System Application (Extension Management &gt; System Application &gt; Configure) and then for this app.</source>
+          <target>Tilgreinir kóða blob-gámsins. Ef blob-lestur mistekst skaltu kveikja á Leyfa HttpClient-beiðnir fyrir System Application (Viðbótastjórnun &gt; System Application &gt; Setja upp) og síðan fyrir þetta forrit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða blob-gámsins. Ef blob-lestur mistekst skaltu kveikja á Leyfa HttpClient-beiðnir fyrir System Application (Viðbótastjórnun &gt; System Application &gt; Setja upp) og síðan fyrir þetta forrit.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Blob Container Card ori - Control Code - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Control 2505711900 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">

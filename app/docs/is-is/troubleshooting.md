@@ -30,3 +30,7 @@ Kerfisstjórar nota þessar athuganir þegar sannprófun uppsetningar eða lestu
 | Hjálp krefst aðgangs að kóðageymslu | Hjálp óútgefna forritsins er í þessari geymslu. Notaðu heimilaðan aðgang; engar opinberar ODBC-hjálparsíður eru til enn. Ný hjálparskrá birtist á main eftir sameiningu. |
 
 Næst: skoðaðu [orðasafnið](glossary.md) eða farðu aftur í [uppsetningu](setup.md).
+
+### Fjarmælingar
+
+`ODBC-0001` og `OnCallCompleted` innihalda `responseTransport` (`inline`/`blob`) og `blobCleanup` (`none`/`deleted`/`failed`); þetta eru aðeins lýsigögn, án skráarauðkenna, blob-heita, vefslóða, SQL eða gagna.
