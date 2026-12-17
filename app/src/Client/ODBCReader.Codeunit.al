@@ -13,6 +13,8 @@ codeunit 73741281 "ODBC Reader ori"
         CurrentRow: JsonObject;
         Position: Integer;
         Truncated: Boolean;
+        LocalTruncated: Boolean;
+        AgentTruncated: Boolean;
         NoRowErr: Label 'Call Read successfully before reading an ODBC value.', Comment = 'is-IS=Kallaðu á Read með árangri áður en ODBC-gildi er lesið.';
         MissingColumnErr: Label 'The ODBC result has no column named %1.', Comment = '%1 = column; is-IS=ODBC-niðurstaðan hefur engan dálk sem heitir %1.';
         InvalidRowsErr: Label 'The ODBC agent returned an invalid row result.', Comment = 'is-IS=ODBC-miðlarinn skilaði ógildri línuniðurstöðu.';
@@ -102,6 +104,20 @@ codeunit 73741281 "ODBC Reader ori"
         exit(Truncated);
     end;
 
+    /// <summary>Returns whether BC dropped rows above the row cap (issue 61).</summary>
+    /// <returns>True if a row beyond the cap existed in the agent answer.</returns>
+    internal procedure IsLocallyTruncated(): Boolean
+    begin
+        exit(LocalTruncated);
+    end;
+
+    /// <summary>Returns whether the agent reported a truncated result (issue 61).</summary>
+    /// <returns>The agent's truncated flag.</returns>
+    internal procedure IsAgentTruncated(): Boolean
+    begin
+        exit(AgentTruncated);
+    end;
+
     /// <summary>Returns the retained row count.</summary>
     /// <returns>Number of rows, at most the configured cap.</returns>
     procedure RowCount(): Integer
@@ -124,6 +140,8 @@ codeunit 73741281 "ODBC Reader ori"
         Clear(CurrentRow);
         Position := 0;
         Truncated := false;
+        LocalTruncated := false;
+        AgentTruncated := false;
         if not Response.Get('rows', Token) then
             Error(InvalidRowsErr);
         if not Token.IsArray() then
@@ -137,15 +155,18 @@ codeunit 73741281 "ODBC Reader ori"
                 foreach Column in Row.AsObject().Keys() do
                     if not Columns.Contains(Column) then
                         Columns.Add(Column);
-            end else
+            end else begin
                 Truncated := true;
+                LocalTruncated := true;
+            end;
         end;
         if Response.Get('columns', Token) then
             foreach Row in Token.AsArray() do
                 if not Columns.Contains(Row.AsValue().AsText()) then
                     Columns.Add(Row.AsValue().AsText());
         if Response.Get('truncated', Token) then
-            Truncated := Truncated or Token.AsValue().AsBoolean();
+            AgentTruncated := Token.AsValue().AsBoolean();
+        Truncated := Truncated or AgentTruncated;
     end;
 
     /// <summary>Returns the positioned row without converting JSON scalar types.</summary>
