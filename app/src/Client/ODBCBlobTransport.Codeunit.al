@@ -95,7 +95,7 @@ codeunit 73741284 "ODBC Blob Transport ori"
             exit;
         end;
         if not TryDownload(BlobName, Body, OperationResponse) then
-            RaiseFailure(-1, '');
+            RaiseFailure(ClassifyNoResponse(), '');
         CheckResponse(OperationResponse);
     end;
 
@@ -123,7 +123,7 @@ codeunit 73741284 "ODBC Blob Transport ori"
             exit;
         end;
         if not TryRemove(BlobName, OperationResponse) then
-            RaiseFailure(-1, '');
+            RaiseFailure(ClassifyNoResponse(), '');
         CheckResponse(OperationResponse);
     end;
 
@@ -137,6 +137,60 @@ codeunit 73741284 "ODBC Blob Transport ori"
     local procedure TryRemove(BlobName: Text; var OperationResponse: Codeunit "ABS Operation Response")
     begin
         OperationResponse := BlobClient.DeleteBlob(BlobName);
+    end;
+
+    /// <summary>Classifies a blob call that raised an AL error instead of returning a storage answer (#87).</summary>
+    /// <remarks>System Application does not tell a blocked call from a lost one, so this sends ONE unauthenticated HEAD to the
+    /// storage account root, built only from the validated Storage Account field: no credential, path, container or blob name.
+    /// Never retried; the response body and reason phrase are never read. Error text is never used to classify.</remarks>
+    /// <returns>-2 when the environment blocked the call, -1 when storage did not answer, -3 when the cause could not be determined.</returns>
+    internal procedure ClassifyNoResponse(): Integer
+    var
+        Handled: Boolean;
+        ProbeRan: Boolean;
+        Sent: Boolean;
+        Blocked: Boolean;
+    begin
+        OnProbeStorage(Handled, ProbeRan, Sent, Blocked);
+        if not Handled then begin
+            if (StorageAccount = '') or (DelChr(StorageAccount, '=', 'abcdefghijklmnopqrstuvwxyz0123456789') <> '') then
+                exit(-3);
+            ProbeRan := TryProbe(Sent, Blocked);
+            ClearLastError();
+        end;
+        exit(ClassifyProbe(ProbeRan, Sent, Blocked));
+    end;
+
+    /// <summary>Maps the probe result to a failure code: blocked by the environment -2, not sent -1, anything else -3.</summary>
+    /// <param name="ProbeRan">False when the probe itself raised an AL error.</param>
+    /// <param name="Sent">The result of HttpClient.Send.</param>
+    /// <param name="Blocked">HttpResponseMessage.IsBlockedByEnvironment.</param>
+    /// <returns>-1, -2 or -3.</returns>
+    internal procedure ClassifyProbe(ProbeRan: Boolean; Sent: Boolean; Blocked: Boolean): Integer
+    begin
+        if not ProbeRan then
+            exit(-3);
+        if Blocked then
+            exit(-2);
+        if not Sent then
+            exit(-1);
+        exit(-3);
+    end;
+
+    [TryFunction]
+    local procedure TryProbe(var Sent: Boolean; var Blocked: Boolean)
+    var
+        Client: HttpClient;
+        Request: HttpRequestMessage;
+        Response: HttpResponseMessage;
+    begin
+        Sent := false;
+        Blocked := false;
+        Request.Method('HEAD');
+        Request.SetRequestUri(StrSubstNo(ProbeUriTok, StorageAccount));
+        Client.Timeout(15000);
+        Sent := Client.Send(Request, Response);
+        Blocked := Response.IsBlockedByEnvironment();
     end;
 
     local procedure CheckResponse(OperationResponse: Codeunit "ABS Operation Response")
@@ -195,11 +249,18 @@ codeunit 73741284 "ODBC Blob Transport ori"
     begin
     end;
 
+    /// <summary>Test seam: lets a test answer the classification probe without network traffic.</summary>
+    [InternalEvent(false)]
+    local procedure OnProbeStorage(var Handled: Boolean; var ProbeRan: Boolean; var Sent: Boolean; var Blocked: Boolean)
+    begin
+    end;
+
     var
         BlobClient: Codeunit "ABS Blob Client";
         BlobAuthorization: Interface "Storage Service Authorization";
         StorageAccount: Text;
         ContainerName: Text;
         ResponsePrefixTok: Label 'response-', Locked = true;
+        ProbeUriTok: Label 'https://%1.blob.core.windows.net/', Locked = true;
         BlobErr: Label 'The ODBC blob transfer failed. Check the container configuration.', Comment = 'is-IS=ODBC blob-flutningur mistókst. Athugaðu uppsetningu gámsins.';
 }

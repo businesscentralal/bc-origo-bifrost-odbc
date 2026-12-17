@@ -31,6 +31,7 @@ permissionset 73741263 "BIFROST ODBCRead ori"
         codeunit "ODBC Relay Transport ori" = X,
         codeunit "ODBC Blob Transport ori" = X,
         codeunit "ODBC Blob Failure ori" = X,
+        codeunit "ODBC Blob Key Parser ori" = X,
         codeunit "ODBC Src List Impl ori" = X,
         codeunit "ODBC Src Test Impl ori" = X,
         codeunit "ODBC Schema Get Impl ori" = X,
