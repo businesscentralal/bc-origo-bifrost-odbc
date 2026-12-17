@@ -20,8 +20,8 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         SetSecret(OwnerId, SecretKind, Value, 0);
     end;
 
-    /// <summary>Stores a secret together with its character count, so response redaction does bounded work.</summary>
-    /// <remarks>The count is not a secret. A SecretText cannot report its own length, so callers that know it pass it here; without it (0) redaction falls back to the complete scan. This overload does not store a scan hash, so each window of this length is still hashed. Callers that still hold the text use the Text overload, which stores the scan hash.</remarks>
+    /// <summary>Stores a secret that the caller holds only as SecretText.</summary>
+    /// <remarks>Issue 92: a value stored as SecretText cannot be read back as text in the cloud, so response redaction can only find it with the earlier HMAC scan. The app's own pages use the Text overload. ValueLength is kept for compatibility and is no longer stored.</remarks>
     /// <param name="OwnerId">SystemId of the setup record that owns the secret.</param>
     /// <param name="SecretKind">Which secret of the record.</param>
     /// <param name="Value">The secret value.</param>
@@ -35,40 +35,53 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         if SecretKind = SecretKind::ConnectionString then
             DeleteConnectionChunks(OwnerId);
         IsolatedStorage.Set(StorageKey(OwnerId, SecretKind), Value, DataScope::Company);
-        // A previous scan hash belongs to the previous value. Drop it before the Text overload stores a new one.
-        ClearFingerprint(OwnerId, SecretKind);
-        StoreLength(OwnerId, SecretKind, ValueLength);
+        ClearSearchKeys(OwnerId, SecretKind);
         InvalidateDatabaseInfo(OwnerId, SecretKind);
     end;
 
-    /// <summary>Stores a secret from text the caller already holds, with its character count and a non-secret scan hash.</summary>
-    /// <remarks>The scan hash is a polynomial fingerprint of the characters. It is not reversible and it is not the secret. Redaction uses it only to skip HMAC work; every hit is still confirmed by HMAC. Re-enter a secret on its card to record the hash.</remarks>
+    /// <summary>Stores a secret from text the caller already holds, as text, so response redaction can search for it directly (issue 92).</summary>
+    /// <remarks>The value is stored like the agent encryption key and read only inside [NonDebuggable] procedures of this codeunit. A marker key records that the value is readable as text; it is not a secret.</remarks>
     /// <param name="OwnerId">SystemId of the setup record that owns the secret.</param>
     /// <param name="SecretKind">Which secret of the record.</param>
     /// <param name="Value">The secret value.</param>
     [NonDebuggable]
     procedure SetSecret(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; Value: Text)
-    var
-        Secret: SecretText;
     begin
         if Value = '' then begin
             DeleteSecret(OwnerId, SecretKind);
             exit;
         end;
-        Secret := Value;
-        SetSecret(OwnerId, SecretKind, Secret, StrLen(Value));
-        StoreFingerprint(OwnerId, SecretKind, ScanHash(Value));
+        if SecretKind = SecretKind::ConnectionString then
+            DeleteConnectionChunks(OwnerId);
+        IsolatedStorage.Set(StorageKey(OwnerId, SecretKind), Value, DataScope::Company);
+        ClearSearchKeys(OwnerId, SecretKind);
+        IsolatedStorage.Set(TextMarkerKey(OwnerId, SecretKind), TextMarkerTok, DataScope::Company);
+        InvalidateDatabaseInfo(OwnerId, SecretKind);
     end;
 
-    local procedure StoreLength(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; ValueLength: Integer)
+    /// <summary>Deletes the length and scan hash an earlier version stored next to a secret (issue 92 no longer writes them) and the text marker.</summary>
+    local procedure ClearSearchKeys(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori")
     begin
-        if ValueLength > 0 then
-            IsolatedStorage.Set(LengthKey(OwnerId, SecretKind), Format(ValueLength, 0, 9), DataScope::Company)
-        else begin
-            if IsolatedStorage.Contains(LengthKey(OwnerId, SecretKind), DataScope::Company) then
-                IsolatedStorage.Delete(LengthKey(OwnerId, SecretKind), DataScope::Company);
-            ClearFingerprint(OwnerId, SecretKind);
-        end;
+        if IsolatedStorage.Contains(LengthKey(OwnerId, SecretKind), DataScope::Company) then
+            IsolatedStorage.Delete(LengthKey(OwnerId, SecretKind), DataScope::Company);
+        if IsolatedStorage.Contains(FingerprintKey(OwnerId, SecretKind), DataScope::Company) then
+            IsolatedStorage.Delete(FingerprintKey(OwnerId, SecretKind), DataScope::Company);
+        if IsolatedStorage.Contains(TextMarkerKey(OwnerId, SecretKind), DataScope::Company) then
+            IsolatedStorage.Delete(TextMarkerKey(OwnerId, SecretKind), DataScope::Company);
+    end;
+
+    /// <summary>Whether a length or scan hash of an earlier version is still stored next to the secret. Test seam for issue 92; returns no value.</summary>
+    /// <param name="OwnerId">SystemId of the setup record that owns the secret.</param>
+    /// <param name="SecretKind">Which secret of the record.</param>
+    /// <returns>True when a length or scan hash key exists.</returns>
+    internal procedure HasLegacySearchKeys(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"): Boolean
+    begin
+        exit(IsolatedStorage.Contains(LengthKey(OwnerId, SecretKind), DataScope::Company) or IsolatedStorage.Contains(FingerprintKey(OwnerId, SecretKind), DataScope::Company));
+    end;
+
+    local procedure TextMarkerKey(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"): Text
+    begin
+        exit(StorageKey(OwnerId, SecretKind) + '-T');
     end;
 
     local procedure LengthKey(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"): Text
@@ -112,7 +125,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             DeleteConnectionChunks(OwnerId);
         if HasSecret(OwnerId, SecretKind) then
             IsolatedStorage.Delete(StorageKey(OwnerId, SecretKind), DataScope::Company);
-        StoreLength(OwnerId, SecretKind, 0);
+        ClearSearchKeys(OwnerId, SecretKind);
         InvalidateDatabaseInfo(OwnerId, SecretKind);
     end;
 
@@ -141,7 +154,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             SecretKind := Enum::"ODBC Secret Kind ori".FromInteger(KindOrdinal);
             if HasSecret(OwnerId, SecretKind) then
                 IsolatedStorage.Delete(StorageKey(OwnerId, SecretKind), DataScope::Company);
-            StoreLength(OwnerId, SecretKind, 0);
+            ClearSearchKeys(OwnerId, SecretKind);
         end;
     end;
 
@@ -199,8 +212,6 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             Offset += 200;
         end;
         IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString), ChunkedConnectionTok, DataScope::Company);
-        StoreLength(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString, StrLen(Value));
-        StoreFingerprint(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString, ScanHash(Value));
     end;
 
     local procedure ConnectionChunkKey(OwnerId: Guid; ChunkIndex: Integer): Text
@@ -265,8 +276,8 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             IsolatedStorage.SetEncrypted(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), Value, DataScope::Company)
         else
             IsolatedStorage.Set(StorageKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), Value, DataScope::Company);
-        StoreLength(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey, StrLen(Value));
-        StoreFingerprint(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey, ScanHash(Value));
+        ClearSearchKeys(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey);
+        IsolatedStorage.Set(TextMarkerKey(OwnerId, Enum::"ODBC Secret Kind ori"::EnvelopeKey), TextMarkerTok, DataScope::Company);
     end;
 
     /// <summary>Removes every exact stored secret from a bounded, untrusted diagnostic without unwrapping credentials.</summary>
@@ -301,14 +312,14 @@ codeunit 73741276 "ODBC Secret Mgt ori"
 
     /// <summary>Removes every exact stored secret from a value.</summary>
     /// <remarks>
-    /// When every configured secret has a length, work is one rolling scan hash per secret plus an HMAC only where that hash hits, and one whole-value HMAC.
-    /// A length stored without a scan hash (SecretText overload, or a secret saved before this change) still costs one HMAC per window of that length.
-    /// A secret stored without a length (three-argument SetSecret, or set before #50) keeps the complete earlier scan: at most StrLen*(StrLen+1)/2 HMACs, so no length is missed.
-    /// Re-enter such a secret on its card to record the length and the scan hash. Matching is still HMAC equality; no secret is unwrapped. The scan hash is not a secret.
+    /// Issue 92: every secret that is stored as text is searched directly with Contains and replaced with Replace, longest secret first.
+    /// A secret an earlier version stored as SecretText (relay key or blob secret set before issue 92) cannot be read as text in the cloud;
+    /// only such a secret keeps the earlier HMAC scan, so it is still found. Re-enter it on its card to use the direct search.
     /// </remarks>
     [NonDebuggable]
     local procedure RemoveSecrets(Source: Record "ODBC Source ori"; Message: Text): Text
     var
+        SecretTexts: List of [Text];
         Fingerprints: List of [Text];
         SecretLengths: List of [Integer];
         SecretScans: List of [Integer];
@@ -316,31 +327,97 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     begin
         if Message = '' then
             exit(Message);
-        CollectFingerprints(Source, Fingerprints, SecretLengths, SecretScans, UnknownLength);
+        CollectSecrets(Source, SecretTexts, Fingerprints, SecretLengths, SecretScans, UnknownLength);
+        Message := RemoveSecretTexts(Message, SecretTexts);
+        Clear(SecretTexts);
         exit(RemoveWithFingerprints(Message, Fingerprints, SecretLengths, SecretScans, UnknownLength));
     end;
 
     [NonDebuggable]
-    local procedure CollectFingerprints(Source: Record "ODBC Source ori"; var Fingerprints: List of [Text]; var SecretLengths: List of [Integer]; var SecretScans: List of [Integer]; var UnknownLength: Boolean)
+    local procedure CollectSecrets(Source: Record "ODBC Source ori"; var SecretTexts: List of [Text]; var Fingerprints: List of [Text]; var SecretLengths: List of [Integer]; var SecretScans: List of [Integer]; var UnknownLength: Boolean)
     var
         Relay: Record "ODBC Relay Connection ori";
         Blob: Record "ODBC Blob Container ori";
         Kind: Enum "ODBC Secret Kind ori";
         Ordinal: Integer;
     begin
+        Clear(SecretTexts);
         Clear(Fingerprints);
         Clear(SecretLengths);
         Clear(SecretScans);
         UnknownLength := false;
         foreach Ordinal in Kind.Ordinals() do begin
             Kind := Enum::"ODBC Secret Kind ori".FromInteger(Ordinal);
-            AddFingerprint(Source.SystemId, Kind, Fingerprints, SecretLengths, SecretScans, UnknownLength);
+            AddSecret(Source.SystemId, Kind, SecretTexts, Fingerprints, SecretLengths, SecretScans, UnknownLength);
             if Relay.Get(Source."Relay Connection Code") then
-                AddFingerprint(Relay.SystemId, Kind, Fingerprints, SecretLengths, SecretScans, UnknownLength);
+                AddSecret(Relay.SystemId, Kind, SecretTexts, Fingerprints, SecretLengths, SecretScans, UnknownLength);
             if Blob.Get(Source."Blob Container Code") then
-                AddFingerprint(Blob.SystemId, Kind, Fingerprints, SecretLengths, SecretScans, UnknownLength);
+                AddSecret(Blob.SystemId, Kind, SecretTexts, Fingerprints, SecretLengths, SecretScans, UnknownLength);
         end;
         OnAfterCollectFingerprints(Source.SystemId);
+    end;
+
+    /// <summary>Adds one stored secret: as text when it is stored as text, otherwise (earlier SecretText storage) as HMAC fingerprint with its stored length and scan hash.</summary>
+    [NonDebuggable]
+    local procedure AddSecret(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; var SecretTexts: List of [Text]; var Fingerprints: List of [Text]; var SecretLengths: List of [Integer]; var SecretScans: List of [Integer]; var UnknownLength: Boolean)
+    var
+        Value: Text;
+    begin
+        if not HasSecret(OwnerId, SecretKind) then
+            exit;
+        if ReadSecretText(OwnerId, SecretKind, Value) then begin
+            if Value <> '' then
+                InsertLongestFirst(SecretTexts, Value);
+            Clear(Value);
+            exit;
+        end;
+        AddFingerprint(OwnerId, SecretKind, Fingerprints, SecretLengths, SecretScans, UnknownLength);
+    end;
+
+    /// <summary>Reads a secret as text when it is stored as text: the agent encryption key, a chunked connection string, or a value with the text marker.</summary>
+    [NonDebuggable]
+    local procedure ReadSecretText(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; var Value: Text): Boolean
+    begin
+        Clear(Value);
+        if (SecretKind = SecretKind::ConnectionString) and IsolatedStorage.Contains(ConnectionChunkKey(OwnerId, 1), DataScope::Company) then
+            exit(TryGetConnectionText(OwnerId, Value));
+        // SetEnvelopeKey has always stored text; GetEnvelopeKey reads it as text for sealing.
+        if (SecretKind = SecretKind::EnvelopeKey) or IsolatedStorage.Contains(TextMarkerKey(OwnerId, SecretKind), DataScope::Company) then
+            exit(IsolatedStorage.Get(StorageKey(OwnerId, SecretKind), DataScope::Company, Value));
+        exit(false);
+    end;
+
+    [NonDebuggable]
+    local procedure InsertLongestFirst(var SecretTexts: List of [Text]; Value: Text)
+    var
+        Position: Integer;
+    begin
+        if SecretTexts.Contains(Value) then
+            exit;
+        Position := 1;
+        while Position <= SecretTexts.Count() do begin
+            if StrLen(SecretTexts.Get(Position)) < StrLen(Value) then
+                break;
+            Position += 1;
+        end;
+        if Position > SecretTexts.Count() then
+            SecretTexts.Add(Value)
+        else
+            SecretTexts.Insert(Position, Value);
+    end;
+
+    /// <summary>Direct search: each secret, longest first, is replaced wherever it occurs (issue 92).</summary>
+    [NonDebuggable]
+    local procedure RemoveSecretTexts(Message: Text; SecretTexts: List of [Text]): Text
+    var
+        Secret: Text;
+    begin
+        if Message = '' then
+            exit(Message);
+        foreach Secret in SecretTexts do
+            if Message.Contains(Secret) then
+                Message := Message.Replace(Secret, RedactedTok);
+        exit(Message);
     end;
 
     [NonDebuggable]
@@ -368,13 +445,13 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         exit(Fingerprints.Contains(Cryptography.GenerateHashAsBase64String(ComparisonTok, CandidateSecret, 2)));
     end;
 
-    /// <summary>Loads the fingerprints, lengths and scan hashes of the source, its relay connection and its blob container once into this instance (issue 70).</summary>
-    /// <remarks>The instance keeps HMAC fingerprints, lengths and non-secret scan hashes only, never a secret value. Load again for another source or a new response.</remarks>
+    /// <summary>Loads the secrets of the source, its relay connection and its blob container once into this instance (issues 70 and 92).</summary>
+    /// <remarks>Secrets stored as text are kept in a private variable of this instance (the codeunit is not single instance) until ClearLoaded or the end of the message; they are never logged, returned or placed in an error. Secrets stored as SecretText by an earlier version are kept as HMAC fingerprints. Load again for another source or a new response.</remarks>
     /// <param name="Source">Source whose secrets must be removed from the response.</param>
     [NonDebuggable]
     internal procedure LoadFingerprints(Source: Record "ODBC Source ori")
     begin
-        CollectFingerprints(Source, LoadedFingerprints, LoadedLengths, LoadedScans, LoadedUnknownLength);
+        CollectSecrets(Source, LoadedTexts, LoadedFingerprints, LoadedLengths, LoadedScans, LoadedUnknownLength);
         LoadedSourceId := Source.SystemId;
         FingerprintsLoaded := true;
     end;
@@ -389,13 +466,26 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         LoadFingerprints(Source);
     end;
 
-    /// <summary>Same result as RedactValue, using the fingerprints loaded by LoadFingerprints.</summary>
+    /// <summary>Clears the loaded secrets of this instance.</summary>
+    [NonDebuggable]
+    internal procedure ClearLoaded()
+    begin
+        Clear(LoadedTexts);
+        Clear(LoadedFingerprints);
+        Clear(LoadedLengths);
+        Clear(LoadedScans);
+        LoadedUnknownLength := false;
+        Clear(LoadedSourceId);
+        FingerprintsLoaded := false;
+    end;
+
+    /// <summary>Same result as RedactValue, using the secrets loaded by LoadFingerprints.</summary>
     /// <param name="Value">Data value returned by the agent.</param>
     /// <returns>The value with each exact stored secret replaced by [redacted].</returns>
     [NonDebuggable]
     internal procedure RedactLoaded(Value: Text): Text
     begin
-        exit(RemoveWithFingerprints(Value, LoadedFingerprints, LoadedLengths, LoadedScans, LoadedUnknownLength));
+        exit(RemoveWithFingerprints(RemoveSecretTexts(Value, LoadedTexts), LoadedFingerprints, LoadedLengths, LoadedScans, LoadedUnknownLength));
     end;
 
     /// <summary>Whole-value check only, using the loaded fingerprints: one HMAC, no embedded-window scan. Used for the base64 value of an agent-decoded binary cell (issue 70, option A).</summary>
@@ -404,14 +494,18 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     [NonDebuggable]
     internal procedure RedactWholeLoaded(Value: Text): Text
     begin
-        if (Value = '') or (LoadedFingerprints.Count() = 0) then
+        if Value = '' then
+            exit(Value);
+        if LoadedTexts.Contains(Value) then
+            exit(RedactedTok);
+        if LoadedFingerprints.Count() = 0 then
             exit(Value);
         if MatchesFingerprint(Value, LoadedFingerprints) then
             exit(RedactedTok);
         exit(Value);
     end;
 
-    /// <summary>Scan work that RedactLoaded spends on a value with the loaded fingerprints, in characters x distinct secret lengths.</summary>
+    /// <summary>Earlier HMAC scan work that RedactLoaded spends on a value, in characters x distinct secret lengths. Only secrets stored as SecretText by an earlier version count; the direct text search of issue 92 is bounded by the result size instead.</summary>
     /// <remarks>StrLen x distinct stored lengths; StrLen x (StrLen + 1) / 2 while a secret has no stored length (complete scan); 0 without secrets. Saturates at the BigInteger range.</remarks>
     /// <param name="Value">Value that would get the embedded scan.</param>
     /// <returns>The scan work of the value.</returns>
@@ -612,23 +706,13 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         Value := GetSecret(OwnerId, SecretKind);
         if Value.IsEmpty() then
             exit;
+        // Length and scan hash are only read: an earlier version stored them next to a SecretText value.
         Fingerprints.Add(Cryptography.GenerateHashAsBase64String(ComparisonTok, Value, 2));
         ValueLength := GetLength(OwnerId, SecretKind);
         SecretLengths.Add(ValueLength);
         SecretScans.Add(GetFingerprint(OwnerId, SecretKind));
         if ValueLength = 0 then
             UnknownLength := true;
-    end;
-
-    local procedure StoreFingerprint(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"; ScanHashValue: Integer)
-    begin
-        IsolatedStorage.Set(FingerprintKey(OwnerId, SecretKind), Format(ScanHashValue, 0, 9), DataScope::Company);
-    end;
-
-    local procedure ClearFingerprint(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori")
-    begin
-        if IsolatedStorage.Contains(FingerprintKey(OwnerId, SecretKind), DataScope::Company) then
-            IsolatedStorage.Delete(FingerprintKey(OwnerId, SecretKind), DataScope::Company);
     end;
 
     local procedure FingerprintKey(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori"): Text
@@ -647,14 +731,6 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         if not Evaluate(ScanHashValue, Stored, 9) then
             exit(-1);
         exit(ScanHashValue);
-    end;
-
-    [NonDebuggable]
-    local procedure ScanHash(Value: Text): Integer
-    begin
-        if Value = '' then
-            exit(0);
-        exit(WindowHash(Value, 1, StrLen(Value)));
     end;
 
     [NonDebuggable]
@@ -736,6 +812,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     end;
 
     var
+        LoadedTexts: List of [Text];
         LoadedFingerprints: List of [Text];
         LoadedLengths: List of [Integer];
         LoadedScans: List of [Integer];
@@ -748,5 +825,6 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         ChunkedConnectionTok: Label 'ODBC-CHUNKS-V1', Locked = true;
         ConnectionLimitErr: Label 'The connection string must not exceed 1000 characters.', Comment = 'is-IS=Tengistrengurinn má ekki vera lengri en 1000 stafir.';
         RedactedTok: Label '[redacted]', Locked = true;
+        TextMarkerTok: Label 'text-v1', Locked = true;
         ComparisonTok: Label 'ODBC diagnostic comparison v1', Locked = true;
 }

@@ -61,6 +61,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         end;
         if not TryExecute(MessageType, Source, Request, Response, StageRequested) then begin
             // Untrusted transport diagnostics and request values never enter the message error or log.
+            Secrets.ClearLoaded();
             ClearLastError();
             if BlobFailure.GetFailure(FailureReason, FailureNextStep) then
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailureReason, FailureNextStep)
@@ -68,6 +69,8 @@ codeunit 73741291 "ODBC Message Handler ori"
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailedLbl, CheckSetupLbl);
             exit;
         end;
+        // Issue 92: the secret texts loaded for the check are cleared as soon as the response is sanitized.
+        Secrets.ClearLoaded();
         if Response.Contains('invalidParameter') then begin
             if Response.GetText('invalidParameter') in ['format', 'contentType', 'failOnTruncate'] then
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Response.GetText('invalidParameter'), FormatInvalidLbl, FormatNextLbl)
@@ -780,7 +783,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                         RawRows.Add(Reader.GetRowJson());
                     // Issue 70: check the scan-work budget before any redaction work.
                     Secrets.EnsureFingerprints(Source);
-                    if QueryScanWork(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) > MaxRedactionScanWork() then begin
+                    if QueryOverLimit(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) then begin
                         Response.Add(ScanBudgetMarkerTok, true);
                         exit;
                     end;
@@ -857,6 +860,28 @@ codeunit 73741291 "ODBC Message Handler ori"
         exit(62760);
     end;
 
+    /// <summary>Most characters one ODBC.Query.Run response may hold for the secret check (issue 92): column names, property names, cells, decoded text and database information, counted once each.</summary>
+    /// <remarks>The direct text search of issue 92 is linear in the result size. The limit is at least 20 million characters (issue 92 change 5); the measurement is in the PR. Secrets an earlier version stored as SecretText still count against MaxRedactionScanWork.</remarks>
+    /// <returns>The limit in characters.</returns>
+    local procedure MaxRedactionCharacters(): BigInteger
+    begin
+        exit(20000000);
+    end;
+
+    local procedure QueryOverLimit(ColumnNames: List of [Text]; RawRows: JsonArray; DatabaseInfo: JsonObject): Boolean
+    begin
+        ScannedCharacters := 0;
+        if QueryScanWork(ColumnNames, RawRows, DatabaseInfo) > MaxRedactionScanWork() then
+            exit(true);
+        exit(ScannedCharacters > MaxRedactionCharacters());
+    end;
+
+    local procedure CountWork(Value: Text): BigInteger
+    begin
+        ScannedCharacters += StrLen(Value);
+        exit(Secrets.ScanWork(Value));
+    end;
+
     local procedure QueryScanWork(ColumnNames: List of [Text]; RawRows: JsonArray; DatabaseInfo: JsonObject) Work: BigInteger
     var
         ColumnName: Text;
@@ -867,14 +892,14 @@ codeunit 73741291 "ODBC Message Handler ori"
         // The agent's database information (keys and values) is sanitized into the same response, so it counts before any redaction.
         Work := TokenWork(DatabaseInfo.AsToken());
         foreach ColumnName in ColumnNames do
-            Work += Secrets.ScanWork(ColumnName);
+            Work += CountWork(ColumnName);
         foreach RowToken in RawRows do begin
-            if Work > MaxRedactionScanWork() then
+            if (Work > MaxRedactionScanWork()) or (ScannedCharacters > MaxRedactionCharacters()) then
                 exit;
             if RowToken.IsObject() then
                 foreach PropertyName in RowToken.AsObject().Keys() do begin
                     RowToken.AsObject().Get(PropertyName, Cell);
-                    Work += Secrets.ScanWork(PropertyName);
+                    Work += CountWork(PropertyName);
                     if IsDecodedBinaryCell(Cell) then
                         Work += BinaryCellWork(Cell)
                     else
@@ -894,7 +919,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         if Token.IsObject() then begin
             foreach PropertyName in Token.AsObject().Keys() do begin
                 Token.AsObject().Get(PropertyName, Child);
-                Work += Secrets.ScanWork(PropertyName) + TokenWork(Child);
+                Work += CountWork(PropertyName) + TokenWork(Child);
             end;
             exit;
         end;
@@ -904,7 +929,7 @@ codeunit 73741291 "ODBC Message Handler ori"
             exit;
         end;
         if ReadString(Token, TextValue) then
-            Work := Secrets.ScanWork(TextValue);
+            Work := CountWork(TextValue);
     end;
 
     local procedure BinaryCellWork(Cell: JsonToken) Work: BigInteger
@@ -914,7 +939,7 @@ codeunit 73741291 "ODBC Message Handler ori"
     begin
         // Only the base64 value skips the embedded scan; property names and the other strings keep it.
         foreach PropertyName in Cell.AsObject().Keys() do begin
-            Work += Secrets.ScanWork(PropertyName);
+            Work += CountWork(PropertyName);
             if PropertyName <> 'base64' then begin
                 Cell.AsObject().Get(PropertyName, Child);
                 Work += TokenWork(Child);
@@ -1070,6 +1095,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         RawRedactedNextLbl: Label 'Leave the secret out of the SELECT, or use format json or csv, which redact it, then retry.', Comment = 'is-IS=Slepptu leyndarmálinu í SELECT-setningunni, eða notaðu format json eða csv sem fjarlægja það, og reyndu aftur.';
         CsvCellErr: Label 'format csv: column %1 holds an object or array, not a single value.', Comment = '%1 = column name; is-IS=format csv: dálkur %1 inniheldur hlut eða fylki, ekki stakt gildi.';
         CsvCellNextLbl: Label 'CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.', Comment = 'is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.';
+        ScannedCharacters: BigInteger;
         ScanBudgetErr: Label 'The query result has too much text to check for stored secrets within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.';
         ScanBudgetNextLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Comment = 'is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.';
         SourceRequiredLbl: Label 'Send a configured ODBC source code of at most 20 characters.', Comment = 'is-IS=Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.';
