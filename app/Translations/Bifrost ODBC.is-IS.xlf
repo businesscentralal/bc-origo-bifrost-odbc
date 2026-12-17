@@ -316,7 +316,7 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType AccessNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 3426680361" size-unit="char" translate="yes" xml:space="preserve">
-          <source> Storage error code: %1.</source>
+          <source>Storage error code: %1.</source>
           <target>Villukóði geymslu: %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = allowlisted Azure error code; is-IS=Villukóði geymslu: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType CodeLbl</note>
@@ -358,9 +358,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType OtherNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 3193096050" size-unit="char" translate="yes" xml:space="preserve">
-          <source> HTTP status: %1.</source>
+          <source>HTTP status: %1.</source>
           <target>HTTP-staða: %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = numeric HTTP status; is-IS= HTTP-staða: %1.</note>
+          <note from="Developer" annotates="general" priority="2">%1 = numeric HTTP status; is-IS=HTTP-staða: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Blob Failure ori - NamedType StatusLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3337392626 - NamedType 721392426" size-unit="char" translate="yes" xml:space="preserve">

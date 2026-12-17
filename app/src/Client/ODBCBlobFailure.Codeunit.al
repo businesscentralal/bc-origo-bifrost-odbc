@@ -20,6 +20,7 @@ codeunit 73741261 "ODBC Blob Failure ori"
     /// <summary>Records only safe metadata; -1 denotes a call that returned no HTTP response, 0 an unknown failure.</summary>
     /// <param name="HttpStatus">HTTP status, -1 or 0. Other values become 0.</param>
     /// <param name="StorageCode">Untrusted service header; only known Azure error codes are retained.</param>
+    [NonDebuggable]
     procedure SetFailure(HttpStatus: Integer; StorageCode: Text)
     begin
         HasFailure := true;
@@ -80,9 +81,9 @@ codeunit 73741261 "ODBC Blob Failure ori"
             end;
         end;
         if Status > 0 then
-            Reason += StrSubstNo(StatusLbl, Status);
+            Reason += ' ' + StrSubstNo(StatusLbl, Status);
         if ServiceCode <> '' then
-            Reason += StrSubstNo(CodeLbl, ServiceCode);
+            Reason += ' ' + StrSubstNo(CodeLbl, ServiceCode);
         exit(true);
     end;
 
@@ -98,6 +99,6 @@ codeunit 73741261 "ODBC Blob Failure ori"
         ConnectionNextLbl: Label 'Check outbound access, DNS and TLS for the blob service, then retry.', Comment = 'is-IS=Athugaðu útleiðandi aðgang, DNS og TLS fyrir blob-þjónustuna og reyndu aftur.';
         OtherErr: Label 'The ODBC blob transfer failed.', Comment = 'is-IS=ODBC blob-flutningur mistókst.';
         OtherNextLbl: Label 'Check the blob container configuration and service availability. If cleanup failed, remove the temporary response through the app after access is restored.', Comment = 'is-IS=Athugaðu uppsetningu blob-gámsins og aðgengi þjónustunnar. Ef hreinsun mistókst skal fjarlægja tímabundna svarið í gegnum forritið þegar aðgangur er kominn aftur.';
-        StatusLbl: Label ' HTTP status: %1.', Comment = '%1 = numeric HTTP status; is-IS= HTTP-staða: %1.';
-        CodeLbl: Label ' Storage error code: %1.', Comment = '%1 = allowlisted Azure error code; is-IS=Villukóði geymslu: %1.';
+        StatusLbl: Label 'HTTP status: %1.', Comment = '%1 = numeric HTTP status; is-IS=HTTP-staða: %1.';
+        CodeLbl: Label 'Storage error code: %1.', Comment = '%1 = allowlisted Azure error code; is-IS=Villukóði geymslu: %1.';
 }

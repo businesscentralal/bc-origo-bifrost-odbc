@@ -148,6 +148,7 @@ codeunit 73741284 "ODBC Blob Transport ori"
     /// <summary>Extracts only the status from System Application's localized GetError response-code section; no provider text is returned.</summary>
     /// <param name="Diagnostic">Private ABS error text, never retained or emitted.</param>
     /// <returns>The numeric HTTP status, or 0 when the public API does not expose one.</returns>
+    [NonDebuggable]
     internal procedure ReadHttpStatus(Diagnostic: Text): Integer
     var
         Section: Text;
