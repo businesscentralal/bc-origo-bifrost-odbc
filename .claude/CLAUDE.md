@@ -16,6 +16,8 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Type | ID | Name |
 | --- | --- | --- |
 | Codeunit | 73741260 | ODBC Registration ori |
+| Codeunit | 73741261 | ODBC Blob Failure ori |
+| Test codeunit | 98164 | ODBC Blob Failure Tst ori |
 | Permission set | 73741261 | BIFROST ODBC ori |
 | Permission set | 73741262 | BIFROST ODBCFull ori |
 | Permission set | 73741263 | BIFROST ODBCRead ori |

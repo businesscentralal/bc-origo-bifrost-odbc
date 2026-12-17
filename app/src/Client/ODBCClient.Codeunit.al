@@ -258,11 +258,14 @@ codeunit 73741280 "ODBC Client ori"
     var
         Source: Record "ODBC Source ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        BlobFailure: Codeunit "ODBC Blob Failure ori";
+        NextStep: Text;
         StartedAt: DateTime;
         Diagnostic: Text;
         Success: Boolean;
         RowCount: Integer;
     begin
+        BlobFailure.Reset();
         Clear(LastDatabaseInfo);
         StartedAt := CurrentDateTime();
         ClearLastError();
@@ -270,9 +273,13 @@ codeunit 73741280 "ODBC Client ori"
         if not Success then begin
             if not Source.Get(SourceCode) then
                 Source.Init();
-            Diagnostic := SecretMgt.Redact(Source, GetLastErrorText());
-            if SQL.Trim() <> '' then
-                Diagnostic := Diagnostic.Replace(SQL, '[redacted]');
+            if BlobFailure.GetFailure(Diagnostic, NextStep) then
+                Diagnostic += ' ' + NextStep
+            else begin
+                Diagnostic := SecretMgt.Redact(Source, GetLastErrorText());
+                if SQL.Trim() <> '' then
+                    Diagnostic := Diagnostic.Replace(SQL, '[redacted]');
+            end;
             Clear(Reader);
             Clear(Response);
         end;

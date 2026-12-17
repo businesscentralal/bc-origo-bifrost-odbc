@@ -19,7 +19,11 @@ Administrators use these checks when setup validation or a read fails. Record th
 | No rows or fewer rows than expected | Read the schema; check filters, source database, permissions and positional parameter order. Inspect truncation and row caps. An empty result is valid and still has column metadata. |
 | Request is rejected or times out | Use one SELECT with matching scalar parameters, without comments or extra statements. Reduce scope and response size. The bundled agent caps requests at 60 seconds and 10,000 rows. |
 | Response has a staging reference instead of rows | The result was explicitly staged or exceeded the inline threshold. Read its reference with the installed staging operations; increasing the threshold cannot bypass agent or staging limits. |
-| Blob upload, download or cleanup fails | Verify the same account/container on both sides and credential read/create/write/delete permissions. Check expiry and the storage lifecycle fallback. Do not treat failed cleanup as success. |
+| Blob access was refused (HTTP 401/403) | Check that the stored account key or SAS matches the authentication type, has read and delete permissions, and has not expired. Use the container card's **Set secret** action to correct it. |
+| Blob container or response file was not found (HTTP 404) | Check that Business Central and the agent use the same storage account and container and that the temporary response has not already been removed. |
+| No connection to the Blob service | Check outbound access, DNS and TLS. Retry only after connectivity is restored. |
+| Another Blob transfer failure | Check the container configuration and service availability. The error includes HTTP status and a known storage error code when available. It never includes storage addresses, identifiers, credentials or response bodies. |
+| Blob cleanup failed | The read is refused rather than reported as successful. After access is restored, remove leftover responses through the app. When both read and cleanup fail, the original read reason is shown. |
 | Secret disappeared after using the dialog | Confirming an empty field removes it. Re-enter the protected value through its action; Cancel would have preserved the previous value. |
 | Help requires repository access | The unreleased app’s help is in this repository. Use an authorized repository account; there are no public-site ODBC pages yet. A new help file appears on main after merge. |
 

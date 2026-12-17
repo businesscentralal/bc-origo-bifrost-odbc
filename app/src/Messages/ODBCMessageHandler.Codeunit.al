@@ -16,12 +16,16 @@ codeunit 73741291 "ODBC Message Handler ori"
     var
         Source: Record "ODBC Source ori";
         DatabaseInfo: Codeunit "ODBC Database Info ori";
+        BlobFailure: Codeunit "ODBC Blob Failure ori";
         Request: JsonObject;
         Response: JsonObject;
         SourceText: Text;
         Token: JsonToken;
         StageRequested: Boolean;
+        FailureReason: Text;
+        FailureNextStep: Text;
     begin
+        BlobFailure.Reset();
         Request := Argument.GetRequestJson();
         Argument.RedactRequestData();
         // Foundation checks parameter names after execution. Keep its temporary argument accurate;
@@ -58,7 +62,10 @@ codeunit 73741291 "ODBC Message Handler ori"
         if not TryExecute(MessageType, Source, Request, Response, StageRequested) then begin
             // Untrusted transport diagnostics and request values never enter the message error or log.
             ClearLastError();
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailedLbl, CheckSetupLbl);
+            if BlobFailure.GetFailure(FailureReason, FailureNextStep) then
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailureReason, FailureNextStep)
+            else
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailedLbl, CheckSetupLbl);
             exit;
         end;
         if Response.Contains('invalidParameter') then begin

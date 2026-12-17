@@ -83,18 +83,20 @@ codeunit 73741284 "ODBC Blob Transport ori"
         BlobName: Text;
         Handled: Boolean;
         Success: Boolean;
+        HttpStatus: Integer;
+        StorageCode: Text;
     begin
         if not TryGetResponseBlobName(FileId, BlobName) then
             Error(BlobErr);
-        OnDownloadBlob(BlobName, Body, Handled, Success);
+        OnDownloadBlob(BlobName, Body, Handled, Success, HttpStatus, StorageCode);
         if Handled then begin
             if not Success then
-                Error(BlobErr);
+                RaiseFailure(HttpStatus, StorageCode);
             exit;
         end;
-        OperationResponse := BlobClient.GetBlobAsText(BlobName, Body);
-        if not OperationResponse.IsSuccessful() then
-            Error(BlobErr);
+        if not TryDownload(BlobName, Body, OperationResponse) then
+            RaiseFailure(-1, '');
+        CheckResponse(OperationResponse);
     end;
 
     /// <summary>Best-effort removal of the ephemeral response blob, including after a relay failure.</summary>
@@ -107,31 +109,88 @@ codeunit 73741284 "ODBC Blob Transport ori"
         BlobName: Text;
         Handled: Boolean;
         Success: Boolean;
+        HttpStatus: Integer;
+        StorageCode: Text;
     begin
         if FileId = '' then
             exit;
         if not TryGetResponseBlobName(FileId, BlobName) then
             exit;
-        OnDeleteBlob(BlobName, Handled, Success);
+        OnDeleteBlob(BlobName, Handled, Success, HttpStatus, StorageCode);
         if Handled then begin
             if not Success then
-                Error(BlobErr);
+                RaiseFailure(HttpStatus, StorageCode);
             exit;
         end;
+        if not TryRemove(BlobName, OperationResponse) then
+            RaiseFailure(-1, '');
+        CheckResponse(OperationResponse);
+    end;
+
+    [TryFunction]
+    local procedure TryDownload(BlobName: Text; var Body: Text; var OperationResponse: Codeunit "ABS Operation Response")
+    begin
+        OperationResponse := BlobClient.GetBlobAsText(BlobName, Body);
+    end;
+
+    [TryFunction]
+    local procedure TryRemove(BlobName: Text; var OperationResponse: Codeunit "ABS Operation Response")
+    begin
         OperationResponse := BlobClient.DeleteBlob(BlobName);
+    end;
+
+    local procedure CheckResponse(OperationResponse: Codeunit "ABS Operation Response")
+    begin
         if not OperationResponse.IsSuccessful() then
-            Error(BlobErr);
+            RaiseFailure(ReadHttpStatus(OperationResponse.GetError()), OperationResponse.GetHeaderValueFromResponseHeaders('x-ms-error-code'));
+    end;
+
+    /// <summary>Extracts only the status from System Application's localized GetError response-code section; no provider text is returned.</summary>
+    /// <param name="Diagnostic">Private ABS error text, never retained or emitted.</param>
+    /// <returns>The numeric HTTP status, or 0 when the public API does not expose one.</returns>
+    internal procedure ReadHttpStatus(Diagnostic: Text): Integer
+    var
+        Section: Text;
+        Parts: List of [Text];
+        Position: Integer;
+        Status: Integer;
+    begin
+        // ABS formats GetError as operation + two backslashes + localized response-code label + status + reason.
+        Parts := Diagnostic.Split('\\');
+        if Parts.Count() <> 2 then
+            exit(0);
+        Section := Parts.Get(2);
+        for Position := 1 to StrLen(Section) - 3 do
+            if (CopyStr(Section, Position, 1) = ' ') and
+               (CopyStr(Section, Position + 4, 1) = ' ')
+            then
+                if Evaluate(Status, CopyStr(Section, Position + 1, 3), 9) then
+                    if Status in [100 .. 599] then
+                        exit(Status);
+        exit(0);
+    end;
+
+    local procedure RaiseFailure(HttpStatus: Integer; StorageCode: Text)
+    var
+        Failure: Codeunit "ODBC Blob Failure ori";
+        Reason: Text;
+        NextStep: Text;
+    begin
+        Failure.SetFailure(HttpStatus, StorageCode);
+        Failure.GetFailure(Reason, NextStep);
+        ClearLastError();
+        Error('%1 %2', Reason, NextStep);
     end;
 
     /// <summary>Test seam: lets a test answer the blob read without storage traffic.</summary>
     [InternalEvent(false)]
-    local procedure OnDownloadBlob(BlobName: Text; var Body: Text; var Handled: Boolean; var Success: Boolean)
+    local procedure OnDownloadBlob(BlobName: Text; var Body: Text; var Handled: Boolean; var Success: Boolean; var HttpStatus: Integer; var StorageCode: Text)
     begin
     end;
 
     /// <summary>Test seam: lets a test answer the blob delete without storage traffic.</summary>
     [InternalEvent(false)]
-    local procedure OnDeleteBlob(BlobName: Text; var Handled: Boolean; var Success: Boolean)
+    local procedure OnDeleteBlob(BlobName: Text; var Handled: Boolean; var Success: Boolean; var HttpStatus: Integer; var StorageCode: Text)
     begin
     end;
 
