@@ -25,6 +25,13 @@ codeunit 98163 "ODBC Validate Test Tst ori"
         FakeConnectionTok: Label 'Driver={Mock};Server=example.invalid;Password=x-unit-only;', Locked = true;
         FakeFailureTok: Label 'Password=x-unit-only', Locked = true;
         PassResponseTok: Label '{"driverName":"Mock ODBC","dbmsName":"MockDB","dbmsVersion":"1.0","databaseInfo":{"databaseKind":"BC","navDatabase":true,"collation":"Icelandic_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Tenant","companies":["CRONUS International Ltd."]}}', Locked = true;
+        DeniedObjectTypeTok: Label 'TableData', Locked = true;
+        DeniedObjectIdTok: Label '73741268', Locked = true;
+        DeniedObjectNameTok: Label 'ODBC Source ori', Locked = true;
+        DeniedPermissionTok: Label 'Read', Locked = true;
+        DeniedAppTok: Label 'Bifrost ODBC', Locked = true;
+        NextStepTok: Label 'nextStep', Locked = true;
+        PermissionOfAppTok: Label '%1: %2)', Locked = true, Comment = '%1 = denied permission, %2 = app name';
         LastMessage: Text;
 
     /// <summary>AC7, AC8: a passing test fills the detection fields on the open card (1033).</summary>
@@ -238,13 +245,32 @@ codeunit 98163 "ODBC Validate Test Tst ori"
         Source: Record "ODBC Source ori";
         TestRun: Codeunit "ODBC Source Test Run ori";
         PreviousLanguage: Integer;
+        CapturedLanguage: Integer;
         Detail: Text;
+        ErrorText: Text;
     begin
         PreviousLanguage := Initialize(LanguageId, '');
         Mock.SetResponse(PassResponseTok);
         LowerPermissions.SetExactPermissionSet('D365 BASIC');
         asserterror Detail := Format(TestRun.Run(SourceCodeTok, Detail));
+        // #105: capture before anything else can reset the last error.
+        ErrorText := GetLastErrorText();
+        CapturedLanguage := GlobalLanguage();
         LowerPermissions.SetOutsideO365Scope();
+        // AC01/AC02/AC03: the platform permission error names the denied ODBC object, its permission and the app.
+        // Observed on BC 29 (w129-46) in 1033 and 1039: (TableData 73741268 ODBC Source ori <caption> Read: Bifrost ODBC);
+        // the Read on ODBC Source ori in ValidateSetup is refused before codeunit 73741298 needs Execute.
+        // The localized prefix comes from the server language module and is not asserted.
+        Assert.AreEqual(LanguageId, CapturedLanguage, 'Language at capture: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(DeniedObjectTypeTok), 'Denied object type in the error: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(DeniedObjectIdTok), 'Denied object ID in the error: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(DeniedObjectNameTok), 'Denied object name in the error: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(DeniedPermissionTok), 'Denied permission in the error: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(DeniedAppTok), 'App in the error: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(StrSubstNo(PermissionOfAppTok, DeniedPermissionTok, DeniedAppTok)), 'Permission-denied form in the error: ' + ErrorText);
+        // AC04: no structured reply.
+        Assert.AreEqual('', Detail, 'No structured reply: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains(NextStepTok), 'No nextStep in the error: ' + ErrorText);
         Assert.AreEqual(0, MockCalls(), 'No send without permission');
         Source.Get(SourceCodeTok);
         Assert.AreEqual(Source."Database Kind"::Unknown, Source."Database Kind", 'No partial update');
