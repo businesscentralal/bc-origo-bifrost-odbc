@@ -89,6 +89,11 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         if Source.Code = 'XODBCMCP' then begin
             if TryBlobFailureFixture(Source, Operation, Response) then
                 exit;
+            if IsResultLimitFixture(Operation, Request) then begin
+                // Issue 102: MCP evidence of the agent's HTTP 413 answer, recorded through the production classifier.
+                RelayTransport.NoteRelayHttp(true, 413);
+                Error('Simulated relay outcome');
+            end;
             if not Request.GetBoolean('readOnly') then
                 Error('The MCP fixture requires readOnly=true.');
             if (Operation = 'Query') and not Request.Contains('databaseInfo') then begin
@@ -133,6 +138,21 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
             exit;
         end;
         Response := Reply.Clone().AsObject();
+    end;
+
+    local procedure IsResultLimitFixture(Operation: Text; Request: JsonObject): Boolean
+    var
+        Token: JsonToken;
+    begin
+        case Operation of
+            'Query':
+                exit(Request.GetText('query') = 'SELECT id FROM XLimitEvidence');
+            'GetSchema':
+                if Request.Get('objectFilter', Token) then
+                    if Token.IsValue() then
+                        exit(Token.AsValue().AsText() = 'XLimitEvidence');
+        end;
+        exit(false);
     end;
 
     local procedure TryBlobFailureFixture(Source: Record "ODBC Source ori"; Operation: Text; var Response: JsonObject): Boolean
