@@ -22,9 +22,15 @@ Administrators use these checks when setup validation or a read fails. Record th
 | Blob access was refused (HTTP 401/403) | Check that the stored account key or SAS matches the authentication type, has read and delete permissions, and has not expired. Use the container card's **Set secret** action to correct it. |
 | Blob container or response file was not found (HTTP 404) | Check that Business Central and the agent use the same storage account and container and that the temporary response has not already been removed. |
 | No connection to the Blob service | Check outbound access, DNS and TLS. Retry only after connectivity is restored. |
+| The call to the Blob service could not be made from Business Central | Turn on Allow HttpClient Requests for the ODBC app (Extension Management > the ODBC app > Configure), then for System Application, which reads the blob. Then check the outbound rules of the environment. The app never changes the setting. |
+| The cause of the Blob failure could not be determined | Open Extension Management, choose System Application, then Configure, and turn on Allow HttpClient Requests; then turn it on for the ODBC app. After that check outbound access, DNS and TLS for the Blob service, then retry. The app never changes the setting. |
 | Another Blob transfer failure | Check the container configuration and service availability. The error includes HTTP status and a known storage error code when available. It never includes storage addresses, identifiers, credentials or response bodies. |
 | Blob cleanup failed | The read is refused rather than reported as successful. After access is restored, remove leftover responses through the app. When both read and cleanup fail, the original read reason is shown. |
 | Secret disappeared after using the dialog | Confirming an empty field removes it. Re-enter the protected value through its action; Cancel would have preserved the previous value. |
 | Help requires repository access | The unreleased app’s help is in this repository. Use an authorized repository account; there are no public-site ODBC pages yet. A new help file appears on main after merge. |
 
 Next: review the [glossary](glossary.md) or return to [setup](setup.md).
+
+### Telemetry
+
+`ODBC-0001` and `OnCallCompleted` include `responseTransport` (`inline`/`blob`) and `blobCleanup` (`none`/`deleted`/`failed`); these are metadata only, without file IDs, blob names, URLs, SQL or data.

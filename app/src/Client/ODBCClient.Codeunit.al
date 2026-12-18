@@ -265,6 +265,7 @@ codeunit 73741280 "ODBC Client ori"
         Success: Boolean;
         RowCount: Integer;
     begin
+        CallMetadata.Reset();
         BlobFailure.Reset();
         Clear(LastDatabaseInfo);
         StartedAt := CurrentDateTime();
@@ -399,18 +400,21 @@ codeunit 73741280 "ODBC Client ori"
         Dimensions.Add('rowCount', Format(RowCount, 0, 9));
         Dimensions.Add('durationMs', Format(Elapsed, 0, 9));
         Dimensions.Add('outcome', Format(Success, 0, 9));
+        Dimensions.Add('responseTransport', CallMetadata.ResponseTransport());
+        Dimensions.Add('blobCleanup', CallMetadata.BlobCleanup());
         Session.LogMessage('ODBC-0001', 'ODBC call completed', Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
         OnCallCompleted(Dimensions);
     end;
 
     /// <summary>Exposes the same metadata-only dimensions as the single telemetry event for an ODBC call.</summary>
-    /// <param name="Dimensions">Source code, operation, row count, duration and outcome; never SQL or credentials.</param>
+    /// <param name="Dimensions">Source code, operation, row count, duration, outcome, response transport and blob cleanup; never SQL, pointers, URLs or credentials.</param>
     [IntegrationEvent(false, false)]
     local procedure OnCallCompleted(Dimensions: Dictionary of [Text, Text])
     begin
     end;
 
     var
+        CallMetadata: Codeunit "ODBC Call Metadata ori";
         LastDatabaseInfo: JsonObject;
         ReadOnlyErr: Label 'The ODBC source %1 is read only. Execute is not allowed.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er eingöngu til lestrar. Execute er ekki leyft.';
         InvalidBlobDecodingErr: Label 'Enter a valid blobDecoding mode and column format.', Comment = 'is-IS=Sláðu inn gildan blobDecoding-ham og dálkasnið.';

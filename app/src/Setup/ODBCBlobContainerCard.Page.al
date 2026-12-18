@@ -21,7 +21,7 @@ page 73741271 "ODBC Blob Container Card ori"
                 Caption = 'General', Comment = 'is-IS=Almennt';
                 field("Code"; Rec."Code")
                 {
-                    ToolTip = 'Specifies the code of the blob container.', Comment = 'is-IS=Tilgreinir kóða blob-gámsins.';
+                    ToolTip = 'Specifies the code of the blob container. If a blob read fails, turn on Allow HttpClient Requests for System Application (Extension Management > System Application > Configure) and then for this app.', Comment = 'is-IS=Tilgreinir kóða blob-gámsins. Ef blob-lestur mistekst skaltu kveikja á Leyfa HttpClient-beiðnir fyrir System Application (Viðbótastjórnun > System Application > Setja upp) og síðan fyrir þetta forrit.';
                 }
                 field("Description"; Rec."Description")
                 {

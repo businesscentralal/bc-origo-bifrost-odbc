@@ -19,6 +19,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     var
         Success: Boolean;
     begin
+        CallMetadata.Reset();
         BlobFailure.Reset();
         Clear(RequestFileId);
         Clear(ResponseFileId);
@@ -35,6 +36,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     var
         Success: Boolean;
     begin
+        CallMetadata.Reset();
         BlobFailure.Reset();
         Clear(RequestFileId);
         Clear(ResponseFileId);
@@ -45,13 +47,17 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     local procedure Finish(Source: Record "ODBC Source ori"; Success: Boolean)
     var
         CleanupSucceeded: Boolean;
+        CleanupAttempted: Boolean;
         PrimaryFailure: Boolean;
         PrimaryStatus: Integer;
         PrimaryClass: Integer;
+        BlobName: Text;
         PrimaryCode: Text;
         Reason: Text;
         NextStep: Text;
     begin
+        CleanupAttempted := BlobTransport.TryGetResponseBlobName(RequestFileId, BlobName) or
+            BlobTransport.TryGetResponseBlobName(ResponseFileId, BlobName);
         PrimaryFailure := BlobFailure.GetDetails(PrimaryStatus, PrimaryCode, PrimaryClass);
         BlobFailure.Reset();
         if Source."Blob Container Code" <> '' then begin
@@ -59,6 +65,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
             CleanupSucceeded := BlobTransport.TryDelete(ResponseFileId) and CleanupSucceeded;
         end else
             CleanupSucceeded := true;
+        CallMetadata.RecordCleanup(CleanupAttempted, CleanupSucceeded);
         if not Success then begin
             // A cleanup failure must never replace the original read/relay failure.
             BlobFailure.Reset();
@@ -89,6 +96,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         if not Response.ReadFrom(ReplyBody) then
             Error(TransportErr);
         if Response.Contains('queryFileId') then begin
+            CallMetadata.MarkBlobResponse();
             if Source."Blob Container Code" = '' then
                 Error(TransportErr);
             ResponseFileId := Response.GetText('queryFileId');
@@ -222,6 +230,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     end;
 
     var
+        CallMetadata: Codeunit "ODBC Call Metadata ori";
         BlobFailure: Codeunit "ODBC Blob Failure ori";
         BlobTransport: Codeunit "ODBC Blob Transport ori";
         Envelope: Codeunit "ODBC Envelope ori";
