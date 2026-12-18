@@ -75,7 +75,16 @@ codeunit 73741291 "ODBC Message Handler ori"
         // Issue 92: the secret texts loaded for the check are cleared as soon as the response is sanitized.
         Secrets.ClearLoaded();
         if Response.Contains('invalidParameter') then begin
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Response.GetText('invalidParameter'), InvalidRequestLbl, ReadContractLbl);
+            if Response.GetText('invalidParameter') in ['format', 'contentType', 'failOnTruncate'] then
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Response.GetText('invalidParameter'), FormatInvalidLbl, FormatNextLbl)
+            else
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Response.GetText('invalidParameter'), InvalidRequestLbl, ReadContractLbl);
+            exit;
+        end;
+        if Response.Contains(RefusalTok) then begin
+            // Issue 61: format and failOnTruncate refusals are decided before ApplyOutput, so nothing is staged.
+            Token := Response.GetObject(RefusalTok).AsToken();
+            Refuse(Argument, Enum::"Bifrost Error Code ori".FromInteger(Token.AsObject().GetInteger('code')), Token.AsObject().GetText('parameter'), Token.AsObject().GetText('message'), Token.AsObject().GetText('nextStep'));
             exit;
         end;
         if Response.Contains(ScanBudgetMarkerTok) then begin
@@ -135,6 +144,8 @@ codeunit 73741291 "ODBC Message Handler ori"
         MaxBytes: BigInteger;
         StagingId: Guid;
     begin
+        if QueryFormat in [RawFormatTok, CsvFormatTok] then
+            exit(ApplyDocumentOutput(Source, Response, Argument));
         Content.Add('columns', Response.GetArray('columns'));
         Content.Add('rows', Response.GetArray('rows'));
         Content.WriteTo(ContentText);
@@ -160,6 +171,63 @@ codeunit 73741291 "ODBC Message Handler ori"
         Staged.Add('rowCount', Response.GetInteger('rowCount'));
         Staged.Add('columns', Response.GetArray('columns'));
         Staged.Add('contentType', StagedContentTypeTok);
+        Staged.Add('byteSize', ByteSize);
+        Staged.Add('truncated', Response.GetBoolean('truncated'));
+        if Response.Contains('databaseInfo') then
+            Staged.Add('databaseInfo', Response.GetObject('databaseInfo'));
+        if Response.Contains('blobDecoding') then
+            Staged.Add('blobDecoding', Response.GetText('blobDecoding'));
+        Response := Staged;
+        exit(true);
+    end;
+
+    /// <summary>Issue 61: stores the raw or CSV document built by TryExecute as UTF-8 bytes, nothing added, in one Blob Staging row.</summary>
+    /// <returns>False when the document exceeds the staging cap and an error was returned.</returns>
+    local procedure ApplyDocumentOutput(Source: Record "ODBC Source ori"; var Response: JsonObject; var Argument: Record "Message Argument ori"): Boolean
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        Staged: JsonObject;
+        OutStr: OutStream;
+        InStr: InStream;
+        FileName: Text;
+        MimeType: Text;
+        Extension: Text;
+        ByteSize: BigInteger;
+        MaxBytes: BigInteger;
+        StagingId: Guid;
+    begin
+        TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(DocumentText);
+        ByteSize := TempBlob.Length();
+        MaxBytes := MaxStagedBytes();
+        if ByteSize > MaxBytes then begin
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'format', StrSubstNo(TooLargeErr, ByteSize, MaxBytes), TooLargeNextStepLbl);
+            exit(false);
+        end;
+        if QueryFormat = CsvFormatTok then
+            Extension := CsvFormatTok
+        else
+            Extension := RawContentType;
+        case Extension of
+            'xml':
+                MimeType := XmlMimeTok;
+            CsvFormatTok:
+                MimeType := CsvMimeTok;
+            else
+                MimeType := StagedContentTypeTok;
+        end;
+        FileName := Source.Code + '-' + Format(CurrentDateTime(), 0, '<Year4><Month,2><Day,2><Hours24,2><Minutes,2><Seconds,2>') + '.' + Extension;
+        TempBlob.CreateInStream(InStr);
+        StagingId := BlobStaging.Create(InStr, FileName, CopyStr(MimeType, 1, 100), StagingSourceTok);
+        Staged.Add('status', 'Success');
+        Staged.Add('staged', true);
+        Staged.Add('stagingId', Format(StagingId, 0, 4).ToLower());
+        Staged.Add('format', QueryFormat);
+        Staged.Add('rowCount', Response.GetInteger('rowCount'));
+        if QueryFormat = CsvFormatTok then
+            Staged.Add('columns', Response.GetArray('columns'));
+        Staged.Add('contentType', MimeType);
         Staged.Add('byteSize', ByteSize);
         Staged.Add('truncated', Response.GetBoolean('truncated'));
         if Response.Contains('databaseInfo') then
@@ -447,7 +515,200 @@ codeunit 73741291 "ODBC Message Handler ori"
             if not Client.IsValidBlobDecoding(BlobDecoding) then
                 exit('blobDecoding');
         end;
+        exit(ParseFormat(Request, StageRequested));
+    end;
+
+    /// <summary>Issue 61: reads format (json, raw, csv), contentType (raw only: json, xml, csv) and failOnTruncate. raw and csv need output staged.</summary>
+    /// <returns>The invalid parameter name, or empty.</returns>
+    local procedure ParseFormat(Request: JsonObject; StageRequested: Boolean): Text
+    var
+        Token: JsonToken;
+        Serialized: Text;
+    begin
+        QueryFormat := JsonFormatTok;
+        RawContentType := '';
+        FailOnTruncate := false;
+        if Request.Get('format', Token) then begin
+            if not ReadString(Token, QueryFormat) then
+                exit('format');
+            if not (QueryFormat in [JsonFormatTok, RawFormatTok, CsvFormatTok]) then
+                exit('format');
+        end;
+        if Request.Get('contentType', Token) then begin
+            if QueryFormat <> RawFormatTok then
+                exit('contentType');
+            if not ReadString(Token, RawContentType) then
+                exit('contentType');
+            if not (RawContentType in ['json', 'xml', 'csv']) then
+                exit('contentType');
+        end else
+            if QueryFormat = RawFormatTok then
+                exit('contentType');
+        if (QueryFormat <> JsonFormatTok) and not StageRequested then
+            exit('format');
+        if Request.Get('failOnTruncate', Token) then begin
+            if not Token.IsValue() then
+                exit('failOnTruncate');
+            Token.WriteTo(Serialized);
+            if not (Serialized in ['true', 'false']) then
+                exit('failOnTruncate');
+            FailOnTruncate := Serialized = 'true';
+        end;
         exit('');
+    end;
+
+    /// <summary>Issue 61 ruling 1: LimitExceeded when failOnTruncate is true and rows were omitted locally or by the agent. Names maxRows or Row Cap and the effective cap.</summary>
+    /// <returns>True when the call is refused.</returns>
+    local procedure RefuseTruncated(Request: JsonObject; Reader: Codeunit "ODBC Reader ori"; MaxRows: Integer; var Response: JsonObject): Boolean
+    var
+        Message: Text;
+        Parameter: Text;
+    begin
+        if not (FailOnTruncate and Reader.IsTruncated()) then
+            exit(false);
+        if Reader.IsLocallyTruncated() then
+            Message := StrSubstNo(RowsOmittedErr, MaxRows);
+        if Reader.IsAgentTruncated() then begin
+            if Message <> '' then
+                Message += ' ';
+            Message += StrSubstNo(AgentTruncatedErr, MaxRows);
+        end;
+        if Request.Contains('maxRows') then
+            Parameter := 'maxRows'
+        else
+            Parameter := 'Row Cap';
+        AddRefusal(Response, Enum::"Bifrost Error Code ori"::LimitExceeded, Parameter, Message, TruncatedNextLbl);
+        exit(true);
+    end;
+
+    local procedure AddRefusal(var Response: JsonObject; ErrorCode: Enum "Bifrost Error Code ori"; Parameter: Text; Message: Text; NextStep: Text)
+    var
+        Refusal: JsonObject;
+    begin
+        Refusal.Add('code', ErrorCode.AsInteger());
+        Refusal.Add('parameter', Parameter);
+        Refusal.Add('message', Message);
+        Refusal.Add('nextStep', NextStep);
+        Response.Add(RefusalTok, Refusal);
+    end;
+
+    /// <summary>Issue 61 scope 2 and ruling 3: joins the text cells of the single column in result order. The concatenation must survive secret redaction unchanged.</summary>
+    /// <returns>False when a refusal was added to the response.</returns>
+    local procedure BuildRawDocument(Source: Record "ODBC Source ori"; Columns: List of [Text]; RawRows: JsonArray; var Response: JsonObject): Boolean
+    var
+        Builder: TextBuilder;
+        RowToken: JsonToken;
+        Cell: JsonToken;
+        Column: Text;
+        Piece: Text;
+        IsNull: Boolean;
+    begin
+        if Columns.Count() <> 1 then begin
+            AddRefusal(Response, Enum::"Bifrost Error Code ori"::InvalidParameter, 'format', RawColumnsErr, RawColumnsNextLbl);
+            exit(false);
+        end;
+        Columns.Get(1, Column);
+        foreach RowToken in RawRows do begin
+            IsNull := not RowToken.AsObject().Get(Column, Cell);
+            if not IsNull then
+                if Cell.IsValue() then
+                    IsNull := Cell.AsValue().IsNull();
+            if IsNull then begin
+                AddRefusal(Response, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'sql', RawNullErr, RawCellNextLbl);
+                exit(false);
+            end;
+            if not ReadString(Cell, Piece) then begin
+                AddRefusal(Response, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'sql', RawNotTextErr, RawCellNextLbl);
+                exit(false);
+            end;
+            Builder.Append(Piece);
+        end;
+        DocumentText := Builder.ToText();
+        if SafeText(Source, DocumentText) <> DocumentText then begin
+            DocumentText := '';
+            AddRefusal(Response, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'sql', RawRedactedErr, RawRedactedNextLbl);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>Issue 61 scope 4 and ruling 2: RFC 4180 CSV of the redacted rows, header from columns, CRLF after every record. JSON scalars as sent; objects and arrays refused.</summary>
+    /// <returns>False when a refusal was added to the response.</returns>
+    local procedure BuildCsvDocument(Columns: JsonArray; Rows: JsonArray; var Response: JsonObject): Boolean
+    var
+        Builder: TextBuilder;
+        RowToken: JsonToken;
+        ColumnToken: JsonToken;
+        Cell: JsonToken;
+        Field: Text;
+        CrLf: Text[2];
+        First: Boolean;
+    begin
+        CrLf[1] := 13;
+        CrLf[2] := 10;
+        First := true;
+        foreach ColumnToken in Columns do begin
+            if not First then
+                Builder.Append(',');
+            Builder.Append(CsvQuote(ColumnToken.AsValue().AsText()));
+            First := false;
+        end;
+        Builder.Append(CrLf);
+        foreach RowToken in Rows do begin
+            First := true;
+            foreach ColumnToken in Columns do begin
+                if not First then
+                    Builder.Append(',');
+                First := false;
+                if RowToken.AsObject().Get(ColumnToken.AsValue().AsText(), Cell) then begin
+                    if not CsvField(Cell, Field) then begin
+                        AddRefusal(Response, Enum::"Bifrost Error Code ori"::PreconditionFailed, ColumnToken.AsValue().AsText(), StrSubstNo(CsvCellErr, ColumnToken.AsValue().AsText()), CsvCellNextLbl);
+                        exit(false);
+                    end;
+                    Builder.Append(Field);
+                end;
+            end;
+            Builder.Append(CrLf);
+        end;
+        DocumentText := Builder.ToText();
+        exit(true);
+    end;
+
+    local procedure CsvField(Cell: JsonToken; var Field: Text): Boolean
+    var
+        Serialized: Text;
+    begin
+        Field := '';
+        if not Cell.IsValue() then
+            exit(false);
+        if Cell.AsValue().IsNull() then
+            exit(true);
+        if ReadString(Cell, Field) then begin
+            Field := CsvQuote(Field);
+            exit(true);
+        end;
+        Cell.WriteTo(Serialized);
+        case Serialized of
+            'true', 'false':
+                Field := Serialized;
+            else
+                Field := Format(Cell.AsValue().AsDecimal(), 0, 9);
+        end;
+        exit(true);
+    end;
+
+    local procedure CsvQuote(Value: Text): Text
+    var
+        Quote: Text[1];
+        Special: Text[4];
+    begin
+        Quote := '"';
+        Special := ',"  ';
+        Special[3] := 13;
+        Special[4] := 10;
+        if DelChr(Value, '=', Special) = Value then
+            exit(Value);
+        exit(Quote + Value.Replace(Quote, Quote + Quote) + Quote);
     end;
 
     [TryFunction]
@@ -532,6 +793,8 @@ codeunit 73741291 "ODBC Message Handler ori"
                         exit;
                     end;
                     Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
+                    if RefuseTruncated(Request, Reader, MaxRows, Response) then
+                        exit;
                     while Reader.Read() do
                         RawRows.Add(Reader.GetRowJson());
                     // Issue 70: check the scan-work budget before any redaction work.
@@ -548,13 +811,24 @@ codeunit 73741291 "ODBC Message Handler ori"
                         Response.Add('blobDecoding', DecodingStatus);
                     foreach Column in Reader.GetColumns() do
                         Columns.Add(SafeText(Source, Column));
-                    foreach RowToken in RawRows do begin
-                        SanitizeRow(Source, RowToken, CleanToken);
-                        Items.Add(CleanToken);
-                    end;
+                    if QueryFormat = RawFormatTok then begin
+                        // Raw rows are never returned; the redaction check runs once on the concatenation.
+                        if not BuildRawDocument(Source, Reader.GetColumns(), RawRows, Response) then
+                            exit;
+                    end else
+                        foreach RowToken in RawRows do begin
+                            SanitizeRow(Source, RowToken, CleanToken);
+                            Items.Add(CleanToken);
+                        end;
+                    if QueryFormat = CsvFormatTok then
+                        if not BuildCsvDocument(Columns, Items, Response) then
+                            exit;
+                    if QueryFormat = RawFormatTok then
+                        Response.Add('rowCount', RawRows.Count())
+                    else
+                        Response.Add('rowCount', Items.Count());
                     Response.Add('columns', Columns);
                     Response.Add('rows', Items);
-                    Response.Add('rowCount', Items.Count());
                     Response.Add('truncated', Reader.IsTruncated());
                 end;
         end;
@@ -812,7 +1086,31 @@ codeunit 73741291 "ODBC Message Handler ori"
 
     var
         Secrets: Codeunit "ODBC Secret Mgt ori";
+        DocumentText: Text;
+        QueryFormat: Text;
+        RawContentType: Text;
+        FailOnTruncate: Boolean;
         ScanBudgetMarkerTok: Label 'scanBudgetExceeded', Locked = true;
+        RefusalTok: Label 'formatRefusal', Locked = true;
+        JsonFormatTok: Label 'json', Locked = true;
+        RawFormatTok: Label 'raw', Locked = true;
+        CsvFormatTok: Label 'csv', Locked = true;
+        XmlMimeTok: Label 'application/xml', Locked = true;
+        CsvMimeTok: Label 'text/csv', Locked = true;
+        FormatInvalidLbl: Label 'The output format is invalid. format is json (default), raw or csv, and raw and csv need output staged. contentType (json, xml or csv) is required with raw and refused otherwise. failOnTruncate is true or false.', Comment = 'is-IS=Úttakssniðið er ógilt. format er json (sjálfgefið), raw eða csv, og raw og csv þurfa output staged. contentType (json, xml eða csv) er skylda með raw og hafnað annars. failOnTruncate er true eða false.';
+        FormatNextLbl: Label 'Send "output":"staged" with format raw or csv, and contentType json, xml or csv only with raw, then retry.', Comment = 'is-IS=Sendu "output":"staged" með format raw eða csv, og contentType json, xml eða csv aðeins með raw, og reyndu aftur.';
+        RowsOmittedErr: Label 'Rows beyond the cap of %1 were omitted.', Comment = '%1 = effective row cap; is-IS=Línum umfram hámarkið %1 var sleppt.';
+        AgentTruncatedErr: Label 'The agent reported a truncated result (requested cap %1).', Comment = '%1 = effective row cap; is-IS=Miðlarinn tilkynnti stytta niðurstöðu (umbeðið hámark %1).';
+        TruncatedNextLbl: Label 'Filter the SELECT, lower the volume or raise the source Row Cap, then retry.', Comment = 'is-IS=Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.';
+        RawColumnsErr: Label 'format raw needs a result with exactly one column.', Comment = 'is-IS=format raw þarf niðurstöðu með nákvæmlega einum dálki.';
+        RawColumnsNextLbl: Label 'Select exactly one text column, for example SELECT ... FOR JSON PATH, FOR XML PATH or STRING_AGG, or use format csv, then retry.', Comment = 'is-IS=Veldu nákvæmlega einn textadálk, til dæmis SELECT ... FOR JSON PATH, FOR XML PATH eða STRING_AGG, eða notaðu format csv, og reyndu aftur.';
+        RawNullErr: Label 'format raw: a piece of the result is NULL.', Comment = 'is-IS=format raw: hluti niðurstöðunnar er NULL.';
+        RawNotTextErr: Label 'format raw: a piece of the result is not text.', Comment = 'is-IS=format raw: hluti niðurstöðunnar er ekki texti.';
+        RawCellNextLbl: Label 'Return the document as text only, for example with ISNULL or CAST to text in the SELECT, or send blobDecoding {"mode":"none"}, then retry.', Comment = 'is-IS=Skilaðu skjalinu eingöngu sem texta, til dæmis með ISNULL eða CAST í texta í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"}, og reyndu aftur.';
+        RawRedactedErr: Label 'format raw: the result contains a stored connection secret, so it cannot be staged byte for byte.', Comment = 'is-IS=format raw: niðurstaðan inniheldur vistað tengileyndarmál og er því ekki hægt að vista hana bæti fyrir bæti.';
+        RawRedactedNextLbl: Label 'Leave the secret out of the SELECT, or use format json or csv, which redact it, then retry.', Comment = 'is-IS=Slepptu leyndarmálinu í SELECT-setningunni, eða notaðu format json eða csv sem fjarlægja það, og reyndu aftur.';
+        CsvCellErr: Label 'format csv: column %1 holds an object or array, not a single value.', Comment = '%1 = column name; is-IS=format csv: dálkur %1 inniheldur hlut eða fylki, ekki stakt gildi.';
+        CsvCellNextLbl: Label 'CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.', Comment = 'is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.';
         ScannedCharacters: BigInteger;
         ScanBudgetErr: Label 'The query result has too much text to check for stored secrets within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.';
         ScanBudgetNextLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Comment = 'is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.';

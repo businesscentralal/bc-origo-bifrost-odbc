@@ -5,7 +5,10 @@ codeunit 73741293 "ODBC Read Statement ori"
 {
     Access = Internal;
 
-    /// <summary>Checks a SELECT without comments, statement delimiters, write keywords or SELECT INTO.</summary>
+    var
+        PendingFor: Boolean;
+
+    /// <summary>Checks a SELECT without comments, statement delimiters, write keywords or SELECT INTO. FOR is accepted only directly before JSON or XML.</summary>
     /// <param name="SQL">Untrusted SQL, never logged or echoed in an error.</param>
     /// <param name="ParameterCount">Number of positional parameter values.</param>
     /// <returns>True for a bounded single SELECT whose placeholders match its parameters.</returns>
@@ -23,6 +26,7 @@ codeunit 73741293 "ODBC Read Statement ori"
             exit(false);
         Depth := 0;
         FirstWord := true;
+        PendingFor := false;
         Index := 1;
         while Index <= StrLen(SQL) do begin
             Character := CopyStr(SQL, Index, 1);
@@ -85,7 +89,7 @@ codeunit 73741293 "ODBC Read Statement ori"
                 end;
             Index += 1;
         end;
-        exit(AcceptWord(Word, FirstWord, Depth) and not FirstWord and (Quote = '') and (Depth = 0) and (Placeholders = ParameterCount));
+        exit(AcceptWord(Word, FirstWord, Depth) and not PendingFor and not FirstWord and (Quote = '') and (Depth = 0) and (Placeholders = ParameterCount));
     end;
 
     local procedure AcceptWord(var Word: Text; var FirstWord: Boolean; Depth: Integer): Boolean
@@ -100,13 +104,22 @@ codeunit 73741293 "ODBC Read Statement ori"
             FirstWord := false;
             exit(Keyword = 'SELECT');
         end;
+        // Issue 61: FOR is accepted only as FOR JSON or FOR XML (read-only result shaping); FOR UPDATE, FOR BROWSE and every other use stay refused.
+        if PendingFor then begin
+            PendingFor := false;
+            exit(Keyword in ['JSON', 'XML']);
+        end;
+        if Keyword = 'FOR' then begin
+            PendingFor := true;
+            exit(true);
+        end;
         if (Keyword = 'SELECT') and (Depth = 0) then
             exit(false);
         case Keyword of
             'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'EXEC', 'EXECUTE',
             'GRANT', 'REVOKE', 'DENY', 'INTO', 'CALL', 'COPY', 'LOAD', 'OUTFILE', 'DUMPFILE', 'REPLACE',
             'ATTACH', 'DETACH', 'PRAGMA', 'VACUUM', 'ANALYZE', 'SET', 'USE', 'COMMIT', 'ROLLBACK', 'BEGIN',
-            'OPENROWSET', 'OPENQUERY', 'OPENDATASOURCE', 'NEXTVAL', 'FOR', 'LOCK', 'UNLOCK':
+            'OPENROWSET', 'OPENQUERY', 'OPENDATASOURCE', 'NEXTVAL', 'LOCK', 'UNLOCK':
                 exit(false);
         end;
         exit(true);

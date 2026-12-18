@@ -23,6 +23,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Test codeunit | 98164 | ODBC Blob Failure Tst ori |
 | Codeunit | 73741264 | ODBC Blob Key Parser ori |
 | Test codeunit | 98165 | ODBC Blob Key Tst ori |
+| Test codeunit | 98172 | ODBC Query Format Tst ori (#61 format raw/csv, failOnTruncate) |
 | Permission set | 73741261 | BIFROST ODBC ori |
 | Permission set | 73741262 | BIFROST ODBCFull ori |
 | Permission set | 73741263 | BIFROST ODBCRead ori |

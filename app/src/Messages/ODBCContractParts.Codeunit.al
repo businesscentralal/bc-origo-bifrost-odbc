@@ -45,6 +45,16 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Parameter.Add('enum', OutputValues());
             Parameter.Add('default', 'inline');
             Result.Add(Parameter);
+            Parameter := Contracts.Parameter('format', 'string', false, FormatParamLbl);
+            Parameter.Add('enum', FormatValues());
+            Parameter.Add('default', 'json');
+            Result.Add(Parameter);
+            Parameter := Contracts.Parameter('contentType', 'string', false, ContentTypeParamLbl);
+            Parameter.Add('enum', RawContentTypeValues());
+            Result.Add(Parameter);
+            Parameter := Contracts.Parameter('failOnTruncate', 'boolean', false, FailOnTruncateParamLbl);
+            Parameter.Add('default', false);
+            Result.Add(Parameter);
         end;
     end;
 
@@ -99,9 +109,10 @@ codeunit 73741292 "ODBC Contract Parts ori"
                     Fields.Add(Contracts.ResponseField('stagingId', 'string', StagingIdFieldLbl));
                     Fields.Add(Contracts.ResponseField('contentType', 'string', ContentTypeFieldLbl));
                     Fields.Add(Contracts.ResponseField('byteSize', 'integer', ByteSizeFieldLbl));
+                    Fields.Add(Contracts.ResponseField('format', 'string', FormatFieldLbl));
                     Fields.Add(Contracts.ResponseField('columns', 'array', 'Column names in reader order, also present for an empty result.'));
                     Fields.Add(Contracts.ResponseField('rows', 'array', RowsFieldLbl));
-                    Fields.Add(Contracts.ResponseField('rowCount', 'integer', 'Retained rows, no greater than maxRows or source Row Cap.'));
+                    Fields.Add(Contracts.ResponseField('rowCount', 'integer', 'Retained rows, no greater than maxRows or source Row Cap. For format raw: the number of pieces joined.'));
                     Fields.Add(Contracts.ResponseField('truncated', 'boolean', 'True when the agent or BC omitted rows.'));
                 end;
         end;
@@ -131,6 +142,9 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, StagedMissingWhenLbl, StagedMissingFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, StagedLimitWhenLbl, StagedLimitFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, ScanBudgetWhenLbl, ScanBudgetFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, FormatInvalidWhenLbl, FormatInvalidFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, TruncatedWhenLbl, TruncatedFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, DocumentCellWhenLbl, DocumentCellFixLbl));
         end;
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Source blocked, invalid setup, agent unavailable or malformed agent result. Blob failures distinguish access refused (401/403), missing container or response (404), no connection and other failures; available HTTP status and known storage error codes are included without storage identifiers. When the call could not be made or its cause could not be determined, the Allow HttpClient Requests setting is the first suspect.', 'Follow the returned nextStep: check blob read/delete rights and expiry, matching storage configuration or connectivity. When a Blob read fails and the call could not be made or its cause could not be determined, turn on Allow HttpClient Requests for System Application (Extension Management > System Application > Configure), then for the ODBC app, then check outbound access, DNS and TLS. The app never changes the setting. Other failures require checking source setup and agent availability.'));
     end;
@@ -172,9 +186,24 @@ codeunit 73741292 "ODBC Contract Parts ori"
                     Result.Add(Contracts.Example(StrSubstNo(AgentPrerequisiteLbl, BlobExampleLbl), '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT Note FROM Notes","blobDecoding":{"mode":"listed","columns":{"Note":"binarywriter-text"}}}}', '{"status":"Success","blobDecoding":"supported","rows":[{"Note":{"kind":"text","encoding":"nav-compressed+binarywriter-utf8","text":"Hello!","bytes":7}}]}'));
                     Result.Add(Contracts.Example(StrSubstNo(AgentPrerequisiteLbl, StagedInputExampleLbl), '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id FROM Documents WHERE checksum = sha256(?)","parameters":[{"stagingId":"9b2e4c1a-5d6f-4a7b-8c9d-0e1f2a3b4c5d","as":"binary"}]}}', '{"status":"Success","staged":false,"columns":["id"],"rows":[{"id":12}],"rowCount":1,"truncated":false}'));
                     Result.Add(Contracts.Example(StrSubstNo(AgentPrerequisiteLbl, StagedSqlExampleLbl), '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sqlStagingId":"3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f","parameters":[2026]}}', '{"status":"Success","staged":false,"columns":["year","total"],"rows":[{"year":2026,"total":1250.5}],"rowCount":1,"truncated":false}'));
+                    Result.Add(Contracts.Example(StrSubstNo(AgentPrerequisiteLbl, RawExampleLbl), '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id, name FROM Products FOR JSON PATH","output":"staged","format":"raw","contentType":"json","failOnTruncate":true}}', '{"status":"Success","staged":true,"stagingId":"5d6e7f80-91a2-4b3c-8d4e-5f6a7b8c9d0e","format":"raw","rowCount":3,"contentType":"application/json","byteSize":5873,"truncated":false}'));
                     Result.Add(Contracts.Example(StrSubstNo(AgentPrerequisiteLbl, StagedExampleLbl), '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id, name FROM Products","maxRows":5000,"output":"staged"}}', '{"status":"Success","staged":true,"stagingId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","rowCount":5000,"columns":["id","name"],"contentType":"application/json","byteSize":181234,"truncated":false}'));
                 end;
         end;
+    end;
+
+    local procedure FormatValues() Values: JsonArray
+    begin
+        Values.Add('json');
+        Values.Add('raw');
+        Values.Add('csv');
+    end;
+
+    local procedure RawContentTypeValues() Values: JsonArray
+    begin
+        Values.Add('json');
+        Values.Add('xml');
+        Values.Add('csv');
     end;
 
     /// <summary>Declares how a later Orchestrator playbook step uses a staged result.</summary>
@@ -214,8 +243,8 @@ codeunit 73741292 "ODBC Contract Parts ori"
         OutputParamLbl: Label 'inline (default) returns rows in the response; a result larger than the source Inline Result Limit (KB) is staged automatically. staged always stores the full result as one Blob Staging row and returns its stagingId. Nothing is truncated beyond maxRows.', Comment = 'is-IS=inline (sjálfgefið) skilar línum í svarinu; niðurstaða sem er stærri en Hámark beinnar niðurstöðu (KB) uppsprettunnar er sjálfkrafa vistuð í Blob Staging. staged vistar alltaf alla niðurstöðuna sem eina Blob Staging-línu og skilar stagingId hennar. Ekkert er stytt umfram maxRows.';
         StagedFieldLbl: Label 'True when the result was stored in Blob Staging (output staged, or inline above the source limit); then rows is absent. False for an inline result.', Comment = 'is-IS=Satt þegar niðurstaðan var vistuð í Blob Staging (output staged, eða inline yfir hámarki uppsprettu); þá vantar rows. Ósatt fyrir beina niðurstöðu.';
         StagingIdFieldLbl: Label 'Staged only. SystemId of the Blob Staging row in the current company, readable only by the user who ran the query. Pass it to a later step as stagingId, for example @10.stagingId in an Orchestrator playbook.', Comment = 'is-IS=Aðeins við vistun. SystemId Blob Staging-línunnar í núverandi fyrirtæki, aðeins læsileg þeim notanda sem keyrði fyrirspurnina. Sendu hana í síðara skref sem stagingId, t.d. @10.stagingId í Orchestrator-leikbók.';
-        ContentTypeFieldLbl: Label 'Staged only. Always application/json. The staged content is {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64 unless blobDecoding is enabled.', Comment = 'is-IS=Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.';
-        ByteSizeFieldLbl: Label 'Staged only. Size of the staged UTF-8 JSON in bytes.', Comment = 'is-IS=Aðeins við vistun. Stærð vistaðs UTF-8 JSON í bætum.';
+        ContentTypeFieldLbl: Label 'Staged only. format json: application/json, content {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64 unless blobDecoding is enabled. format raw: the type of contentType (application/json, application/xml or text/csv). format csv: text/csv.', Comment = 'is-IS=Aðeins við vistun. format json: application/json, efni {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt. format raw: tegund contentType (application/json, application/xml eða text/csv). format csv: text/csv.';
+        ByteSizeFieldLbl: Label 'Staged only. Size of the staged UTF-8 bytes; for raw exactly the joined text, no byte order mark or line break added.', Comment = 'is-IS=Aðeins við vistun. Stærð vistaðra UTF-8 bæta; fyrir raw nákvæmlega samskeytti textinn, án bætaraðarmerkis eða línuskila.';
         RowsFieldLbl: Label 'Inline only. Objects keyed by column name; scalar JSON types and null are preserved; binary columns are base64 unless blobDecoding is enabled.', Comment = 'is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.';
         LimitErrorWhenLbl: Label 'The result is larger than the Blob Staging limit of 25 MB (26214400 bytes). The message names the size and the limit.', Comment = 'is-IS=Niðurstaðan er stærri en 25 MB (26214400 bæta) hámark Blob Staging. Skilaboðin nefna stærðina og hámarkið.';
         LimitErrorFixLbl: Label 'Lower maxRows or filter the SELECT with a WHERE clause or fewer columns, then retry.', Comment = 'is-IS=Lækkaðu maxRows eða síaðu SELECT-setninguna með WHERE-skilyrði eða færri dálkum og reyndu aftur.';
@@ -231,6 +260,17 @@ codeunit 73741292 "ODBC Contract Parts ori"
         ScanBudgetFixLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Locked = true;
         StagedInputExampleLbl: Label 'Bind a staged file as a binary parameter', Comment = 'is-IS=Binda vistaða skrá sem tvíundarstika';
         StagedSqlExampleLbl: Label 'Run long SQL text from Blob Staging', Comment = 'is-IS=Keyra langan SQL-texta úr Blob Staging';
+        RawExampleLbl: Label 'Stage a FOR JSON document byte for byte', Comment = 'is-IS=Vista FOR JSON-skjal bæti fyrir bæti';
+        FormatParamLbl: Label 'Staged output only. json (default) stores {"columns":[...],"rows":[...]} as today. raw stores the single text column of the result, all rows joined in result order (the pieces SQL Server splits FOR JSON, FOR XML or STRING_AGG into), as UTF-8 bytes with nothing added; it needs exactly one column and text cells only (no NULL, number, boolean or decoded binary object), and refuses a result that contains a stored connection secret instead of altering it. csv stores RFC 4180 UTF-8 CSV with a header row of column names, CRLF after every record, strings as sent (ISO dates pass through unchanged), invariant numbers, true/false, NULL and empty text as an empty field; an object or array cell is refused. raw and csv need output staged.', Comment = 'is-IS=Aðeins vistað úttak. json (sjálfgefið) vistar {"columns":[...],"rows":[...]} eins og áður. raw vistar einn textadálk niðurstöðunnar, allar línur samskeyttar í röð niðurstöðunnar (hlutana sem SQL Server skiptir FOR JSON, FOR XML eða STRING_AGG í), sem UTF-8 bæti án viðbóta; það krefst nákvæmlega eins dálks og eingöngu textahólfa (engin NULL, tala, sanngildi eða afkóðaður tvíundarhlutur), og hafnar niðurstöðu sem inniheldur vistað tengileyndarmál í stað þess að breyta henni. csv vistar RFC 4180 UTF-8 CSV með hauslínu dálkaheita, CRLF eftir hverja færslu, strengi eins og þeir berast (ISO-dagsetningar óbreyttar), tölur á óháðu sniði, true/false, NULL og tóman texta sem tómt svæði; hólfi með hlut eða fylki er hafnað. raw og csv þurfa output staged.';
+        ContentTypeParamLbl: Label 'Required with format raw and refused otherwise: json, xml or csv. Sets the staged content type (application/json, application/xml, text/csv) and the file name <source>-<yyyyMMddHHmmss>.<json|xml|csv>.', Comment = 'is-IS=Skylda með format raw og hafnað annars: json, xml eða csv. Ákveður efnistegund vistunar (application/json, application/xml, text/csv) og skráarheitið <source>-<yyyyMMddHHmmss>.<json|xml|csv>.';
+        FailOnTruncateParamLbl: Label 'Default false. true refuses a truncated result with LimitExceeded and stages nothing, so a partial import is never mistaken for a complete one. A result is truncated only when rows were left out: a row beyond maxRows or the source Row Cap existed, or the agent reported truncated. Exactly the cap without the agent flag is complete. Limits per call: about 4 MiB of rows from the agent, 25 MB staged, Row Cap rows.', Comment = 'is-IS=Sjálfgefið false. true hafnar styttri niðurstöðu með LimitExceeded og vistar ekkert, svo að hlutainnlestur sé aldrei tekinn fyrir heilan. Niðurstaða er stytt aðeins þegar línum var sleppt: lína umfram maxRows eða línuhámark uppsprettu var til, eða miðlarinn tilkynnti truncated. Nákvæmlega hámarkið án merkis miðlarans er heil niðurstaða. Hámörk í hverju kalli: um 4 MiB af línum frá miðlaranum, 25 MB vistað, línuhámark uppsprettu.';
+        FormatFieldLbl: Label 'Staged raw or csv only. The format that was staged.', Comment = 'is-IS=Aðeins vistað raw eða csv. Sniðið sem var vistað.';
+        FormatInvalidWhenLbl: Label 'format is not json, raw or csv; raw or csv without output staged; contentType missing or unknown with raw, or sent with another format; failOnTruncate not a boolean; or format raw with a result that does not have exactly one column.', Comment = 'is-IS=format er ekki json, raw eða csv; raw eða csv án output staged; contentType vantar eða er óþekkt með raw, eða sent með öðru sniði; failOnTruncate er ekki sanngildi; eða format raw með niðurstöðu sem hefur ekki nákvæmlega einn dálk.';
+        FormatInvalidFixLbl: Label 'Send "output":"staged" with format raw or csv, contentType json, xml or csv only with raw, and select exactly one text column for raw.', Comment = 'is-IS=Sendu "output":"staged" með format raw eða csv, contentType json, xml eða csv aðeins með raw, og veldu nákvæmlega einn textadálk fyrir raw.';
+        TruncatedWhenLbl: Label 'failOnTruncate is true and rows were left out. Parameter maxRows when sent, otherwise Row Cap. The message names the cause and the effective cap. Nothing is staged.', Comment = 'is-IS=failOnTruncate er true og línum var sleppt. Stikinn maxRows ef hann var sendur, annars Row Cap. Skilaboðin nefna orsökina og virka hámarkið. Ekkert er vistað.';
+        TruncatedFixLbl: Label 'Filter the SELECT, lower the volume or raise the source Row Cap, then retry.', Comment = 'is-IS=Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.';
+        DocumentCellWhenLbl: Label 'format raw: a NULL or non-text piece, or a stored connection secret in the result. format csv: an object or array cell; the message names the column. Nothing is staged.', Comment = 'is-IS=format raw: NULL eða hluti sem er ekki texti, eða vistað tengileyndarmál í niðurstöðunni. format csv: hólf með hlut eða fylki; skilaboðin nefna dálkinn. Ekkert er vistað.';
+        DocumentCellFixLbl: Label 'CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.', Comment = 'is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.';
         StagedExampleLbl: Label 'Stage a large result', Comment = 'is-IS=Vista stóra niðurstöðu';
         WorkflowQueryStepLbl: Label 'Step 10: run the query with output staged. Set Result Log Paths to stagingId>stagingId so step 20 can read @10.stagingId.', Comment = 'is-IS=Skref 10: keyrðu fyrirspurnina með output staged. Stilltu Niðurstöðuskráningarslóðir á stagingId>stagingId svo skref 20 geti lesið @10.stagingId.';
         WorkflowConsumerStepLbl: Label 'Step 20: pass "stagingId": "@10.stagingId" to any type that takes a stagingId, for example to store the result as a memory.', Comment = 'is-IS=Skref 20: sendu "stagingId": "@10.stagingId" í hvaða tegund sem tekur stagingId, t.d. til að vista niðurstöðuna sem minni.';

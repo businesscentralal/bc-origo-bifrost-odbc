@@ -586,15 +586,15 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 176122401" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Staged only. Size of the staged UTF-8 JSON in bytes.</source>
-          <target>Aðeins við vistun. Stærð vistaðs UTF-8 JSON í bætum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. Stærð vistaðs UTF-8 JSON í bætum.</note>
+          <source>Staged only. Size of the staged UTF-8 bytes; for raw exactly the joined text, no byte order mark or line break added.</source>
+          <target>Aðeins við vistun. Stærð vistaðra UTF-8 bæta; fyrir raw nákvæmlega samskeytti textinn, án bætaraðarmerkis eða línuskila.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. Stærð vistaðra UTF-8 bæta; fyrir raw nákvæmlega samskeytti textinn, án bætaraðarmerkis eða línuskila.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType ByteSizeFieldLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 842767075" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Staged only. Always application/json. The staged content is {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64 unless blobDecoding is enabled.</source>
-          <target>Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. Alltaf application/json. Vistað efni er {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt.</note>
+          <source>Staged only. format json: application/json, content {"columns":[...],"rows":[...]}, the same shape as inline output, with binary columns as base64 unless blobDecoding is enabled. format raw: the type of contentType (application/json, application/xml or text/csv). format csv: text/csv.</source>
+          <target>Aðeins við vistun. format json: application/json, efni {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt. format raw: tegund contentType (application/json, application/xml eða text/csv). format csv: text/csv.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins við vistun. format json: application/json, efni {"columns":[...],"rows":[...]}, sama lögun og bein niðurstaða, með tvíundardálka sem base64 nema blobDecoding sé virkt. format raw: tegund contentType (application/json, application/xml eða text/csv). format csv: text/csv.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType ContentTypeFieldLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1108126739" size-unit="char" translate="yes" xml:space="preserve">
@@ -1556,6 +1556,156 @@
           <target>Bifröst - ODBC (lestur)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (lestur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCRead ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 501750544" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Required with format raw and refused otherwise: json, xml or csv. Sets the staged content type (application/json, application/xml, text/csv) and the file name &lt;source&gt;-&lt;yyyyMMddHHmmss&gt;.&lt;json|xml|csv&gt;.</source>
+          <target>Skylda með format raw og hafnað annars: json, xml eða csv. Ákveður efnistegund vistunar (application/json, application/xml, text/csv) og skráarheitið &lt;source&gt;-&lt;yyyyMMddHHmmss&gt;.&lt;json|xml|csv&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skylda með format raw og hafnað annars: json, xml eða csv. Ákveður efnistegund vistunar (application/json, application/xml, text/csv) og skráarheitið &lt;source&gt;-&lt;yyyyMMddHHmmss&gt;.&lt;json|xml|csv&gt;.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType ContentTypeParamLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 304198848" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.</source>
+          <target>Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType DocumentCellFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 484560697" size-unit="char" translate="yes" xml:space="preserve">
+          <source>format raw: a NULL or non-text piece, or a stored connection secret in the result. format csv: an object or array cell; the message names the column. Nothing is staged.</source>
+          <target>format raw: NULL eða hluti sem er ekki texti, eða vistað tengileyndarmál í niðurstöðunni. format csv: hólf með hlut eða fylki; skilaboðin nefna dálkinn. Ekkert er vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=format raw: NULL eða hluti sem er ekki texti, eða vistað tengileyndarmál í niðurstöðunni. format csv: hólf með hlut eða fylki; skilaboðin nefna dálkinn. Ekkert er vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType DocumentCellWhenLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 164530716" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Default false. true refuses a truncated result with LimitExceeded and stages nothing, so a partial import is never mistaken for a complete one. A result is truncated only when rows were left out: a row beyond maxRows or the source Row Cap existed, or the agent reported truncated. Exactly the cap without the agent flag is complete. Limits per call: about 4 MiB of rows from the agent, 25 MB staged, Row Cap rows.</source>
+          <target>Sjálfgefið false. true hafnar styttri niðurstöðu með LimitExceeded og vistar ekkert, svo að hlutainnlestur sé aldrei tekinn fyrir heilan. Niðurstaða er stytt aðeins þegar línum var sleppt: lína umfram maxRows eða línuhámark uppsprettu var til, eða miðlarinn tilkynnti truncated. Nákvæmlega hámarkið án merkis miðlarans er heil niðurstaða. Hámörk í hverju kalli: um 4 MiB af línum frá miðlaranum, 25 MB vistað, línuhámark uppsprettu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið false. true hafnar styttri niðurstöðu með LimitExceeded og vistar ekkert, svo að hlutainnlestur sé aldrei tekinn fyrir heilan. Niðurstaða er stytt aðeins þegar línum var sleppt: lína umfram maxRows eða línuhámark uppsprettu var til, eða miðlarinn tilkynnti truncated. Nákvæmlega hámarkið án merkis miðlarans er heil niðurstaða. Hámörk í hverju kalli: um 4 MiB af línum frá miðlaranum, 25 MB vistað, línuhámark uppsprettu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType FailOnTruncateParamLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 3137153181" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Staged raw or csv only. The format that was staged.</source>
+          <target>Aðeins vistað raw eða csv. Sniðið sem var vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins vistað raw eða csv. Sniðið sem var vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType FormatFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2788055425" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send "output":"staged" with format raw or csv, contentType json, xml or csv only with raw, and select exactly one text column for raw.</source>
+          <target>Sendu "output":"staged" með format raw eða csv, contentType json, xml eða csv aðeins með raw, og veldu nákvæmlega einn textadálk fyrir raw.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu "output":"staged" með format raw eða csv, contentType json, xml eða csv aðeins með raw, og veldu nákvæmlega einn textadálk fyrir raw.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType FormatInvalidFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 4163242352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>format is not json, raw or csv; raw or csv without output staged; contentType missing or unknown with raw, or sent with another format; failOnTruncate not a boolean; or format raw with a result that does not have exactly one column.</source>
+          <target>format er ekki json, raw eða csv; raw eða csv án output staged; contentType vantar eða er óþekkt með raw, eða sent með öðru sniði; failOnTruncate er ekki sanngildi; eða format raw með niðurstöðu sem hefur ekki nákvæmlega einn dálk.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=format er ekki json, raw eða csv; raw eða csv án output staged; contentType vantar eða er óþekkt með raw, eða sent með öðru sniði; failOnTruncate er ekki sanngildi; eða format raw með niðurstöðu sem hefur ekki nákvæmlega einn dálk.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType FormatInvalidWhenLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 1634120026" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Staged output only. json (default) stores {"columns":[...],"rows":[...]} as today. raw stores the single text column of the result, all rows joined in result order (the pieces SQL Server splits FOR JSON, FOR XML or STRING_AGG into), as UTF-8 bytes with nothing added; it needs exactly one column and text cells only (no NULL, number, boolean or decoded binary object), and refuses a result that contains a stored connection secret instead of altering it. csv stores RFC 4180 UTF-8 CSV with a header row of column names, CRLF after every record, strings as sent (ISO dates pass through unchanged), invariant numbers, true/false, NULL and empty text as an empty field; an object or array cell is refused. raw and csv need output staged.</source>
+          <target>Aðeins vistað úttak. json (sjálfgefið) vistar {"columns":[...],"rows":[...]} eins og áður. raw vistar einn textadálk niðurstöðunnar, allar línur samskeyttar í röð niðurstöðunnar (hlutana sem SQL Server skiptir FOR JSON, FOR XML eða STRING_AGG í), sem UTF-8 bæti án viðbóta; það krefst nákvæmlega eins dálks og eingöngu textahólfa (engin NULL, tala, sanngildi eða afkóðaður tvíundarhlutur), og hafnar niðurstöðu sem inniheldur vistað tengileyndarmál í stað þess að breyta henni. csv vistar RFC 4180 UTF-8 CSV með hauslínu dálkaheita, CRLF eftir hverja færslu, strengi eins og þeir berast (ISO-dagsetningar óbreyttar), tölur á óháðu sniði, true/false, NULL og tóman texta sem tómt svæði; hólfi með hlut eða fylki er hafnað. raw og csv þurfa output staged.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins vistað úttak. json (sjálfgefið) vistar {"columns":[...],"rows":[...]} eins og áður. raw vistar einn textadálk niðurstöðunnar, allar línur samskeyttar í röð niðurstöðunnar (hlutana sem SQL Server skiptir FOR JSON, FOR XML eða STRING_AGG í), sem UTF-8 bæti án viðbóta; það krefst nákvæmlega eins dálks og eingöngu textahólfa (engin NULL, tala, sanngildi eða afkóðaður tvíundarhlutur), og hafnar niðurstöðu sem inniheldur vistað tengileyndarmál í stað þess að breyta henni. csv vistar RFC 4180 UTF-8 CSV með hauslínu dálkaheita, CRLF eftir hverja færslu, strengi eins og þeir berast (ISO-dagsetningar óbreyttar), tölur á óháðu sniði, true/false, NULL og tóman texta sem tómt svæði; hólfi með hlut eða fylki er hafnað. raw og csv þurfa output staged.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType FormatParamLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 1454174338" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stage a FOR JSON document byte for byte</source>
+          <target>Vista FOR JSON-skjal bæti fyrir bæti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vista FOR JSON-skjal bæti fyrir bæti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType RawExampleLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2154318585" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Filter the SELECT, lower the volume or raise the source Row Cap, then retry.</source>
+          <target>Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType TruncatedFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 3985236008" size-unit="char" translate="yes" xml:space="preserve">
+          <source>failOnTruncate is true and rows were left out. Parameter maxRows when sent, otherwise Row Cap. The message names the cause and the effective cap. Nothing is staged.</source>
+          <target>failOnTruncate er true og línum var sleppt. Stikinn maxRows ef hann var sendur, annars Row Cap. Skilaboðin nefna orsökina og virka hámarkið. Ekkert er vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=failOnTruncate er true og línum var sleppt. Stikinn maxRows ef hann var sendur, annars Row Cap. Skilaboðin nefna orsökina og virka hámarkið. Ekkert er vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType TruncatedWhenLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 684632178" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The agent reported a truncated result (requested cap %1).</source>
+          <target>Miðlarinn tilkynnti stytta niðurstöðu (umbeðið hámark %1).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = effective row cap; is-IS=Miðlarinn tilkynnti stytta niðurstöðu (umbeðið hámark %1).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType AgentTruncatedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1855012903" size-unit="char" translate="yes" xml:space="preserve">
+          <source>format csv: column %1 holds an object or array, not a single value.</source>
+          <target>format csv: dálkur %1 inniheldur hlut eða fylki, ekki stakt gildi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = column name; is-IS=format csv: dálkur %1 inniheldur hlut eða fylki, ekki stakt gildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType CsvCellErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3448558111" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.</source>
+          <target>Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType CsvCellNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1725582836" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The output format is invalid. format is json (default), raw or csv, and raw and csv need output staged. contentType (json, xml or csv) is required with raw and refused otherwise. failOnTruncate is true or false.</source>
+          <target>Úttakssniðið er ógilt. format er json (sjálfgefið), raw eða csv, og raw og csv þurfa output staged. contentType (json, xml eða csv) er skylda með raw og hafnað annars. failOnTruncate er true eða false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úttakssniðið er ógilt. format er json (sjálfgefið), raw eða csv, og raw og csv þurfa output staged. contentType (json, xml eða csv) er skylda með raw og hafnað annars. failOnTruncate er true eða false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType FormatInvalidLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 4063910082" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send "output":"staged" with format raw or csv, and contentType json, xml or csv only with raw, then retry.</source>
+          <target>Sendu "output":"staged" með format raw eða csv, og contentType json, xml eða csv aðeins með raw, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu "output":"staged" með format raw eða csv, og contentType json, xml eða csv aðeins með raw, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType FormatNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 173222929" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Return the document as text only, for example with ISNULL or CAST to text in the SELECT, or send blobDecoding {"mode":"none"}, then retry.</source>
+          <target>Skilaðu skjalinu eingöngu sem texta, til dæmis með ISNULL eða CAST í texta í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"}, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skilaðu skjalinu eingöngu sem texta, til dæmis með ISNULL eða CAST í texta í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"}, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RawCellNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1848491704" size-unit="char" translate="yes" xml:space="preserve">
+          <source>format raw needs a result with exactly one column.</source>
+          <target>format raw þarf niðurstöðu með nákvæmlega einum dálki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=format raw þarf niðurstöðu með nákvæmlega einum dálki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RawColumnsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1860869280" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select exactly one text column, for example SELECT ... FOR JSON PATH, FOR XML PATH or STRING_AGG, or use format csv, then retry.</source>
+          <target>Veldu nákvæmlega einn textadálk, til dæmis SELECT ... FOR JSON PATH, FOR XML PATH eða STRING_AGG, eða notaðu format csv, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu nákvæmlega einn textadálk, til dæmis SELECT ... FOR JSON PATH, FOR XML PATH eða STRING_AGG, eða notaðu format csv, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RawColumnsNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 96040907" size-unit="char" translate="yes" xml:space="preserve">
+          <source>format raw: a piece of the result is not text.</source>
+          <target>format raw: hluti niðurstöðunnar er ekki texti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=format raw: hluti niðurstöðunnar er ekki texti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RawNotTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 2953030158" size-unit="char" translate="yes" xml:space="preserve">
+          <source>format raw: a piece of the result is NULL.</source>
+          <target>format raw: hluti niðurstöðunnar er NULL.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=format raw: hluti niðurstöðunnar er NULL.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RawNullErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 2419716447" size-unit="char" translate="yes" xml:space="preserve">
+          <source>format raw: the result contains a stored connection secret, so it cannot be staged byte for byte.</source>
+          <target>format raw: niðurstaðan inniheldur vistað tengileyndarmál og er því ekki hægt að vista hana bæti fyrir bæti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=format raw: niðurstaðan inniheldur vistað tengileyndarmál og er því ekki hægt að vista hana bæti fyrir bæti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RawRedactedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3139853687" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Leave the secret out of the SELECT, or use format json or csv, which redact it, then retry.</source>
+          <target>Slepptu leyndarmálinu í SELECT-setningunni, eða notaðu format json eða csv sem fjarlægja það, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slepptu leyndarmálinu í SELECT-setningunni, eða notaðu format json eða csv sem fjarlægja það, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RawRedactedNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1317881850" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rows beyond the cap of %1 were omitted.</source>
+          <target>Línum umfram hámarkið %1 var sleppt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = effective row cap; is-IS=Línum umfram hámarkið %1 var sleppt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType RowsOmittedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 2852431449" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Filter the SELECT, lower the volume or raise the source Row Cap, then retry.</source>
+          <target>Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType TruncatedNextLbl</note>
         </trans-unit>
       </group>
     </body>
