@@ -22,6 +22,14 @@ codeunit 98169 "ODBC Result Limit Tst ori"
         IcelandicLimitLbl: Label 'Niðurstaðan er stærri en Local SQL Agent tekur við í einu svari.', Locked = true;
         IcelandicQueryNextLbl: Label 'Lækkaðu maxRows, veldu færri eða styttri dálka eða skiptu lestrinum í síður og reyndu aftur.', Locked = true;
         IcelandicSchemaNextLbl: Label 'Þrengdu objectFilter svo að færri töflur og yfirlit séu sótt og reyndu aftur.', Locked = true;
+        EnglishLegacyLbl: Label 'The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.', Locked = true;
+        EnglishRelayNextLbl: Label 'Save the relay key again on the ODBC Relay Connection card, then retry.', Locked = true;
+        EnglishBlobNextLbl: Label 'Save the Blob credential again on the ODBC Blob Container card, then retry.', Locked = true;
+        EnglishBothNextLbl: Label 'Save the relay key again on the ODBC Relay Connection card and the Blob credential on the ODBC Blob Container card, then retry.', Locked = true;
+        IcelandicLegacyLbl: Label 'Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.', Locked = true;
+        IcelandicRelayNextLbl: Label 'Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.', Locked = true;
+        IcelandicBlobNextLbl: Label 'Vistaðu Blob-auðkennið aftur á spjaldinu ODBC Blob Container og reyndu aftur.', Locked = true;
+        IcelandicBothNextLbl: Label 'Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og Blob-auðkennið á spjaldinu ODBC Blob Container og reyndu aftur.', Locked = true;
         EnglishFailedLbl: Label 'The ODBC read could not be completed.', Locked = true;
         EnglishCheckLbl: Label 'Check the source setup and agent availability, then retry.', Locked = true;
         IcelandicFailedLbl: Label 'Ekki tókst að ljúka ODBC-lestri.', Locked = true;
@@ -104,6 +112,121 @@ codeunit 98169 "ODBC Result Limit Tst ori"
         Initialize(1039);
         VerifyContract();
         Cleanup();
+    end;
+
+    /// <summary>The old work budget for a SecretText secret (Relay) names that cause and the card to save it on again, in LCID 1033.</summary>
+    [Test]
+    procedure LegacyBudgetRelay_1033()
+    begin
+        Initialize(1033);
+        VerifyLegacyBudget(true, false);
+        Cleanup();
+    end;
+
+    /// <summary>The old work budget for a SecretText secret (Relay) names that cause and the card to save it on again, in LCID 1039.</summary>
+    [Test]
+    procedure LegacyBudgetRelay_1039()
+    begin
+        Initialize(1039);
+        VerifyLegacyBudget(true, false);
+        Cleanup();
+    end;
+
+    /// <summary>The old work budget for a SecretText secret (Blob) names that cause and the card to save it on again, in LCID 1033.</summary>
+    [Test]
+    procedure LegacyBudgetBlob_1033()
+    begin
+        Initialize(1033);
+        VerifyLegacyBudget(false, true);
+        Cleanup();
+    end;
+
+    /// <summary>The old work budget for a SecretText secret (Blob) names that cause and the card to save it on again, in LCID 1039.</summary>
+    [Test]
+    procedure LegacyBudgetBlob_1039()
+    begin
+        Initialize(1039);
+        VerifyLegacyBudget(false, true);
+        Cleanup();
+    end;
+
+    /// <summary>The old work budget for a SecretText secret (Both) names that cause and the card to save it on again, in LCID 1033.</summary>
+    [Test]
+    procedure LegacyBudgetBoth_1033()
+    begin
+        Initialize(1033);
+        VerifyLegacyBudget(true, true);
+        Cleanup();
+    end;
+
+    /// <summary>The old work budget for a SecretText secret (Both) names that cause and the card to save it on again, in LCID 1039.</summary>
+    [Test]
+    procedure LegacyBudgetBoth_1039()
+    begin
+        Initialize(1039);
+        VerifyLegacyBudget(true, true);
+        Cleanup();
+    end;
+
+    local procedure VerifyLegacyBudget(RelayLegacy: Boolean; BlobLegacy: Boolean)
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
+        Source: Record "ODBC Source ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Reply: JsonObject;
+        Serialized: Text;
+        PlainSecret: Text;
+        LegacySecret: SecretText;
+    begin
+        // [GIVEN] The relay key and/or the Blob credential are stored as SecretText, as before issue 92.
+        PlainSecret := 'fake-secret-102';
+        LegacySecret := PlainSecret;
+        Relay.Get('XODBC102');
+        if not RelayLegacy then
+            SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, PlainSecret);
+        if BlobLegacy then begin
+            Blob.Code := 'XODBC102';
+            Blob.Insert(true);
+            SecretMgt.SetSecret(Blob.SystemId, Enum::"ODBC Secret Kind ori"::BlobSecret, LegacySecret);
+            Source.Get('XODBC102');
+            Source."Blob Container Code" := Blob.Code;
+            Source.Modify();
+        end;
+        // [WHEN] A result is larger than the old scan-work budget allows.
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"' + PadStr('', 30000, 't') + '"}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"XODBC102","sql":"SELECT note FROM demo"}');
+        // [THEN] LimitExceeded names the legacy cause and the card where the secret must be saved again.
+        Assert.AreEqual('Error', Reply.GetText('status'), 'Refused');
+        Assert.AreEqual('LimitExceeded', Reply.GetText('code'), 'Budget refusal code');
+        Assert.AreEqual(ExpectedLegacyMessage(), Reply.GetText('error'), 'Legacy cause named');
+        Assert.AreEqual(ExpectedLegacyNextStep(RelayLegacy, BlobLegacy), Reply.GetText('nextStep'), 'Card named');
+        Reply.WriteTo(Serialized);
+        AssertSafe(Serialized);
+        Assert.IsFalse(Serialized.Contains('tttttttttt'), 'No result data');
+    end;
+
+    local procedure ExpectedLegacyMessage(): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicLegacyLbl);
+        exit(EnglishLegacyLbl);
+    end;
+
+    local procedure ExpectedLegacyNextStep(RelayLegacy: Boolean; BlobLegacy: Boolean): Text
+    begin
+        if GlobalLanguage() = 1039 then begin
+            if RelayLegacy and BlobLegacy then
+                exit(IcelandicBothNextLbl);
+            if RelayLegacy then
+                exit(IcelandicRelayNextLbl);
+            exit(IcelandicBlobNextLbl);
+        end;
+        if RelayLegacy and BlobLegacy then
+            exit(EnglishBothNextLbl);
+        if RelayLegacy then
+            exit(EnglishRelayNextLbl);
+        exit(EnglishBlobNextLbl);
     end;
 
     local procedure VerifyLimit(MessageType: Enum "Message Type ori")
@@ -301,6 +424,7 @@ codeunit 98169 "ODBC Result Limit Tst ori"
         Setup: Record "Setup ori";
         Source: Record "ODBC Source ori";
         Relay: Record "ODBC Relay Connection ori";
+        Blob: Record "ODBC Blob Container ori";
         Stage: Codeunit "ODBC Failure Stage ori";
         SetupRef: RecordRef;
         LanguageField: FieldRef;
@@ -309,6 +433,8 @@ codeunit 98169 "ODBC Result Limit Tst ori"
         Stage.Reset();
         if Source.Get('XODBC102') then
             Source.Delete(true);
+        if Blob.Get('XODBC102') then
+            Blob.Delete(true);
         if Relay.Get('XODBC102') then
             Relay.Delete(true);
         Mock.Reset();

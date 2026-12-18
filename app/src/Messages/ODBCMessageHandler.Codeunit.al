@@ -100,7 +100,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         end;
         if Response.Contains(ScanBudgetMarkerTok) then begin
             // Refused before ApplyOutput: nothing is staged, logged as data or written. No value, secret or length is named.
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', ScanBudgetErr, ScanBudgetNextLbl);
+            RefuseScanBudget(Argument, Source, Response.GetBoolean(ScanBudgetMarkerTok));
             exit;
         end;
         if MessageType = MessageType::"ODBC.Source.Test" then
@@ -125,6 +125,27 @@ codeunit 73741291 "ODBC Message Handler ori"
         if not (MessageType in [MessageType::"ODBC.Query.Run", MessageType::"ODBC.Schema.Get"]) then
             exit(false);
         exit((FailureStage.Stage() = 'relayStatus') and (FailureStage.HttpStatus() = 413));
+    end;
+
+    // Issue 102 change 5: when the old work budget for a secret stored as SecretText before issue 92 refuses the result, the text names
+    // that cause and the card where the secret must be saved again. Fixed texts only; no secret, length or value is named.
+    local procedure RefuseScanBudget(var Argument: Record "Message Argument ori"; Source: Record "ODBC Source ori"; ByLegacyWork: Boolean)
+    var
+        LegacyRelay: Boolean;
+        LegacyBlob: Boolean;
+    begin
+        if ByLegacyWork then
+            Secrets.LegacyCards(Source, LegacyRelay, LegacyBlob);
+        if LegacyRelay and LegacyBlob then
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, LegacyBothNextLbl)
+        else
+            if LegacyRelay then
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, LegacyRelayNextLbl)
+            else
+                if LegacyBlob then
+                    Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, LegacyBlobNextLbl)
+                else
+                    Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', ScanBudgetErr, ScanBudgetNextLbl);
     end;
 
     // Fixed texts only: no SQL, filter, data, file id or address is echoed.
@@ -839,7 +860,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                     Secrets.EnsureFingerprints(Source);
                     if QueryOverLimit(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) then begin
                         Client.EmitDeferredCall();
-                        Response.Add(ScanBudgetMarkerTok, true);
+                        Response.Add(ScanBudgetMarkerTok, ScanWorkExceeded);
                         exit;
                     end;
                     if Client.GetDatabaseInfo().Keys().Count() > 0 then begin
@@ -927,8 +948,11 @@ codeunit 73741291 "ODBC Message Handler ori"
     local procedure QueryOverLimit(ColumnNames: List of [Text]; RawRows: JsonArray; DatabaseInfo: JsonObject): Boolean
     begin
         ScannedCharacters := 0;
-        if QueryScanWork(ColumnNames, RawRows, DatabaseInfo) > MaxRedactionScanWork() then
+        ScanWorkExceeded := false;
+        if QueryScanWork(ColumnNames, RawRows, DatabaseInfo) > MaxRedactionScanWork() then begin
+            ScanWorkExceeded := true;
             exit(true);
+        end;
         exit(ScannedCharacters > MaxRedactionCharacters());
     end;
 
@@ -1152,6 +1176,11 @@ codeunit 73741291 "ODBC Message Handler ori"
         CsvCellErr: Label 'format csv: column %1 holds an object or array, not a single value.', Comment = '%1 = column name; is-IS=format csv: dálkur %1 inniheldur hlut eða fylki, ekki stakt gildi.';
         CsvCellNextLbl: Label 'CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.', Comment = 'is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.';
         ScannedCharacters: BigInteger;
+        ScanWorkExceeded: Boolean;
+        LegacyBudgetErr: Label 'The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.';
+        LegacyRelayNextLbl: Label 'Save the relay key again on the ODBC Relay Connection card, then retry.', Comment = 'is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.';
+        LegacyBlobNextLbl: Label 'Save the Blob credential again on the ODBC Blob Container card, then retry.', Comment = 'is-IS=Vistaðu Blob-auðkennið aftur á spjaldinu ODBC Blob Container og reyndu aftur.';
+        LegacyBothNextLbl: Label 'Save the relay key again on the ODBC Relay Connection card and the Blob credential on the ODBC Blob Container card, then retry.', Comment = 'is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og Blob-auðkennið á spjaldinu ODBC Blob Container og reyndu aftur.';
         ScanBudgetErr: Label 'The query result has too much text to check for stored secrets within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.';
         ScanBudgetNextLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Comment = 'is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.';
         SourceRequiredLbl: Label 'Send a configured ODBC source code of at most 20 characters.', Comment = 'is-IS=Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.';

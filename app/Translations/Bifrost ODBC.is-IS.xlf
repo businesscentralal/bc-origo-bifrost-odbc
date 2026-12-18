@@ -957,6 +957,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType ScanBudgetNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3542804279" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.</source>
+          <target>Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBudgetErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 2196757837" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Save the relay key again on the ODBC Relay Connection card, then retry.</source>
+          <target>Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyRelayNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3016262197" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Save the Blob credential again on the ODBC Blob Container card, then retry.</source>
+          <target>Vistaðu Blob-auðkennið aftur á spjaldinu ODBC Blob Container og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu Blob-auðkennið aftur á spjaldinu ODBC Blob Container og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBlobNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 4053175483" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Save the relay key again on the ODBC Relay Connection card and the Blob credential on the ODBC Blob Container card, then retry.</source>
+          <target>Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og Blob-auðkennið á spjaldinu ODBC Blob Container og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og Blob-auðkennið á spjaldinu ODBC Blob Container og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBothNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 4163696603" size-unit="char" translate="yes" xml:space="preserve">
           <source>Narrow objectFilter so that fewer tables and views are returned, then retry.</source>
           <target>Þrengdu objectFilter svo að færri töflur og yfirlit séu sótt og reyndu aftur.</target>

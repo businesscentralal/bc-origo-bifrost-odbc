@@ -2013,7 +2013,7 @@ codeunit 98140 "ODBC Messages Tst ori"
     procedure Scenario_AC04_TextOverBudgetRefuses_1033()
     begin
         Initialize(1033);
-        VerifyTextOverBudgetRefuses('The query result has too much text to check for stored secrets within the time limit.', 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.');
+        VerifyTextOverBudgetRefuses('The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.', 'Save the relay key again on the ODBC Relay Connection card, then retry.');
         Cleanup();
     end;
 
@@ -2022,7 +2022,7 @@ codeunit 98140 "ODBC Messages Tst ori"
     procedure Scenario_AC04_TextOverBudgetRefuses_1039()
     begin
         Initialize(1039);
-        VerifyTextOverBudgetRefuses('Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.', 'Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.');
+        VerifyTextOverBudgetRefuses('Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.', 'Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.');
         Cleanup();
     end;
 
