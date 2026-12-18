@@ -33,4 +33,4 @@ Next: review the [glossary](glossary.md) or return to [setup](setup.md).
 
 ### Telemetry
 
-`ODBC-0001` and `OnCallCompleted` include `responseTransport` (`inline`/`blob`) and `blobCleanup` (`none`/`deleted`/`failed`); these are metadata only, without file IDs, blob names, URLs, SQL or data.
+`ODBC-0001` and `OnCallCompleted` include `responseTransport` (`inline`/`blob`) and `blobCleanup` (`none`/`deleted`/`failed`). A failed `ODBC.Query.Run` or `ODBC.Schema.Get` also records `failureStage` (`relaySend`, `relayStatus`, `replyUnreadable`, `agentError`, `agentVersion`, `invalidResponse` or `bcProcessing`) and, for `relayStatus` only, `failureHttpStatus` (the HTTP status number). These are metadata only, without agent text, relay bodies, file IDs, blob names, URLs, SQL or data.

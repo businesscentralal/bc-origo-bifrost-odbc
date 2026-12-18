@@ -21,6 +21,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     begin
         CallMetadata.Reset();
         BlobFailure.Reset();
+        FailureStage.Reset();
         Clear(RequestFileId);
         Clear(ResponseFileId);
         Success := TrySend(Source, Operation, Request, Response);
@@ -38,6 +39,7 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     begin
         CallMetadata.Reset();
         BlobFailure.Reset();
+        FailureStage.Reset();
         Clear(RequestFileId);
         Clear(ResponseFileId);
         Success := TryHandleReply(Source, ReplyBody, Response);
@@ -93,17 +95,23 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
     var
         Body: Text;
     begin
-        if not Response.ReadFrom(ReplyBody) then
+        if not Response.ReadFrom(ReplyBody) then begin
+            FailureStage.SetStage('replyUnreadable');
             Error(TransportErr);
+        end;
         if Response.Contains('queryFileId') then begin
             CallMetadata.MarkBlobResponse();
-            if Source."Blob Container Code" = '' then
+            if Source."Blob Container Code" = '' then begin
+                FailureStage.SetStage('invalidResponse');
                 Error(TransportErr);
+            end;
             ResponseFileId := Response.GetText('queryFileId');
             BlobTransport.Download(ResponseFileId, Body);
             Clear(Response);
-            if not Response.ReadFrom(Body) then
+            if not Response.ReadFrom(Body) then begin
+                FailureStage.SetStage('replyUnreadable');
                 Error(TransportErr);
+            end;
         end;
     end;
 
@@ -137,11 +145,18 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         Message.GetHeaders(Headers);
         Headers.Add('ServiceBusAuthorization', CreateAuthorization(Relay, Endpoint));
         Client.Timeout(Source."Timeout (s)" * 1000);
-        if not Client.Send(Message, Reply) then
+        if not Client.Send(Message, Reply) then begin
+            NoteRelayHttp(false, 0);
             Error(TransportErr);
-        if not Reply.IsSuccessStatusCode() then
+        end;
+        if not Reply.IsSuccessStatusCode() then begin
+            NoteRelayHttp(true, Reply.HttpStatusCode());
             Error(TransportErr);
-        Reply.Content.ReadAs(Body);
+        end;
+        if not Reply.Content.ReadAs(Body) then begin
+            FailureStage.SetStage('replyUnreadable');
+            Error(TransportErr);
+        end;
         HandleReply(Source, Body, Response);
     end;
 
@@ -206,8 +221,10 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         if (Uri.GetHost() <> Relay."Relay Namespace") or
            not Relay."Relay Namespace".EndsWith('.servicebus.windows.net') or
            (Uri.GetQuery() <> '') or (Uri.GetFragment() <> '')
-        then
+        then begin
+            FailureStage.SetStage('relaySend');
             Error(TransportErr);
+        end;
     end;
 
     [NonDebuggable]
@@ -229,9 +246,21 @@ codeunit 73741283 "ODBC Relay Transport ori" implements "ODBC Transport ori"
         exit(SecretStrSubstNo('SharedAccessSignature sr=%1&sig=%2&se=%3&skn=%4', Uri.EscapeDataString(Endpoint), Uri.EscapeDataString(Signature), Expiry, Uri.EscapeDataString(Relay."SAS Key Name")));
     end;
 
+    /// <summary>Records the relay HTTP outcome without keeping a body, reason phrase or URL. Tests and the HTTP send share this procedure.</summary>
+    /// <param name="Sent">False when HttpClient.Send did not send the request.</param>
+    /// <param name="StatusCode">The numeric HTTP status. Used only when Sent is true, and only when it is 100 to 599.</param>
+    internal procedure NoteRelayHttp(Sent: Boolean; StatusCode: Integer)
+    begin
+        if not Sent then
+            FailureStage.SetStage('relaySend')
+        else
+            FailureStage.SetRelayStatus(StatusCode);
+    end;
+
     var
         CallMetadata: Codeunit "ODBC Call Metadata ori";
         BlobFailure: Codeunit "ODBC Blob Failure ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
         BlobTransport: Codeunit "ODBC Blob Transport ori";
         Envelope: Codeunit "ODBC Envelope ori";
         SecretMgt: Codeunit "ODBC Secret Mgt ori";

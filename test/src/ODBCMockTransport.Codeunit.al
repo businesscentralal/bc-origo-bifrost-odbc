@@ -19,6 +19,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Events := 0;
         FingerprintLoads := 0;
         RaiseFailure := false;
+        SimulateRelay := false;
+        SimulatedRelaySent := false;
+        SimulatedRelayStatus := 0;
         UseRelayReply := false;
         Clear(RelayReplyBody);
     end;
@@ -57,6 +60,16 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         RaiseFailure := true;
     end;
 
+    /// <summary>The next send records a relay outcome through the production classifier and then fails, without HTTP.</summary>
+    /// <param name="Sent">False selects relaySend. True selects relayStatus.</param>
+    /// <param name="StatusCode">Numeric HTTP status. Only 100 to 599 is kept, and only when Sent is true.</param>
+    procedure FailRelay(Sent: Boolean; StatusCode: Integer)
+    begin
+        SimulateRelay := true;
+        SimulatedRelaySent := Sent;
+        SimulatedRelayStatus := StatusCode;
+    end;
+
     /// <summary>Captures a request and returns the configured response without any external calls.</summary>
     /// <param name="Source">Validated source.</param>
     /// <param name="Operation">Requested operation.</param>
@@ -69,6 +82,10 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         LastOperation := Operation;
         if RaiseFailure then
             Error('Mock failure: Driver={Mock};Server=example.invalid;Password=x-unit-only; MDEyMzQ1Njc4OWFiY2RlZg== fake-relay-key');
+        if SimulateRelay then begin
+            RelayTransport.NoteRelayHttp(SimulatedRelaySent, SimulatedRelayStatus);
+            Error('Simulated relay outcome');
+        end;
         if Source.Code = 'XODBCMCP' then begin
             if TryBlobFailureFixture(Source, Operation, Response) then
                 exit;
@@ -293,4 +310,7 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Events: Integer;
         FingerprintLoads: Integer;
         RaiseFailure: Boolean;
+        SimulateRelay: Boolean;
+        SimulatedRelaySent: Boolean;
+        SimulatedRelayStatus: Integer;
 }

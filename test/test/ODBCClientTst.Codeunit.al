@@ -976,6 +976,18 @@ codeunit 98120 "ODBC Client Tst ori"
         Assert.IsFalse(Value.Contains('fake-relay-key'), 'Relay key must be redacted');
     end;
 
+    local procedure ExpectedDimensionCount(Dimensions: Dictionary of [Text, Text]): Integer
+    var
+        Total: Integer;
+    begin
+        Total := 7;
+        if Dimensions.ContainsKey('failureStage') then
+            Total += 1;
+        if Dimensions.ContainsKey('failureHttpStatus') then
+            Total += 1;
+        exit(Total);
+    end;
+
     local procedure AssertTelemetry(Success: Boolean; RowCount: Integer)
     var
         Dimensions: Dictionary of [Text, Text];
@@ -983,11 +995,12 @@ codeunit 98120 "ODBC Client Tst ori"
         Value: Text;
     begin
         Assert.AreEqual(1, Mock.GetTelemetry(Dimensions), 'Exactly one telemetry event per call');
-        Assert.AreEqual(7, Dimensions.Count(), 'Only approved metadata fields');
+        Assert.AreEqual(ExpectedDimensionCount(Dimensions), Dimensions.Count(), 'Only approved metadata fields');
         Assert.AreEqual('XODBCAPI', Dimensions.Get('sourceCode'), 'Source dimension');
         Assert.AreEqual(Format(Success, 0, 9), Dimensions.Get('outcome'), 'Outcome dimension');
         Assert.AreEqual(Format(RowCount, 0, 9), Dimensions.Get('rowCount'), 'Count dimension');
         foreach Name in Dimensions.Keys() do begin
+            Assert.IsTrue(Name in ['sourceCode', 'operation', 'rowCount', 'durationMs', 'outcome', 'responseTransport', 'blobCleanup', 'failureStage', 'failureHttpStatus'], 'Only approved dimension names');
             Value := Dimensions.Get(Name);
             AssertNoSecrets(Value);
             Assert.IsFalse(Value.Contains('select'), 'SQL never enters telemetry');

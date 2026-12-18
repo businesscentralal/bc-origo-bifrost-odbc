@@ -33,4 +33,4 @@ Næst: skoðaðu [orðasafnið](glossary.md) eða farðu aftur í [uppsetningu](
 
 ### Fjarmælingar
 
-`ODBC-0001` og `OnCallCompleted` innihalda `responseTransport` (`inline`/`blob`) og `blobCleanup` (`none`/`deleted`/`failed`); þetta eru aðeins lýsigögn, án skráarauðkenna, blob-heita, vefslóða, SQL eða gagna.
+`ODBC-0001` og `OnCallCompleted` innihalda `responseTransport` (`inline`/`blob`) og `blobCleanup` (`none`/`deleted`/`failed`). Misheppnað `ODBC.Query.Run` eða `ODBC.Schema.Get` skráir einnig `failureStage` (`relaySend`, `relayStatus`, `replyUnreadable`, `agentError`, `agentVersion`, `invalidResponse` eða `bcProcessing`) og, aðeins fyrir `relayStatus`, `failureHttpStatus` (HTTP-stöðutöluna). Þetta eru aðeins lýsigögn, án texta frá miðlara, relay-svars, skráarauðkenna, blob-heita, vefslóða, SQL eða gagna.

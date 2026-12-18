@@ -18,7 +18,7 @@ Integrators use these operations to discover configured sources and read their d
 
 ## Transport metadata
 
-`ODBC.Query.Run` and `ODBC.Schema.Get` return `responseTransport` (`inline` or `blob`) and `blobCleanup` (`none`, `deleted` or `failed`). These fixed values describe the agent reply path and cleanup of temporary transport blobs, without file IDs, blob names, URLs or accounts. They use the same call metadata as telemetry and `OnCallCompleted`. A failed delete still returns a typed error, with `blobCleanup=failed`. Query replies include both fields even when the result is staged: `responseTransport` describes the incoming reply, while `staged` describes how BC delivers the result.
+`ODBC.Query.Run` and `ODBC.Schema.Get` return `responseTransport` (`inline` or `blob`) and `blobCleanup` (`none`, `deleted` or `failed`). These fixed values describe the agent reply path and cleanup of temporary transport blobs, without file IDs, blob names, URLs or accounts. They use the same call metadata as telemetry and `OnCallCompleted`. A failed delete still returns a typed error, with `blobCleanup=failed`. Query replies include both fields even when the result is staged: `responseTransport` describes the incoming reply, while `staged` describes how BC delivers the result. When the read fails before a result is returned, the same replies add `failureStage`: `relaySend`, `relayStatus`, `replyUnreadable`, `agentError`, `agentVersion`, `invalidResponse` or `bcProcessing`. `relayStatus` also returns `failureHttpStatus`, the HTTP status number only. `error` and `nextStep` stay as they are. No agent text, relay body, SQL, URL, file id or secret is added.
 
 ## Read safely
 

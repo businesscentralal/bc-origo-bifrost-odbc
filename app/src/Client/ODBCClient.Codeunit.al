@@ -267,6 +267,7 @@ codeunit 73741280 "ODBC Client ori"
     begin
         CallMetadata.Reset();
         BlobFailure.Reset();
+        FailureStage.Reset();
         Clear(LastDatabaseInfo);
         StartedAt := CurrentDateTime();
         ClearLastError();
@@ -335,32 +336,42 @@ codeunit 73741280 "ODBC Client ori"
             Error(TransportErr, GetLastErrorText());
         if Response.Get('error', Token) then
             if not Token.AsValue().IsNull() then
-                if Token.AsValue().AsText() <> '' then
+                if Token.AsValue().AsText() <> '' then begin
+                    FailureStage.SetStage('agentError');
                     Error(AgentErr, Token.AsValue().AsText());
+                end;
         CheckAgentResponse(Operation, Response);
         case Operation of
             'Query':
-                Reader.Initialize(Response, Source."Row Cap");
+                InitializeReader(Reader, Response, Source."Row Cap");
             'Execute':
                 begin
                     Count := Response.GetInteger('affectedRows');
-                    if Count < 0 then
+                    if Count < 0 then begin
+                        FailureStage.SetStage('invalidResponse');
                         Error(InvalidResponseErr);
+                    end;
                 end;
             'TestConnection':
                 begin
                     Identity := Response.GetText('driverName');
                     Identity := Response.GetText('dbmsName');
                     Identity := Response.GetText('dbmsVersion');
-                    if Identity = '' then
+                    if Identity = '' then begin
+                        FailureStage.SetStage('invalidResponse');
                         Error(InvalidResponseErr);
+                    end;
                 end;
             'GetSchema':
                 begin
-                    if not Response.Get('objects', Token) then
+                    if not Response.Get('objects', Token) then begin
+                        FailureStage.SetStage('invalidResponse');
                         Error(InvalidResponseErr);
-                    if not Token.IsArray() then
+                    end;
+                    if not Token.IsArray() then begin
+                        FailureStage.SetStage('invalidResponse');
                         Error(InvalidResponseErr);
+                    end;
                 end;
         end;
     end;
@@ -371,17 +382,25 @@ codeunit 73741280 "ODBC Client ori"
         // policies and answers {"queryResult":...}: refuse it, keep no rows and never retry without the policies.
         case Operation of
             'Query':
-                if not Response.Contains('rows') then
+                if not Response.Contains('rows') then begin
+                    FailureStage.SetStage('agentVersion');
                     Error(AgentVersionErr);
+                end;
             'Execute':
-                if not Response.Contains('affectedRows') then
+                if not Response.Contains('affectedRows') then begin
+                    FailureStage.SetStage('agentVersion');
                     Error(AgentVersionErr);
+                end;
             'GetSchema':
-                if not Response.Contains('objects') then
+                if not Response.Contains('objects') then begin
+                    FailureStage.SetStage('agentVersion');
                     Error(AgentVersionErr);
+                end;
             'TestConnection':
-                if not (Response.Contains('driverName') and Response.Contains('dbmsName') and Response.Contains('dbmsVersion')) then
+                if not (Response.Contains('driverName') and Response.Contains('dbmsName') and Response.Contains('dbmsVersion')) then begin
+                    FailureStage.SetStage('agentVersion');
                     Error(AgentVersionErr);
+                end;
         end;
     end;
 
@@ -402,12 +421,50 @@ codeunit 73741280 "ODBC Client ori"
         Dimensions.Add('outcome', Format(Success, 0, 9));
         Dimensions.Add('responseTransport', CallMetadata.ResponseTransport());
         Dimensions.Add('blobCleanup', CallMetadata.BlobCleanup());
+        FailureStage.CopyOnto(Dimensions);
+        // Query.Run and Schema.Get hold this event so a failure during later Business Central processing is on the same ODBC-0001.
+        if FailureStage.IsDeferred() then
+            FailureStage.Hold(Dimensions)
+        else
+            Emit(Dimensions);
+    end;
+
+    /// <summary>Emits the held ODBC-0001 event, including a stage recorded after the client call returned.</summary>
+    internal procedure EmitDeferredCall()
+    var
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        if not FailureStage.IsDeferred() then
+            exit;
+        if FailureStage.TakeHeld(Dimensions) then begin
+            FailureStage.CopyOnto(Dimensions);
+            Emit(Dimensions);
+        end;
+        FailureStage.EndDeferredTelemetry();
+    end;
+
+    local procedure Emit(Dimensions: Dictionary of [Text, Text])
+    begin
         Session.LogMessage('ODBC-0001', 'ODBC call completed', Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
         OnCallCompleted(Dimensions);
     end;
 
+    local procedure InitializeReader(var Reader: Codeunit "ODBC Reader ori"; Response: JsonObject; RowCap: Integer)
+    begin
+        if TryInitializeReader(Reader, Response, RowCap) then
+            exit;
+        FailureStage.SetStage('invalidResponse');
+        Error(GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure TryInitializeReader(var Reader: Codeunit "ODBC Reader ori"; Response: JsonObject; RowCap: Integer)
+    begin
+        Reader.Initialize(Response, RowCap);
+    end;
+
     /// <summary>Exposes the same metadata-only dimensions as the single telemetry event for an ODBC call.</summary>
-    /// <param name="Dimensions">Source code, operation, row count, duration, outcome, response transport and blob cleanup; never SQL, pointers, URLs or credentials.</param>
+    /// <param name="Dimensions">Source code, operation, row count, duration, outcome, response transport, blob cleanup and, when a read failed, the failure stage; never SQL, pointers, URLs or credentials.</param>
     [IntegrationEvent(false, false)]
     local procedure OnCallCompleted(Dimensions: Dictionary of [Text, Text])
     begin
@@ -415,6 +472,7 @@ codeunit 73741280 "ODBC Client ori"
 
     var
         CallMetadata: Codeunit "ODBC Call Metadata ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
         LastDatabaseInfo: JsonObject;
         ReadOnlyErr: Label 'The ODBC source %1 is read only. Execute is not allowed.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er eingöngu til lestrar. Execute er ekki leyft.';
         InvalidBlobDecodingErr: Label 'Enter a valid blobDecoding mode and column format.', Comment = 'is-IS=Sláðu inn gildan blobDecoding-ham og dálkasnið.';
