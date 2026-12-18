@@ -60,7 +60,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741291 | ODBC Message Handler ori |
 | Codeunit | 73741292 | ODBC Contract Parts ori |
 | Codeunit | 73741293 | ODBC Read Statement ori |
-| Page extension | 73741294 | ODBC Bifrost ori (Bifrost ori, Related → Bifrost ODBC Setup) |
+| Page extension | 73741294 | ODBC Bifrost ori (Bifrost ori, Setup → Bifrost ODBC Setup, promoted in Category_Setup) |
 | Enum | 73741294 | ODBC Database Kind ori |
 | Enum | 73741295 | ODBC Database Role ori |
 | Codeunit | 73741296 | ODBC Database Info ori |
@@ -113,7 +113,7 @@ Repository: bc-origo-bifrost-odbc
 Default branch: main
 
 ## Dependencies
-- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.16.0)
+- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.26.0)
 
 App ID `a83ef9e7-287e-4a1d-922c-c30686c4fd5d`, test app ID `9ba2022b-f908-46b7-a42d-312f204d0e15`.
 
