@@ -598,9 +598,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobDecodingStatusLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 401615571" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Decode a Record Link note</source>
-          <target>Afkóða Record Link-athugasemd</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Afkóða Record Link-athugasemd</note>
+          <source>Decode a Record Link note (NAV/BC database only)</source>
+          <target>Afkóða Record Link-athugasemd (aðeins NAV/BC-gagnagrunnur)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afkóða Record Link-athugasemd (aðeins NAV/BC-gagnagrunnur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType BlobExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 176122401" size-unit="char" translate="yes" xml:space="preserve">
@@ -670,9 +670,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType FormatParamLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 707942697" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Read a Windows text column next to the MS-DOS 850 default</source>
-          <target>Lesa Windows-textadálk við hlið sjálfgefins MS-DOS 850 dálks</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lesa Windows-textadálk við hlið sjálfgefins MS-DOS 850 dálks</note>
+          <source>Read a Windows text column next to the MS-DOS 850 default (NAV/BC database only: Record Link Note)</source>
+          <target>Lesa Windows-textadálk við hlið sjálfgefins MS-DOS 850 dálks (aðeins NAV/BC-gagnagrunnur: Record Link Note)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa Windows-textadálk við hlið sjálfgefins MS-DOS 850 dálks (aðeins NAV/BC-gagnagrunnur: Record Link Note)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType LegacyExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1752644652" size-unit="char" translate="yes" xml:space="preserve">
@@ -717,6 +717,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Aðeins bein niðurstaða. Hlutir með dálkaheiti sem lykil; JSON-tegundir og null haldast; tvíundardálkar eru base64 nema blobDecoding sé virkt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType RowsFieldLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1453069156 - NamedType 2527989048" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1. XDEMO is a placeholder: replace source with a code from ODBC.Source.List sources[].code (step 1 of every example)</source>
+          <target>%1. XDEMO er staðgengill: settu kóða úr ODBC.Source.List sources[].code í source (skref 1 í hverju dæmi)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = example title; is-IS=%1. XDEMO er staðgengill: settu kóða úr ODBC.Source.List sources[].code í source (skref 1 í hverju dæmi)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType SourcePlaceholderLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 46967889" size-unit="char" translate="yes" xml:space="preserve">
           <source>Blob Staging id whose UTF-8 content is the SQL text, instead of sql (send one of them, not both). Upload with Storage.Upload.Begin, Storage.Upload.Append and Storage.Upload.CommitToStaging. The same read-only SELECT rules apply. The row is used up by the call, also when the staged SQL is then refused.</source>
           <target>Blob Staging-auðkenni þar sem UTF-8 innihaldið er SQL-textinn, í stað sql (sendu annað, ekki bæði). Hladdu upp með Storage.Upload.Begin, Storage.Upload.Append og Storage.Upload.CommitToStaging. Sömu reglur um SELECT-lestur gilda. Línan nýtist upp í kallinu, einnig þegar vistaða SQL-setningunni er síðan hafnað.</target>
@@ -736,9 +742,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedFieldLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 2938566696" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Bind a staged file as a binary parameter</source>
-          <target>Binda vistaða skrá sem tvíundarstika</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Binda vistaða skrá sem tvíundarstika</note>
+          <source>Bind a staged value as a binary parameter (workflow: step 10 stages the value, step 20 passes @10.stagingId)</source>
+          <target>Binda vistað gildi sem tvíundarstika (verkflæði: skref 10 vistar gildið, skref 20 sendir @10.stagingId)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Binda vistað gildi sem tvíundarstika (verkflæði: skref 10 vistar gildið, skref 20 sendir @10.stagingId)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedInputExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 3158899376" size-unit="char" translate="yes" xml:space="preserve">
@@ -778,9 +784,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedMissingWhenLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 2446380288" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Run long SQL text from Blob Staging</source>
-          <target>Keyra langan SQL-texta úr Blob Staging</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra langan SQL-texta úr Blob Staging</note>
+          <source>Run SQL text from Blob Staging (workflow: step 10 stages the SQL text, step 20 passes @10.stagingId)</source>
+          <target>Keyra SQL-texta úr Blob Staging (verkflæði: skref 10 vistar SQL-textann, skref 20 sendir @10.stagingId)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra SQL-texta úr Blob Staging (verkflæði: skref 10 vistar SQL-textann, skref 20 sendir @10.stagingId)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType StagedSqlExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 1234342744" size-unit="char" translate="yes" xml:space="preserve">
@@ -879,6 +885,36 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-lesbeiðnin er ógild.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType InvalidRequestLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3257038668" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Blob Container (Blob credential)</source>
+          <target>ODBC Blob Container (Blob-auðkenni)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Blob Container (Blob-auðkenni)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBlobCardLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3542804279" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.</source>
+          <target>Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBudgetErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3239144076" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Save the secret again on each of these cards, then retry: %1.</source>
+          <target>Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 395448484" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Relay Connection (relay key)</source>
+          <target>ODBC Relay Connection (gengislykill)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Relay Connection (gengislykill)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyRelayCardLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 4242020434" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Source (connection string)</source>
+          <target>ODBC Source (tengistrengur)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Source (tengistrengur)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacySourceCardLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 3582912670" size-unit="char" translate="yes" xml:space="preserve">
           <source>Lower maxRows, select fewer or shorter columns, or split the read into pages, then retry.</source>
           <target>Lækkaðu maxRows, veldu færri eða styttri dálka eða skiptu lestrinum í síður og reyndu aftur.</target>
@@ -956,36 +992,6 @@
           <target>Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType ScanBudgetNextLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 3542804279" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.</source>
-          <target>Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBudgetErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 3239144076" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Save the secret again on each of these cards, then retry: %1.</source>
-          <target>Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyNextLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 395448484" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ODBC Relay Connection (relay key)</source>
-          <target>ODBC Relay Connection (gengislykill)</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Relay Connection (gengislykill)</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyRelayCardLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 3257038668" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ODBC Blob Container (Blob credential)</source>
-          <target>ODBC Blob Container (Blob-auðkenni)</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Blob Container (Blob-auðkenni)</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBlobCardLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 4242020434" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ODBC Source (connection string)</source>
-          <target>ODBC Source (tengistrengur)</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Source (tengistrengur)</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacySourceCardLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 4163696603" size-unit="char" translate="yes" xml:space="preserve">
           <source>Narrow objectFilter so that fewer tables and views are returned, then retry.</source>
