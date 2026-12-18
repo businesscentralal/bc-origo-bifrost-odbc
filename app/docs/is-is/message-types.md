@@ -18,7 +18,7 @@ Samþættingaraðilar nota þessar aðgerðir til að finna uppsettar uppsprettu
 
 ## Lýsigögn flutnings
 
-`ODBC.Query.Run` og `ODBC.Schema.Get` skila `responseTransport` (`inline` eða `blob`) og `blobCleanup` (`none`, `deleted` eða `failed`). Þessi föstu gildi lýsa svarsleið miðlarans og hreinsun tímabundinna blob-gagna í flutningi, án skráarauðkenna, blob-heita, vefslóða eða reikninga. Þau nota sömu lýsigögn kalls og fjarmælingar og `OnCallCompleted`. Misheppnuð eyðing skilar áfram skilgreindri villu með `blobCleanup=failed`. Fyrirspurnarsvör innihalda báða reiti þótt niðurstaðan sé vistuð: `responseTransport` lýsir mótteknu svari en `staged` lýsir afhendingu niðurstöðunnar úr BC.
+`ODBC.Query.Run` og `ODBC.Schema.Get` skila `responseTransport` (`inline` eða `blob`) og `blobCleanup` (`none`, `deleted` eða `failed`). Þessi föstu gildi lýsa svarsleið miðlarans og hreinsun tímabundinna blob-gagna í flutningi, án skráarauðkenna, blob-heita, vefslóða eða reikninga. Þau nota sömu lýsigögn kalls og fjarmælingar og `OnCallCompleted`. Misheppnuð eyðing skilar áfram skilgreindri villu með `blobCleanup=failed`. Fyrirspurnarsvör innihalda báða reiti þótt niðurstaðan sé vistuð: `responseTransport` lýsir mótteknu svari en `staged` lýsir afhendingu niðurstöðunnar úr BC. Þegar lestur mistekst áður en niðurstaða skilar sér bæta sömu svör við `failureStage`: `relaySend`, `relayStatus`, `replyUnreadable`, `agentError`, `agentVersion`, `invalidResponse` eða `bcProcessing`. `relayStatus` skilar einnig `failureHttpStatus`, aðeins HTTP-stöðutölunni. `error` og `nextStep` haldast óbreytt. Engum texta frá miðlara, relay-svari, SQL, vefslóð, skráarauðkenni eða leyndarmáli er bætt við.
 
 ## Lesa með öruggum hætti
 

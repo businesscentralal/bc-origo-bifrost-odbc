@@ -253,7 +253,7 @@ codeunit 98166 "ODBC Telemetry 96 Tst ori"
         Assert.AreEqual(Transport, Dimensions.Get('responseTransport'), 'Actual reply transport');
         Assert.AreEqual(CleanupResult, Dimensions.Get('blobCleanup'), 'Cleanup outcome');
         foreach Name in Dimensions.Keys() do begin
-            Assert.IsTrue(Name in ['sourceCode', 'operation', 'rowCount', 'durationMs', 'outcome', 'responseTransport', 'blobCleanup'], 'Only approved dimension names');
+            Assert.IsTrue(Name in ['sourceCode', 'operation', 'rowCount', 'durationMs', 'outcome', 'responseTransport', 'blobCleanup', 'failureStage', 'failureHttpStatus'], 'Only approved dimension names');
             Value := Dimensions.Get(Name);
             Assert.IsFalse(Value.Contains('0a1b2c3d'), 'No file ID');
             Assert.IsFalse(Value.Contains('response-'), 'No blob name');

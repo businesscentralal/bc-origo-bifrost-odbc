@@ -17,6 +17,8 @@ codeunit 73741291 "ODBC Message Handler ori"
         Source: Record "ODBC Source ori";
         DatabaseInfo: Codeunit "ODBC Database Info ori";
         BlobFailure: Codeunit "ODBC Blob Failure ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
+        EmitClient: Codeunit "ODBC Client ori";
         Request: JsonObject;
         Response: JsonObject;
         SourceText: Text;
@@ -26,6 +28,8 @@ codeunit 73741291 "ODBC Message Handler ori"
         FailureNextStep: Text;
     begin
         BlobFailure.Reset();
+        FailureStage.EndDeferredTelemetry();
+        FailureStage.Reset();
         Request := Argument.GetRequestJson();
         Argument.RedactRequestData();
         // Foundation checks parameter names after execution. Keep its temporary argument accurate;
@@ -63,6 +67,9 @@ codeunit 73741291 "ODBC Message Handler ori"
             // Untrusted transport diagnostics and request values never enter the message error or log.
             Secrets.ClearLoaded();
             ClearLastError();
+            if (not FailureStage.HasStage()) and FailureStage.HeldClientSucceeded() then
+                FailureStage.SetStage('bcProcessing');
+            EmitClient.EmitDeferredCall();
             if BlobFailure.GetFailure(FailureReason, FailureNextStep) then
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailureReason, FailureNextStep)
             else
@@ -70,6 +77,7 @@ codeunit 73741291 "ODBC Message Handler ori"
             Response := Argument.GetResponseJson();
             AddCallMetadata(MessageType, Response);
             Argument.SetResponseJson(Response);
+            FailureStage.Reset();
             exit;
         end;
         // Issue 92: the secret texts loaded for the check are cleared as soon as the response is sanitized.
@@ -103,11 +111,17 @@ codeunit 73741291 "ODBC Message Handler ori"
     local procedure AddCallMetadata(MessageType: Enum "Message Type ori"; var Response: JsonObject)
     var
         CallMetadata: Codeunit "ODBC Call Metadata ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
     begin
         if not (MessageType in [MessageType::"ODBC.Query.Run", MessageType::"ODBC.Schema.Get"]) then
             exit;
         Response.Add('responseTransport', CallMetadata.ResponseTransport());
         Response.Add('blobCleanup', CallMetadata.BlobCleanup());
+        if not FailureStage.HasStage() then
+            exit;
+        Response.Add('failureStage', FailureStage.Stage());
+        if (FailureStage.Stage() = 'relayStatus') and (FailureStage.HttpStatus() <> 0) then
+            Response.Add('failureHttpStatus', FailureStage.HttpStatus());
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"ODBC Source ori", 'M', InherentPermissionsScope::Both)]
@@ -455,6 +469,7 @@ codeunit 73741291 "ODBC Message Handler ori"
     var
         Client: Codeunit "ODBC Client ori";
         DatabaseInfo: Codeunit "ODBC Database Info ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
         Reader: Codeunit "ODBC Reader ori";
         Items: JsonArray;
         Parameters: JsonArray;
@@ -519,6 +534,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                             Response.Add('invalidParameter', 'objectFilter');
                             exit;
                         end;
+                    FailureStage.BeginDeferredTelemetry();
                     Client.GetSchema(Source.Code, ObjectFilter, Items, Dbms);
                     Sanitize(Source, Items.AsToken(), CleanToken);
                     Response.Add('objects', CleanToken);
@@ -531,12 +547,14 @@ codeunit 73741291 "ODBC Message Handler ori"
                         Response.Add('invalidParameter', InvalidParameter);
                         exit;
                     end;
+                    FailureStage.BeginDeferredTelemetry();
                     Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
                     while Reader.Read() do
                         RawRows.Add(Reader.GetRowJson());
                     // Issue 70: check the scan-work budget before any redaction work.
                     Secrets.EnsureFingerprints(Source);
                     if QueryOverLimit(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) then begin
+                        Client.EmitDeferredCall();
                         Response.Add(ScanBudgetMarkerTok, true);
                         exit;
                     end;
@@ -560,6 +578,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         end;
         if Response.Contains('databaseInfo') then
             DatabaseInfo.Validate(Response.GetObject('databaseInfo'));
+        Client.EmitDeferredCall();
     end;
 
     local procedure Refuse(var Argument: Record "Message Argument ori"; ErrorCode: Enum "Bifrost Error Code ori"; Parameter: Text; Message: Text; NextStep: Text)
