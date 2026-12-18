@@ -28,7 +28,7 @@ The query operation rejects multiple statements, comments and write/DDL/EXEC con
 
 ## Handle large results and NAV/BC BLOBs
 
-The Local SQL Agent accepts about 8 MiB per reply, inline or Blob alike. This is the agent's reply limit, not a guaranteed row count. A larger result is refused with `LimitExceeded` (HTTP 413, `failureStage` `relayStatus`, `failureHttpStatus` 413). To stay under it, lower `maxRows`, select fewer or shorter columns, or split the read into pages; for `ODBC.Schema.Get`, narrow `objectFilter`.
+The Local SQL Agent accepts about 8 MiB per reply, inline or Blob alike. This is the agent's reply limit, not a guaranteed row count. A larger result is refused with `LimitExceeded` (HTTP 413, `failureStage` `relayStatus`, `failureHttpStatus` 413). To stay under it, lower `maxRows`, select fewer or shorter columns, or split the read into pages; for `ODBC.Schema.Get`, narrow `objectFilter`. A result too large to check for a secret that an earlier version stored as SecretText (relay key, Blob credential or connection string saved before Bifrost ODBC 28.0.0) is refused with `LimitExceeded` on `sql`; the message names that cause and the next step lists each card to save the secret on again: ODBC Relay Connection, ODBC Blob Container, ODBC Source.
 
 Inline output is the default. Explicit staged output, or an inline result exceeding the source’s inline limit, stores the JSON result in Foundation Blob Staging and returns `stagingId`; it does not return inline rows as well. Use the installed downstream staging operations described by live help to consume that reference. Staging does not bypass the local agent’s response-size limit or the Foundation staging cap.
 

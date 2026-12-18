@@ -963,23 +963,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBudgetErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 2196757837" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Save the relay key again on the ODBC Relay Connection card, then retry.</source>
-          <target>Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyRelayNextLbl</note>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3239144076" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Save the secret again on each of these cards, then retry: %1.</source>
+          <target>Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyNextLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 3016262197" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Save the Blob credential again on the ODBC Blob Container card, then retry.</source>
-          <target>Vistaðu Blob-auðkennið aftur á spjaldinu ODBC Blob Container og reyndu aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu Blob-auðkennið aftur á spjaldinu ODBC Blob Container og reyndu aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBlobNextLbl</note>
+        <trans-unit id="Codeunit 1223423167 - NamedType 395448484" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Relay Connection (relay key)</source>
+          <target>ODBC Relay Connection (gengislykill)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Relay Connection (gengislykill)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyRelayCardLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 4053175483" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Save the relay key again on the ODBC Relay Connection card and the Blob credential on the ODBC Blob Container card, then retry.</source>
-          <target>Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og Blob-auðkennið á spjaldinu ODBC Blob Container og reyndu aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og Blob-auðkennið á spjaldinu ODBC Blob Container og reyndu aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBothNextLbl</note>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3257038668" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Blob Container (Blob credential)</source>
+          <target>ODBC Blob Container (Blob-auðkenni)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Blob Container (Blob-auðkenni)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacyBlobCardLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 4242020434" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Source (connection string)</source>
+          <target>ODBC Source (tengistrengur)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC Source (tengistrengur)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacySourceCardLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 4163696603" size-unit="char" translate="yes" xml:space="preserve">
           <source>Narrow objectFilter so that fewer tables and views are returned, then retry.</source>

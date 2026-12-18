@@ -133,19 +133,29 @@ codeunit 73741291 "ODBC Message Handler ori"
     var
         LegacyRelay: Boolean;
         LegacyBlob: Boolean;
+        LegacySource: Boolean;
+        Cards: Text;
     begin
         if ByLegacyWork then
-            Secrets.LegacyCards(Source, LegacyRelay, LegacyBlob);
-        if LegacyRelay and LegacyBlob then
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, LegacyBothNextLbl)
+            Secrets.LegacyCards(Source, LegacyRelay, LegacyBlob, LegacySource);
+        // Fixed order: relay key, Blob credential, connection string. Fixed fragments only.
+        if LegacyRelay then
+            Cards := LegacyRelayCardLbl;
+        if LegacyBlob then
+            Cards := AppendCard(Cards, LegacyBlobCardLbl);
+        if LegacySource then
+            Cards := AppendCard(Cards, LegacySourceCardLbl);
+        if Cards = '' then
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', ScanBudgetErr, ScanBudgetNextLbl)
         else
-            if LegacyRelay then
-                Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, LegacyRelayNextLbl)
-            else
-                if LegacyBlob then
-                    Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, LegacyBlobNextLbl)
-                else
-                    Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', ScanBudgetErr, ScanBudgetNextLbl);
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, StrSubstNo(LegacyNextLbl, Cards));
+    end;
+
+    local procedure AppendCard(Cards: Text; Card: Text): Text
+    begin
+        if Cards = '' then
+            exit(Card);
+        exit(Cards + ', ' + Card);
     end;
 
     // Fixed texts only: no SQL, filter, data, file id or address is echoed.
@@ -1178,9 +1188,10 @@ codeunit 73741291 "ODBC Message Handler ori"
         ScannedCharacters: BigInteger;
         ScanWorkExceeded: Boolean;
         LegacyBudgetErr: Label 'The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.';
-        LegacyRelayNextLbl: Label 'Save the relay key again on the ODBC Relay Connection card, then retry.', Comment = 'is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og reyndu aftur.';
-        LegacyBlobNextLbl: Label 'Save the Blob credential again on the ODBC Blob Container card, then retry.', Comment = 'is-IS=Vistaðu Blob-auðkennið aftur á spjaldinu ODBC Blob Container og reyndu aftur.';
-        LegacyBothNextLbl: Label 'Save the relay key again on the ODBC Relay Connection card and the Blob credential on the ODBC Blob Container card, then retry.', Comment = 'is-IS=Vistaðu gengislykilinn aftur á spjaldinu ODBC Relay Connection og Blob-auðkennið á spjaldinu ODBC Blob Container og reyndu aftur.';
+        LegacyNextLbl: Label 'Save the secret again on each of these cards, then retry: %1.', Comment = 'is-IS=Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.';
+        LegacyRelayCardLbl: Label 'ODBC Relay Connection (relay key)', Comment = 'is-IS=ODBC Relay Connection (gengislykill)';
+        LegacyBlobCardLbl: Label 'ODBC Blob Container (Blob credential)', Comment = 'is-IS=ODBC Blob Container (Blob-auðkenni)';
+        LegacySourceCardLbl: Label 'ODBC Source (connection string)', Comment = 'is-IS=ODBC Source (tengistrengur)';
         ScanBudgetErr: Label 'The query result has too much text to check for stored secrets within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.';
         ScanBudgetNextLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Comment = 'is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.';
         SourceRequiredLbl: Label 'Send a configured ODBC source code of at most 20 characters.', Comment = 'is-IS=Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.';

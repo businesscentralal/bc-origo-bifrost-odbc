@@ -527,11 +527,12 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     end;
 
     /// <summary>Tells which cards of a source still hold a secret that an earlier version stored as SecretText (issue 102 change 5). Returns no value.</summary>
-    /// <param name="Source">Source whose relay connection and blob container are checked.</param>
+    /// <param name="Source">Source whose connection string, relay connection and blob container are checked.</param>
     /// <param name="RelayLegacy">True when the relay key is stored as SecretText only.</param>
     /// <param name="BlobLegacy">True when the Blob credential is stored as SecretText only.</param>
+    /// <param name="SourceLegacy">True when the connection string is stored as SecretText only.</param>
     [NonDebuggable]
-    internal procedure LegacyCards(Source: Record "ODBC Source ori"; var RelayLegacy: Boolean; var BlobLegacy: Boolean)
+    internal procedure LegacyCards(Source: Record "ODBC Source ori"; var RelayLegacy: Boolean; var BlobLegacy: Boolean; var SourceLegacy: Boolean)
     var
         Relay: Record "ODBC Relay Connection ori";
         Blob: Record "ODBC Blob Container ori";
@@ -539,6 +540,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     begin
         RelayLegacy := false;
         BlobLegacy := false;
+        SourceLegacy := HasSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString) and not ReadSecretText(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Value);
         if Relay.Get(Source."Relay Connection Code") then
             RelayLegacy := HasSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey) and not ReadSecretText(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Value);
         if Blob.Get(Source."Blob Container Code") then

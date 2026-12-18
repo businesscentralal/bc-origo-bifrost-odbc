@@ -144,6 +144,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, StagedMissingWhenLbl, StagedMissingFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, StagedLimitWhenLbl, StagedLimitFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, ScanBudgetWhenLbl, ScanBudgetFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, LegacyBudgetWhenLbl, LegacyBudgetFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, FormatInvalidWhenLbl, FormatInvalidFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, TruncatedWhenLbl, TruncatedFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, DocumentCellWhenLbl, DocumentCellFixLbl));
@@ -265,6 +266,8 @@ codeunit 73741292 "ODBC Contract Parts ori"
         StagedLimitWhenLbl: Label 'The staged input of the call is larger than 4 MB (4194304 bytes). The message names the size and the limit. The staged rows were used up by the call.', Comment = 'is-IS=Vistað inntak kallsins er stærra en 4 MB (4194304 bæti). Skilaboðin nefna stærðina og hámarkið. Vistuðu línurnar nýttust upp í kallinu.';
         StagedLimitFixLbl: Label 'Send smaller staged content, for example a shorter value or SQL text, then retry.', Comment = 'is-IS=Sendu minna vistað efni, til dæmis styttra gildi eða SQL-texta, og reyndu aftur.';
         ScanBudgetWhenLbl: Label 'Parameter sql: the text in the result (column names, cell text, decoded text and database information) is more than 20,000,000 characters, too large to check for stored connection secrets within the time limit. A relay key or blob secret saved before Bifrost ODBC 28.0.0 is checked more slowly and lowers this limit; set it again on its card. Decoded binary cells (kind binary) do not count. Nothing is staged.', Locked = true;
+        LegacyBudgetWhenLbl: Label 'Parameter sql: the result is too large to check within the time limit for a secret that an earlier version stored as SecretText (a relay key, Blob credential or connection string saved before Bifrost ODBC 28.0.0). The message says so. Nothing is staged and no secret, length or value is named.', Locked = true;
+        LegacyBudgetFixLbl: Label 'Save the secret again on each card the next step names, in this order: ODBC Relay Connection (relay key), ODBC Blob Container (Blob credential), ODBC Source (connection string); then retry.', Locked = true;
         ScanBudgetFixLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Locked = true;
         StagedInputExampleLbl: Label 'Bind a staged file as a binary parameter', Comment = 'is-IS=Binda vistaða skrá sem tvíundarstika';
         StagedSqlExampleLbl: Label 'Run long SQL text from Blob Staging', Comment = 'is-IS=Keyra langan SQL-texta úr Blob Staging';
