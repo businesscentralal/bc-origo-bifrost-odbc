@@ -4,6 +4,10 @@ All notable changes to Bifrost ODBC are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- #98: `ODBC.Query.Run` and `ODBC.Schema.Get` return fixed `responseTransport` (`inline`/`blob`) and `blobCleanup` (`none`/`deleted`/`failed`) from the same call metadata as telemetry and `OnCallCompleted`, including staged query replies. Failed cleanup remains a typed error with `blob`/`failed`; transport/error precedence is unchanged. No transport pointers or storage identifiers are returned. English contract fields, bilingual catalogue notes and help updated. New test codeunit 98167 `ODBC Response 98 Tst ori` covers both messages in 1033/1039 through Dispatcher and existing relay/Blob seams.
+
 ### Fixed
 
 - #93: when a Blob read fails with "the call could not be made" or "the cause could not be determined", the next step now names System Application first: Extension Management > System Application > Configure > Allow HttpClient Requests, then the same setting for the ODBC app, then outbound access, DNS and TLS. The Icelandic text uses the captions Business Central shows (Viðbótastjórnun, Setja upp, Leyfa HttpClient-beiðnir; verified in the 1039 Web Client). The tooltip of the **Code** field on the **ODBC Blob Container** card, the PreconditionFailed entry of the message-type Errors chapter (English) and both troubleshooting pages (en-us, is-is) carry the same advice. The app never changes the setting. No new object IDs.

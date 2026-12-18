@@ -16,6 +16,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Type | ID | Name |
 | --- | --- | --- |
 | Codeunit | 73741262 | ODBC Call Metadata ori |
+| Test codeunit | 98167 | ODBC Response 98 Tst ori |
 | Test codeunit | 98166 | ODBC Telemetry 96 Tst ori |
 | Codeunit | 73741260 | ODBC Registration ori |
 | Codeunit | 73741261 | ODBC Blob Failure ori |
