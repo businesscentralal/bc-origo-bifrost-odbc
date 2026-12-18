@@ -33,8 +33,12 @@ Run `tools/Test-RepositoryHelpLinks.ps1` for the guard regression cases.
 ## Read ODBC data through the queue
 
 ```json
-{"specversion":"1.0","type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT id FROM Products WHERE id = ?","parameters":[7],"maxRows":10}}
+{"specversion":"1.0","type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = ?","parameters":["BASE TABLE"],"maxRows":10}}
 ```
+
+`XDEMO` is a placeholder in every example: replace `source` with a code from `ODBC.Source.List` `sources[].code`.
+The examples read only objects every SQL Server database has (`INFORMATION_SCHEMA` views); the BLOB-decoding
+examples read the NAV/BC system table `Record Link` and work on NAV/BC databases only.
 
 Submit to `POST /queues`. Foundation meters each call. Use `ODBC.Source.List` to discover source codes,
 `ODBC.Source.Test` to test a source and cache its public driver/DBMS identity, and `ODBC.Schema.Get` with
@@ -47,10 +51,13 @@ Row Cap; omitted uses Row Cap. Both source modes send `readOnly=true`. Results c
 ### Staged input (Blob Staging)
 
 A caller can send content from Foundation Blob Staging instead of inline text. Upload it with
-`Storage.Upload.Begin`, `Storage.Upload.Append` and `Storage.Upload.CommitToStaging`, then pass the `stagingId`:
+`Storage.Upload.Begin`, `Storage.Upload.Append` and `Storage.Upload.CommitToStaging`, then pass the `stagingId`.
+The portable example below produces the staged rows with `ODBC.Query.Run` itself (`output` staged, `format` raw),
+so it runs on any SQL Server source: steps 10 and 20 stage the SQL text and a value, step 30 passes both ids
+(`@10.stagingId`, `@20.stagingId`, Result Log Paths `stagingId>stagingId`):
 
 ```json
-{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sqlStagingId":"3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f","parameters":[{"stagingId":"9b2e4c1a-5d6f-4a7b-8c9d-0e1f2a3b4c5d","as":"binary"},2026]}}
+{"steps":[{"step":10,"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT 'SELECT DATALENGTH(?) AS bytes, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = ?' AS sqlText","output":"staged","format":"raw","contentType":"csv"}},{"step":20,"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT 'Bifrost' AS value","output":"staged","format":"raw","contentType":"csv"}},{"step":30,"type":"ODBC.Query.Run","data":{"source":"XDEMO","sqlStagingId":"@10.stagingId","parameters":[{"stagingId":"@20.stagingId","as":"binary"},"BASE TABLE"],"maxRows":10}}]}
 ```
 
 - `sqlStagingId` replaces `sql` (send one of them). The UTF-8 content is the SQL text, and the same read-only SELECT rules apply.
