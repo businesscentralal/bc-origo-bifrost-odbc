@@ -16,6 +16,10 @@ Samþættingaraðilar nota þessar aðgerðir til að finna uppsettar uppsprettu
 | `ODBC.Schema.Get` | Les töflur og sýnir ásamt dálkum, þar á meðal heiti, tegundir og hvort null sé leyft, með upplýsingum um SQL-mállýsku gagnagrunns. Notaðu hana áður en SQL er samið; valkvæð afmörkun takmarkar lýsigagnabeiðnina. |
 | `ODBC.Query.Run` | Keyrir eina SELECT-fyrirspurn með stikum í röð og takmörkuðum línufjölda. Skilar dálkum og gildum með gagnategundum eða tilvísun í Blob Staging í Foundation. Notaðu hana til lestrar eftir að uppspretta og lýsigögn hafa verið skoðuð. Hún getur skilað NAV/BC-auðkenni og afkóðað studda BLOB-reiti. |
 
+## Lýsigögn flutnings
+
+`ODBC.Query.Run` og `ODBC.Schema.Get` skila `responseTransport` (`inline` eða `blob`) og `blobCleanup` (`none`, `deleted` eða `failed`). Þessi föstu gildi lýsa svarsleið miðlarans og hreinsun tímabundinna blob-gagna í flutningi, án skráarauðkenna, blob-heita, vefslóða eða reikninga. Þau nota sömu lýsigögn kalls og fjarmælingar og `OnCallCompleted`. Misheppnuð eyðing skilar áfram skilgreindri villu með `blobCleanup=failed`. Fyrirspurnarsvör innihalda báða reiti þótt niðurstaðan sé vistuð: `responseTransport` lýsir mótteknu svari en `staged` lýsir afhendingu niðurstöðunnar úr BC.
+
 ## Lesa með öruggum hætti
 
 Notaðu `?`-stika í röð fyrir gildi; ekki skeyta inntaki inn í SQL. Skilaboðategundir aðstoðarmanna eru alltaf eingöngu til lestrar, jafnvel á uppsprettu sem leyfir AL-skrif. Engin ODBC-skilaboðategund skrifar gögn. Gagnagrunnsheimildir verða einnig að tryggja eingöngu lestur.

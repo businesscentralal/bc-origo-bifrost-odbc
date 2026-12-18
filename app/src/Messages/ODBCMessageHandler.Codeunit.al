@@ -67,6 +67,9 @@ codeunit 73741291 "ODBC Message Handler ori"
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailureReason, FailureNextStep)
             else
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailedLbl, CheckSetupLbl);
+            Response := Argument.GetResponseJson();
+            AddCallMetadata(MessageType, Response);
+            Argument.SetResponseJson(Response);
             exit;
         end;
         // Issue 92: the secret texts loaded for the check are cleared as soon as the response is sanitized.
@@ -99,8 +102,21 @@ codeunit 73741291 "ODBC Message Handler ori"
         if MessageType = MessageType::"ODBC.Query.Run" then
             if not ApplyOutput(Source, StageRequested, Response, Argument) then
                 exit;
+        AddCallMetadata(MessageType, Response);
         Argument.SetResponseJson(Response);
         Argument."Content Type" := Argument.GetContentTypeJson();
+    end;
+
+    // Add after ApplyOutput, which replaces the response for staged query results.
+    // Read the same fixed states as telemetry; never copy transport payload fields.
+    local procedure AddCallMetadata(MessageType: Enum "Message Type ori"; var Response: JsonObject)
+    var
+        CallMetadata: Codeunit "ODBC Call Metadata ori";
+    begin
+        if not (MessageType in [MessageType::"ODBC.Query.Run", MessageType::"ODBC.Schema.Get"]) then
+            exit;
+        Response.Add('responseTransport', CallMetadata.ResponseTransport());
+        Response.Add('blobCleanup', CallMetadata.BlobCleanup());
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"ODBC Source ori", 'M', InherentPermissionsScope::Both)]

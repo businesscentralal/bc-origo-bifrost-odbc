@@ -16,6 +16,10 @@ Integrators use these operations to discover configured sources and read their d
 | `ODBC.Schema.Get` | Reads tables/views and their columns, including names, types and nullability, with the database dialect. Use it before composing SQL; the optional object filter limits the catalog request. |
 | `ODBC.Query.Run` | Runs a single SELECT with positional parameters and a bounded row count. Returns typed rows/columns or a Foundation Blob Staging reference. Use it for data reads after discovery and schema inspection. It can report NAV/BC identity and decode supported BLOB fields. |
 
+## Transport metadata
+
+`ODBC.Query.Run` and `ODBC.Schema.Get` return `responseTransport` (`inline` or `blob`) and `blobCleanup` (`none`, `deleted` or `failed`). These fixed values describe the agent reply path and cleanup of temporary transport blobs, without file IDs, blob names, URLs or accounts. They use the same call metadata as telemetry and `OnCallCompleted`. A failed delete still returns a typed error, with `blobCleanup=failed`. Query replies include both fields even when the result is staged: `responseTransport` describes the incoming reply, while `staged` describes how BC delivers the result.
+
 ## Read safely
 
 Use positional `?` parameters for values; do not concatenate input into SQL. Agent message types remain read-only even on a source that permits AL writes. There is no ODBC write message type. Database permissions must enforce read-only access as well.
