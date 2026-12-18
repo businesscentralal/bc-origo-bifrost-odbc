@@ -195,7 +195,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
     /// <summary>Returns localized queue, metering and safety guidance.</summary>
     procedure Notes(): Text
     begin
-        exit(NotesLbl);
+        exit(NotesLbl + ' ' + TelemetryLbl);
     end;
 
     var
@@ -231,5 +231,6 @@ codeunit 73741292 "ODBC Contract Parts ori"
         WorkflowQueryStepLbl: Label 'Step 10: run the query with output staged. Set Result Log Paths to stagingId>stagingId so step 20 can read @10.stagingId.', Comment = 'is-IS=Skref 10: keyrðu fyrirspurnina með output staged. Stilltu Niðurstöðuskráningarslóðir á stagingId>stagingId svo skref 20 geti lesið @10.stagingId.';
         WorkflowConsumerStepLbl: Label 'Step 20: pass "stagingId": "@10.stagingId" to any type that takes a stagingId, for example to store the result as a memory.', Comment = 'is-IS=Skref 20: sendu "stagingId": "@10.stagingId" í hvaða tegund sem tekur stagingId, t.d. til að vista niðurstöðuna sem minni.';
         WorkflowTextLbl: Label 'Add the Success condition status Equals Success to both steps. Orchestrator playbooks run every step as the same user and company, so a later step can read the staged row without extra code. The row is used up when a consumer takes it; unused rows are removed by the Foundation Blob Staging retention policy.', Comment = 'is-IS=Bættu árangursskilyrðinu status Equals Success við bæði skrefin. Orchestrator-leikbækur keyra hvert skref sem sami notandi og fyrirtæki, svo síðara skref getur lesið vistuðu línuna án aukakóða. Línan er notuð upp þegar viðtakandi tekur hana; ónotaðar línur eru fjarlægðar af varðveislustefnu Blob Staging í Foundation.';
+        TelemetryLbl: Label 'Telemetry ODBC-0001 and OnCallCompleted record responseTransport (inline/blob) and blobCleanup (none/deleted/failed); no file IDs, blob names, URLs, SQL or data.', Comment = 'is-IS=Fjarmælingar ODBC-0001 og OnCallCompleted skrá responseTransport (inline/blob) og blobCleanup (none/deleted/failed); engin skráarauðkenni, blob-heiti, vefslóðir, SQL eða gögn.';
         NotesLbl: Label 'Submit to POST /queues. Foundation meters every call. ODBC sources are read-only for agents, including sources that allow AL writes. Use positional ? parameters; never concatenate values into SQL. Responses redact stored connection secrets. Source.Test caches public identity. Licence-path checks are performed before release.', Comment = 'is-IS=Sendu á POST /queues. Foundation mælir hvert kall. ODBC-uppsprettur eru eingöngu til lestrar fyrir miðlara, einnig þær sem leyfa AL-skrif. Notaðu stika í röð með ?; aldrei skeyta gildum inn í SQL. Svör fela geymd tengileyndarmál. Source.Test vistar opinbert auðkenni. Leyfisleiðir eru prófaðar fyrir útgáfu.';
 }

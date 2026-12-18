@@ -30,3 +30,7 @@ Administrators use these checks when setup validation or a read fails. Record th
 | Help requires repository access | The unreleased app’s help is in this repository. Use an authorized repository account; there are no public-site ODBC pages yet. A new help file appears on main after merge. |
 
 Next: review the [glossary](glossary.md) or return to [setup](setup.md).
+
+### Telemetry
+
+`ODBC-0001` and `OnCallCompleted` include `responseTransport` (`inline`/`blob`) and `blobCleanup` (`none`/`deleted`/`failed`); these are metadata only, without file IDs, blob names, URLs, SQL or data.

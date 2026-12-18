@@ -983,7 +983,7 @@ codeunit 98120 "ODBC Client Tst ori"
         Value: Text;
     begin
         Assert.AreEqual(1, Mock.GetTelemetry(Dimensions), 'Exactly one telemetry event per call');
-        Assert.AreEqual(5, Dimensions.Count(), 'Only approved metadata fields');
+        Assert.AreEqual(7, Dimensions.Count(), 'Only approved metadata fields');
         Assert.AreEqual('XODBCAPI', Dimensions.Get('sourceCode'), 'Source dimension');
         Assert.AreEqual(Format(Success, 0, 9), Dimensions.Get('outcome'), 'Outcome dimension');
         Assert.AreEqual(Format(RowCount, 0, 9), Dimensions.Get('rowCount'), 'Count dimension');
