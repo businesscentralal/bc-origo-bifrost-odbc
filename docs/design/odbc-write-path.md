@@ -1,17 +1,39 @@
 # ODBC write path: design proposal (#63)
 
-**Status: proposal, not approved.** Nothing here is built. The rule in `AGENTS.md` (no message type writes to an ODBC
-source) stays in force until Gunnar approves this document.
+**Status: not approved yet.** Gunnar's answer on 22.12.2026 was to think about this together with Orchestrator,
+Playbooks and Copy Table Mapping. This revision does that. Nothing here is built, and no database was written to.
+The rule in `AGENTS.md` (no message type writes to an ODBC source) stays in force until Gunnar approves this
+revision. The copy merged in PR #116 is the first draft, not an approved design.
+
+## Summary for Gunnar
+
+The write stays in the ODBC app. Copy Table Mapping does not gain an external target.
+
+Copy Table copies one Business Central table onto another, and it can do that inside the caller's transaction.
+An ODBC write commits on the other database, one statement at a time, and Business Central can time out after that
+commit. One mapping cannot honestly promise both.
+
+A playbook does not own the mapping. A step calls the ODBC messages. An earlier step can hand over a list of
+records or a narrower filter. A local transform can reshape that list. It cannot send SQL, a table or a column,
+and it cannot invent the values that are written.
+
+Confirmation is two steps: preview, then run with that same count. The playbook shortcut `@preview` is for
+irreversible messages and must not be used on this write. If a run fails, batches that arrived stay. The failure
+path, or a person, calls resume, and those batches are not sent again.
+
+ODBC does not depend on Orchestrator and keeps working without it. Orchestrator does not depend on ODBC. Each
+story below belongs to one app. Nothing is built until this revision is approved.
 
 The facts below were read in source code on 22.12.2026. No write was run against any database, so statements about
-timing and driver behaviour come from the code, not from tests.
+timing and driver behaviour come from the code, not from tests. Sections 1 to 8 stand, with the changes named in
+section 9. Section 9 was read from Orchestrator and from both app manifests; sections 1 to 8 were not re-tested.
 
 | Source | Commit |
 |---|---|
-| Bifrost ODBC | `80de046` |
+| Bifrost ODBC | `f78fddc` (this document). Sections 1 to 8 were read at `80de046`. |
 | Local SQL Agent (Azure DevOps, `BC-PTE-DataMigration`) | `15c9feb` (the issue quotes `9d78930`) |
 | Bifrost Foundation | `b4005d5` |
-| Bifrost Orchestrator | `3065d86` |
+| Bifrost Orchestrator | `5d7ea8e` (section 9) |
 | Documentation site (`businesscentralal/bifrost`) | `97c60e9` |
 
 ## The proposal in short
@@ -27,13 +49,16 @@ whether the batch arrived before it sends anything again.
 The smallest useful version is **Upsert to SQL Server, up to 1,000 rows per run**, and it needs no change to the Local
 SQL Agent. One change in Foundation is needed first (see 1.4).
 
+Copy Table Mapping is not this path. Section 9 recommends that ODBC keep its own mapping, and that a playbook only
+call it.
+
 ## Decisions for Gunnar
 
 | # | Question | Recommendation |
 |---|---|---|
 | D1 | May ODBC get message types that write, under the limits in this document? | Yes, replacing the rule in `AGENTS.md:17` with the text in section 7. |
 | D2 | Must the external table have two extra columns for the run ID and batch number? | Yes. Without them the app cannot tell whether a batch arrived after a timeout. A table that cannot be changed is written through a staging table in the customer's database. |
-| D3 | Is `expectedCount` always required, even where Bifrost Setup makes confirmation optional? | Yes. The other database has no Business Central undo. |
+| D3 | Is `expectedCount` always required, even where Bifrost Setup makes confirmation optional? | Yes. The other database has no Business Central undo. A playbook meets it with a preview step and then this count. It does not use `@preview` on the write call (section 9). |
 | D4 | Should the first version wait for an agent change that switches writes on per alias? | No. The database login protects the first version. File the agent change now and require it before the row cap is raised. |
 | D5 | Upsert only in the first version? | Yes. Insert and Update follow. Delete is never offered. |
 
@@ -59,6 +84,7 @@ enforce the confirmation itself (section 4).
 |---|---|---|---|
 | Preview | `mapping` | yes | Code of a released mapping. |
 | Preview | `filter` | no | Extra filter on fields the administrator marked as filterable. It can only narrow the mapping's own filter. |
+| Preview | `systemIds` | no | Source `SystemId` values from an earlier step. They can only narrow the mapping's own filter. Omitted means the mapping filter. An empty list selects nothing. A duplicate, or an id outside the filter, refuses the call. Run does not take this parameter: the preview has already frozen the set. |
 | Run | `previewId` | yes | The preview to carry out. Usable once, by the same user, for 30 minutes. |
 | Run | `expectedCount` | yes | Must equal the number of rows counted again when the run starts. |
 | Get, Resume | `runId` | yes | The run. |
@@ -192,10 +218,8 @@ per batch. The app also splits a batch that would pass the size limit after encr
 values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL. A
 retention policy covers finished runs. Runs with an open outcome are never deleted by it.
 
-**Playbooks.** A playbook can chain Preview, a gate and Run. A run commits its ledger before each batch, so it cannot be
-part of a playbook group that rolls back. Orchestrator only knows its own committing types from a fixed list
-(`PlaybookEffectGuardori.Codeunit.al:59-64`) and would accept this one. `ODBC.Write.Run` and `ODBC.WriteRun.Resume` must
-therefore refuse the call themselves when Omit Commit is set.
+**Playbooks.** A playbook runs this path as message steps. It does not own the mapping. How a list, a calculation,
+confirmation and a resend fit, and why Run and Resume refuse Omit Commit, is section 9.
 
 ## 5. After a timeout
 
@@ -327,7 +351,7 @@ because customers accept the app on that promise.
 | W8 | Live test on a worker's own database, with a cut connection and a stopped agent | ODBC | W7 |
 | W9 | Guide "Write data" and changed read-only texts, in English and Icelandic | Documentation site | W7 |
 | A1-A4 | Agent changes from section 6 | Local SQL Agent | approval |
-| Later | Insert and Update modes, playbook template, other databases, larger runs | several | W8 |
+| Later | Insert and Update modes, a sample playbook asset, other databases, larger runs | several | W8 |
 
 ### Smallest useful first version
 
@@ -344,6 +368,98 @@ W2 to W6 can be merged one by one, because no message type can write until W7. T
 4. The write login is refused on a table outside its permissions.
 5. An existing source from version 28.0.0 cannot be used for writing after the upgrade.
 
+The playbook behaviour in section 9 is part of W6 and W7. It is not a new story and it is not an Orchestrator change.
+A sample playbook asset waits until W8 has shown that the ledger holds.
+
+## 9. Orchestrator, playbooks and Copy Table
+
+Read on 22.12.2026 from Orchestrator `5d7ea8e` and from the two app manifests (`app/app.json` in each repository).
+Neither app depends on the other. Both depend only on Foundation.
+
+### 9.1 Can an external table be a Copy Table target?
+
+Not as Copy Table works today, and this proposal does not add that target.
+
+What works as it is:
+
+- The destination is a Business Central table. `Destination Table ID` on `Copy Table Mapping ori` is a table relation to `AllObjWithCaption` (`CopyTableMapping.Table.al`, field 3). The engine opens it with `RecordRef.Open` (`InternalCopyTable.Codeunit.al`, `CopyEntry`).
+- Field rules, value maps, the BC transformation rule, validate and insert or modify triggers all write that record (`Copy Field Rule ori`).
+- Preview, `expectedCount`, version, ownership, blocked and run history are the Copy Table messages `Orchestrator.CopyMapping.Preview`, `Run`, `Enqueue` and `Orchestrator.CopyRun.Get`.
+- `Source Kind` (`Copy Source Kind ori`) is the source side only: Table or Data Exchange Line. It is extensible so a new source can be copied **into** Business Central. It is not a destination kind.
+- A run can be atomic. `ExecuteInGroup` writes inside the caller's transaction and never commits on its own. The run row rolls back with that transaction.
+- Resume continues from a checkpoint, which is the last source `SystemId` stored after a Business Central batch commit (`SaveCheckpoint`). It does not ask another database whether a statement arrived.
+
+What is missing for an external table: there is no destination that is not a Business Central object, no statement builder, no agent call, and no way to settle an unknown outcome from the external table.
+
+What would have to be different:
+
+- **Keys.** Copy Table matches a Business Central key or a key map of `SystemId` values. An external table needs a unique index that the mapping names, and a key that allows NULL has to be refused. RecordRef cannot open that table.
+- **Duplicates after a timeout.** Copy Table's checkpoint means "these source rows are already in the destination", because the destination commit and the checkpoint are one Business Central transaction. An ODBC batch can commit on the other database while Business Central has already given up. The ledger has to look for the run id and batch number on the external table before it sends the batch again. Copy Table has no such look-up.
+- **No shared transaction.** An external `MERGE` commits on its own. If a playbook group then rolls back, the Copy Table run row would disappear and the external rows would stay, or the opposite if the ledger committed first. `Atomic` would no longer mean all or nothing with the caller's other writes. Triggers and Validate would not run on the external table.
+
+### 9.2 How a playbook step writes
+
+A playbook step calls one message type. The request is a template. Values from earlier steps are filled in from the workspace (`Playbook JSON Helper ori`). A single step stores fields at `<step no>.<field>` when the step's result log paths name them. A repeated step stores `<step no>.<iteration>.<field>`. The template refers to them as `@10.rowCount`. `@collect:` gathers the iterations of one step into a list.
+
+A local Transform step does not call a message. It maps JSON with Copy, Constant, Negate, Replace Text or Parse JSON (`Transform Operation ori`, `Playbook Transform Exec ori`). That is the calculation this path uses. It can build a filter or a list of ids. It does not calculate the column values of the external row. Those values are read again from the mapped Business Central fields at send time, so a playbook cannot push its own values into the `MERGE`.
+
+The first version therefore works like this:
+
+1. An earlier message step, or a transform, produces the list. `@collect:` returns the iteration objects of a step, so a transform shapes them into an array of `SystemId` text when the earlier answer is not already that array. Preview's request sets `systemIds` to that array, or `filter` to a workspace value. Both can only narrow the mapping. Run does not accept `systemIds`: the preview has frozen the set.
+2. `ODBC.Write.Preview` is a read. Its result log paths keep `previewId` and `rowCount`.
+3. The run step has a Start condition on the workspace, path `10.rowCount`, operator Less or Equal, and the cap the author typed. If the condition does not hold, the step is cancelled and nothing is sent (`PlaybookRunner.Codeunit.al`, `StartConditionsHold`). The mapping's own row cap still applies.
+4. `ODBC.Write.Run` sends `previewId` from `@10.previewId` and `expectedCount` from `@10.rowCount`. Commit After Step stays on.
+
+**Do not put `"expectedCount": "@preview"` on the write call.** `Playbook Preview Count ori` removes that marker and calls the same message type once without `expectedCount`. It repeats the call only when the answer is `ConfirmationRequired`, which Foundation raises for an irreversible effect. This write declares `write`, not `irreversible`, so that first call would be the run. Run without `expectedCount` must answer with an error and write nothing. The mistaken shortcut then fails closed.
+
+**Confirmation for a person** is unchanged: preview, then run with `expectedCount`. The Web Client mapping card does the same.
+
+**Resend after a failed step.** Run always answers with JSON, including when the run is failed or still unknown. The answer carries `runId`, `status` and `remainingCount`. The runner stores the result log paths from that JSON even when the step fails (`ExecuteSingleStep`), then follows Next Step No. (Failure). That step is `ODBC.WriteRun.Resume` with `runId` from `@20.runId` and `expectedCount` from `@20.remainingCount`. Resume settles first. Batches already confirmed are not sent again. If the waiting time has not passed, Resume answers `Waiting` and sends nothing; the playbook stops, and a person or a later run calls Resume again. There is no loop in the first version. If Business Central dies before any JSON is returned, the run card is the way back: Check outcome, then Resume.
+
+Run and Resume commit the ledger before each batch, and the other database commits on its own. They cannot sit in a Commit After Step group. `Playbook Effect Guard ori.CommitsOnExecute` is a fixed list of Orchestrator types and does not know these two, so the guard would allow Omit Commit. The two message types refuse the call themselves when Omit Commit is set, and they write nothing in that case. No Orchestrator change is required for that refusal.
+
+### 9.3 Who owns what
+
+| What | Owner | Depends on |
+|---|---|---|
+| Write mapping, write source, ledger, the `MERGE` and the outcome check | ODBC | Foundation, and the Local SQL Agent at run time |
+| Copy Table mapping, its field rules and its run | Orchestrator | Foundation |
+| Playbook, workspace, conditions, local transform | Orchestrator | Foundation |
+| The decision to call a write from a playbook | The playbook author, as a message step | ODBC, only when that message type is installed |
+
+ODBC keeps working with Orchestrator absent: the pages, the read message types, the AL API, and these write message types. A company without Orchestrator uses the Web Client or an assistant.
+
+Orchestrator keeps working with ODBC absent: Copy Table and playbooks as today. A playbook that names an ODBC message type fails closed when ODBC is not installed, because the type is unknown. That failure is the same as any other missing type. It is not a new dependency.
+
+### 9.4 The two options
+
+| | (a) ODBC owns the mapping, as in sections 1 to 8 | (b) Copy Table Mapping gains an external target |
+|---|---|---|
+| What is reused | Playbook steps, workspace, conditions, transforms, the confirm gate the playbook already has | Field rules, value maps, BC transforms, preview and run history |
+| What is new | The ODBC mapping card, the ledger and the statement builder | A destination that is not a Business Central table, a second write engine, and a ledger that can see the other database |
+| Transaction | Stated as it is: one batch on the other database, no rollback with Business Central | The atomic promise would have to be withdrawn for that target, or it would be false |
+| Timeout | The ledger looks at the external table | Copy Table's `SystemId` checkpoint cannot answer this |
+| App dependency | None either way | Orchestrator would have to call ODBC, so one app would depend on the other, or both would grow a shared contract |
+| ODBC without Orchestrator | Works | The write would live behind Copy Table, so it would not |
+
+**Recommendation: (a).** The cost is a second mapping card, and the first version does not offer Copy Table's transformation rules, value maps or Validate on the way out. Customers who need those rules need a later story; the values in the first version are the stored field values. The cost of (b) is a second engine inside Copy Table, a broken or rewritten atomic promise, and a new dependency, in exchange for a card that still could not settle a timeout. Issue point 1 stands: do not add an ODBC target kind to Copy Table. The source enum stays the place for new sources into Business Central.
+
+### 9.5 What changes in D1 to D5 and W1 to W9
+
+| Item | After this reading |
+|---|---|
+| D1 | No change. Write message types, under these limits, still need approval. |
+| D2 | No change. The external table still needs the run id and batch columns, or a staging table. Copy Table cannot supply them. |
+| D3 | The answer stays yes. The way a playbook meets it changes: preview step, Start condition, then Run. Not `@preview`. |
+| D4 | No change. The database login still protects the first version. |
+| D5 | No change. Upsert only. Delete is never offered. |
+| W1 to W5 | No change of scope or app. Foundation, then ODBC. |
+| W6 | Same app (ODBC). Preview also accepts `systemIds` and returns `previewId` and `rowCount` so a playbook can store them. |
+| W7 | Same app (ODBC). Run and Resume always return JSON, refuse Omit Commit, and a failed run carries `runId` and `remainingCount` for the failure step. |
+| W8 | No change. The live cases in section 8 still decide whether the ledger holds. |
+| W9 | No change. Documentation site, after W7. |
+| Orchestrator | No story. No object change. |
+
 ## Coverage of the ruling and the issue
 
 | Asked for | Section |
@@ -356,8 +472,13 @@ W2 to W6 can be merged one by one, because no message type can write until W7. T
 | Ruling 6: Local SQL Agent | 6 |
 | Ruling 7: read-only texts | 7 |
 | Ruling 8: stories and first version | 8 |
-| Issue point 1: no ODBC target in Copy Table Mapping | The write mapping is a separate engine. Copy Table is not changed. |
-| Issue point 2: separate engine, run by a playbook with preview and gate | 1, 2, 4 |
+| Issue point 1: no ODBC target in Copy Table Mapping | 9.1 and 9.4. The recommendation is still no. The comparison is the new part. |
+| Issue point 2: separate engine, run by a playbook with preview and gate | 1, 2, 4, 9.2 |
 | Issue point 3: guarantees and ledger | 5 |
-| Issue point 4: all or nothing across batches | 5 (staging table), 6 (A5) |
+| Issue point 4: all or nothing across batches | 5 (staging table), 6 (A5). A playbook group cannot add it (9.2). |
 | Issue point 5: security | 2, 3, 4 |
+| Revision: external table as a Copy Table target | 9.1 |
+| Revision: playbook list, calculation, confirmation, resend | 9.2 |
+| Revision: who owns the mapping, the run and the write | 9.3 |
+| Revision: compare (a) and (b) and recommend one | 9.4 |
+| Revision: which of D1 to D5 and W1 to W9 change | 9.5 |
