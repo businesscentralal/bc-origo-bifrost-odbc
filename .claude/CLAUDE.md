@@ -114,7 +114,7 @@ Repository: bc-origo-bifrost-odbc
 Default branch: main
 
 ## Dependencies
-- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.16.0)
+- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.26.0)
 
 App ID `a83ef9e7-287e-4a1d-922c-c30686c4fd5d`, test app ID `9ba2022b-f908-46b7-a42d-312f204d0e15`.
 
