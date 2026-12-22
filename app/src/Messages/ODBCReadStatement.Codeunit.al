@@ -7,6 +7,8 @@ codeunit 73741293 "ODBC Read Statement ori"
 
     var
         PendingFor: Boolean;
+        TopLevelOrderBy: Boolean;
+        PreviousWord: Text;
 
     /// <summary>Checks a SELECT without comments, statement delimiters, write keywords or SELECT INTO. FOR is accepted only directly before JSON or XML.</summary>
     /// <param name="SQL">Untrusted SQL, never logged or echoed in an error.</param>
@@ -27,6 +29,8 @@ codeunit 73741293 "ODBC Read Statement ori"
         Depth := 0;
         FirstWord := true;
         PendingFor := false;
+        TopLevelOrderBy := false;
+        PreviousWord := '';
         Index := 1;
         while Index <= StrLen(SQL) do begin
             Character := CopyStr(SQL, Index, 1);
@@ -92,6 +96,13 @@ codeunit 73741293 "ODBC Read Statement ori"
         exit(AcceptWord(Word, FirstWord, Depth) and not PendingFor and not FirstWord and (Quote = '') and (Depth = 0) and (Placeholders = ParameterCount));
     end;
 
+    /// <summary>Issue 62: whether the statement last checked by IsReadOnly sorts its result. ORDER BY inside quotes, brackets or parentheses does not count.</summary>
+    /// <returns>True when ORDER BY stands at the top level.</returns>
+    procedure HasTopLevelOrderBy(): Boolean
+    begin
+        exit(TopLevelOrderBy);
+    end;
+
     local procedure AcceptWord(var Word: Text; var FirstWord: Boolean; Depth: Integer): Boolean
     var
         Keyword: Text;
@@ -100,6 +111,11 @@ codeunit 73741293 "ODBC Read Statement ori"
             exit(true);
         Keyword := UpperCase(Word);
         Clear(Word);
+        if Depth = 0 then begin
+            if (PreviousWord = 'ORDER') and (Keyword = 'BY') then
+                TopLevelOrderBy := true;
+            PreviousWord := Keyword;
+        end;
         if FirstWord then begin
             FirstWord := false;
             exit(Keyword = 'SELECT');

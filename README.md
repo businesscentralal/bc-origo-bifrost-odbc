@@ -48,6 +48,14 @@ in positional `?` order; its length must match the placeholders. `maxRows` is a 
 Row Cap; omitted uses Row Cap. Both source modes send `readOnly=true`. Results contain `columns`, `rows`,
 `rowCount` and `truncated`; JSON nulls and scalar types are preserved.
 
+### Paged reads
+
+`pageKey` (`{"column":"Id","parameter":1}`) with `output` staged and `format` csv reads a large result page by page in one
+call and stages one CSV file. The SQL needs `WHERE <column> > ?` and `ORDER BY <column>`; the key is one unique column of
+whole numbers or text (GUID included). `maxRows` and Row Cap limit each page; the file may be at most 25 MB. The read is
+complete or refused. The answer adds `pages`, `lastKey` and `keyOrderVerified` (`false` for text keys: the order cannot be
+checked). See [message types](app/docs/en-us/message-types.md#read-a-large-result-in-pages).
+
 ### Staged input (Blob Staging)
 
 A caller can send content from Foundation Blob Staging instead of inline text. Upload it with

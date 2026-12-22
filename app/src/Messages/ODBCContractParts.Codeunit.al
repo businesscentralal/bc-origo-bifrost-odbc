@@ -55,6 +55,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Parameter := Contracts.Parameter('failOnTruncate', 'boolean', false, FailOnTruncateParamLbl);
             Parameter.Add('default', false);
             Result.Add(Parameter);
+            Result.Add(Contracts.Parameter('pageKey', 'object', false, PageKeyParamLbl));
         end;
     end;
 
@@ -112,8 +113,11 @@ codeunit 73741292 "ODBC Contract Parts ori"
                     Fields.Add(Contracts.ResponseField('format', 'string', FormatFieldLbl));
                     Fields.Add(Contracts.ResponseField('columns', 'array', 'Column names in reader order, also present for an empty result.'));
                     Fields.Add(Contracts.ResponseField('rows', 'array', RowsFieldLbl));
-                    Fields.Add(Contracts.ResponseField('rowCount', 'integer', 'Retained rows, no greater than maxRows or source Row Cap. For format raw: the number of pieces joined.'));
-                    Fields.Add(Contracts.ResponseField('truncated', 'boolean', 'True when the agent or BC omitted rows.'));
+                    Fields.Add(Contracts.ResponseField('rowCount', 'integer', 'Retained rows, no greater than maxRows or source Row Cap. For format raw: the number of pieces joined. With pageKey: the rows of all pages together.'));
+                    Fields.Add(Contracts.ResponseField('truncated', 'boolean', 'True when the agent or BC omitted rows. Always false with pageKey: a paged read is complete or refused.'));
+                    Fields.Add(Contracts.ResponseField('pages', 'integer', PagesFieldLbl));
+                    Fields.Add(Contracts.ResponseField('lastKey', 'any', LastKeyFieldLbl));
+                    Fields.Add(Contracts.ResponseField('keyOrderVerified', 'boolean', KeyOrderFieldLbl));
                 end;
         end;
         if MessageType in [MessageType::"ODBC.Query.Run", MessageType::"ODBC.Schema.Get"] then begin
@@ -148,6 +152,9 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, FormatInvalidWhenLbl, FormatInvalidFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, TruncatedWhenLbl, TruncatedFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, DocumentCellWhenLbl, DocumentCellFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, PageKeyInvalidWhenLbl, PageKeyInvalidFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, PageKeyRefusedWhenLbl, PageKeyRefusedFixLbl));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, PagedLimitWhenLbl, PagedLimitFixLbl));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, AgentLimitWhenLbl, AgentLimitQueryFixLbl));
         end;
         if MessageType = MessageType::"ODBC.Schema.Get" then
@@ -194,6 +201,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
                     Result.Add(Contracts.Example(SourceTitle(StagedSqlExampleLbl), StagedSqlWorkflowTok, '{"status":"Success","staged":false,"columns":["TABLE_NAME"],"rows":[{"TABLE_NAME":"Record Link"}],"rowCount":1,"truncated":false}'));
                     Result.Add(Contracts.Example(SourceTitle(RawExampleLbl), '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES FOR JSON PATH","output":"staged","format":"raw","contentType":"json","failOnTruncate":true}}', RawResponseTok));
                     Result.Add(Contracts.Example(SourceTitle(StagedExampleLbl), '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES","maxRows":5000,"output":"staged"}}', StagedResponseTok));
+                    Result.Add(Contracts.Example(SourceTitle(PagedExampleLbl), PagedRequestTok, PagedResponseTok));
                 end;
         end;
     end;
@@ -239,7 +247,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
     /// <summary>Returns localized queue, metering and safety guidance.</summary>
     procedure Notes(): Text
     begin
-        exit(NotesLbl + ' ' + TelemetryLbl);
+        exit(NotesLbl + ' ' + TelemetryLbl + ' ' + PagedNotesLbl);
     end;
 
     var
@@ -292,6 +300,20 @@ codeunit 73741292 "ODBC Contract Parts ori"
         TruncatedFixLbl: Label 'Filter the SELECT, lower the volume or raise the source Row Cap, then retry.', Comment = 'is-IS=Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.';
         DocumentCellWhenLbl: Label 'format raw: a NULL or non-text piece, or a stored connection secret in the result. format csv: an object or array cell; the message names the column. Nothing is staged.', Comment = 'is-IS=format raw: NULL eða hluti sem er ekki texti, eða vistað tengileyndarmál í niðurstöðunni. format csv: hólf með hlut eða fylki; skilaboðin nefna dálkinn. Ekkert er vistað.';
         DocumentCellFixLbl: Label 'CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.', Comment = 'is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.';
+        PageKeyParamLbl: Label 'Reads a large result page by page in one call and stages it as one CSV file with one header row. An object with exactly two fields: {"column":"Id","parameter":1}. column is the key column, named exactly as in the result. parameter is the position, counted from 1, of the key value in parameters; send a start value below the first key, as text or a whole number, not as staged input. The SQL must have one key column in the SELECT, WHERE <column> > ? and ORDER BY <column> ascending. The key must be unique, never empty and never changed; a whole-number key is the safe choice. Text keys work too, GUID included, for example [$systemId] in a Business Central table. Decimal, date (also text written as a date), boolean and binary keys are refused; a raw binary column arrives as Base64 text and must not be used. Needs output staged and format csv. maxRows is then the size of each page, and Row Cap limits each page, not the total; the file may be at most 25 MB. Do not use TOP, LIMIT or FETCH in the SQL: they end the read early. failOnTruncate has no effect, because a paged read is either complete or refused.', Locked = true;
+        PagesFieldLbl: Label 'Only with pageKey. Number of pages read, one agent call each. 1 when the result has no rows.', Locked = true;
+        LastKeyFieldLbl: Label 'Only with pageKey, and only when rows were read. The key of the last row, a number or text. Stored connection secrets are redacted as in cells.', Locked = true;
+        KeyOrderFieldLbl: Label 'Only with pageKey. true for a whole-number key: every key was checked to be greater than the key before it. false for a text or GUID key, and when no rows were read: Business Central does not know how the source sorts text, so the order was not checked. A wrong sort can then leave rows out without an error. Check ORDER BY and compare rowCount with a COUNT in the source.', Locked = true;
+        PageKeyInvalidWhenLbl: Label 'Parameter pageKey: output is not staged, format is not csv, the SQL has no ORDER BY at its top level, the object has other fields than column and parameter, or parameter does not point to a text or whole-number value in parameters. Staged input cannot be the key value. Nothing is sent to the agent.', Locked = true;
+        PageKeyInvalidFixLbl: Label 'Send "output":"staged","format":"csv", a SELECT with WHERE <column> > ? ORDER BY <column>, and "pageKey":{"column":"<column>","parameter":1}.', Locked = true;
+        PageKeyRefusedWhenLbl: Label 'Parameter pageKey: the key column is not in the result, a key is empty, was already read or has an unsupported type, a whole-number key is not greater than the key before it, a page has other columns than the first page, or the agent reported more rows but returned none. The message names the page. When a page fails for any other reason, the error is the same as without pageKey and also names the page. Nothing is staged.', Locked = true;
+        PageKeyRefusedFixLbl: Label 'Use one unique column that is never empty, name the columns in the SELECT, start with WHERE <column> > ? and sort ascending with ORDER BY <column>, then retry.', Locked = true;
+        PagedLimitWhenLbl: Label 'With pageKey: the file passed 25 MB (26214400 bytes). The read stops at that page and nothing is staged.', Locked = true;
+        PagedLimitFixLbl: Label 'Select fewer columns, or split the read into several calls with an upper limit on the key. Use Origo Data Migration for whole tables.', Locked = true;
+        PagedNotesLbl: Label 'Paged reads (pageKey): the pages are not a picture of one moment. Each page is its own connection and transaction, so rows that change, arrive or disappear during the read can make totals and lines disagree. For figures that must agree, filter on closed data, such as a posted period, or put an upper limit on the key. The caller must sort by the key; Business Central can check that only for whole numbers. The source Timeout applies to each page, so the whole read has no time limit of its own and can take longer than the caller waits. If no answer arrives, treat the read as not done: no stagingId was received. It changes nothing in the source, so it can be sent again; a file may have been staged without the caller knowing its id, and it is then not used. Split a long read with an upper limit on the key, or run it in a background playbook. The secret check applies to each page. To import the file, send its stagingId to DataExchange.Import.Run (Bifrost Attachments). Use Origo Data Migration instead for whole tables, for history or for more than 25 MB.', Locked = true;
+        PagedExampleLbl: Label 'Read a large result in pages (Items and its columns are placeholders)', Locked = true;
+        PagedRequestTok: Label '{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT Id, Name FROM Items WHERE Id > ? ORDER BY Id","parameters":[0],"pageKey":{"column":"Id","parameter":1},"maxRows":2500,"output":"staged","format":"csv"}}', Locked = true;
+        PagedResponseTok: Label '{"status":"Success","staged":true,"stagingId":"7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","format":"csv","rowCount":6200,"columns":["Id","Name"],"contentType":"text/csv","byteSize":214310,"truncated":false,"pages":3,"lastKey":6200,"keyOrderVerified":true}', Locked = true;
         StagedExampleLbl: Label 'Stage a large result', Comment = 'is-IS=Vista stóra niðurstöðu';
         WorkflowQueryStepLbl: Label 'Step 10: run the query with output staged. Set Result Log Paths to stagingId>stagingId so step 20 can read @10.stagingId.', Comment = 'is-IS=Skref 10: keyrðu fyrirspurnina með output staged. Stilltu Niðurstöðuskráningarslóðir á stagingId>stagingId svo skref 20 geti lesið @10.stagingId.';
         WorkflowConsumerStepLbl: Label 'Step 20: pass "stagingId": "@10.stagingId" to any type that takes a stagingId, for example to store the result as a memory.', Comment = 'is-IS=Skref 20: sendu "stagingId": "@10.stagingId" í hvaða tegund sem tekur stagingId, t.d. til að vista niðurstöðuna sem minni.';
