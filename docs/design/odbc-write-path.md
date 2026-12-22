@@ -13,9 +13,9 @@ Copy Table copies one Business Central table onto another, and it can do that in
 An ODBC write commits on the other database, one statement at a time, and Business Central can time out after that
 commit. One mapping cannot honestly promise both.
 
-A playbook does not own the mapping. A step calls the ODBC messages. An earlier step can hand over a list of
-records or a narrower filter. A local transform can reshape that list. It cannot send SQL, a table or a column,
-and it cannot invent the values that are written.
+A playbook does not own the mapping. A step calls the ODBC messages. An earlier step can hand over an existing
+list of record IDs or a narrower filter. Transform cannot turn collected record objects into an ID list today.
+The playbook cannot send SQL, a table or a column, or invent the values that are written.
 
 Confirmation is two steps: preview, then run with that same count. The playbook shortcut `@preview` is for
 irreversible messages and must not be used on this write. If a run fails, batches that arrived stay. The failure
@@ -84,7 +84,7 @@ enforce the confirmation itself (section 4).
 |---|---|---|---|
 | Preview | `mapping` | yes | Code of a released mapping. |
 | Preview | `filter` | no | Extra filter on fields the administrator marked as filterable. It can only narrow the mapping's own filter. |
-| Preview | `systemIds` | no | Source `SystemId` values from an earlier step. They can only narrow the mapping's own filter. Omitted means the mapping filter. An empty list selects nothing. A duplicate, or an id outside the filter, refuses the call. Run does not take this parameter: the preview has already frozen the set. |
+| Preview | `systemIds` | no | JSON array of source `SystemId` strings from an earlier step. They can only narrow the mapping's own filter. Omitted means the mapping filter. An empty list selects nothing. An object instead of an ID string, an invalid ID, a duplicate, or an id outside the filter refuses the call. Run does not take this parameter: the preview has already frozen the set. See section 9.2 for the supported input shape and collection limit. |
 | Run | `previewId` | yes | The preview to carry out. Usable once, by the same user, for 30 minutes. |
 | Run | `expectedCount` | yes | Must equal the number of rows counted again when the run starts. |
 | Get, Resume | `runId` | yes | The run. |
@@ -368,7 +368,8 @@ W2 to W6 can be merged one by one, because no message type can write until W7. T
 4. The write login is refused on a table outside its permissions.
 5. An existing source from version 28.0.0 cannot be used for writing after the upgrade.
 
-The playbook behaviour in section 9 is part of W6 and W7. It is not a new story and it is not an Orchestrator change.
+The playbook behaviour in section 9 is part of W6 and W7, limited to existing ID arrays or filters. It is not a new
+story and it is not an Orchestrator change. Projecting collected objects into an ID array is outside this first version.
 A sample playbook asset waits until W8 has shown that the ledger holds.
 
 ## 9. Orchestrator, playbooks and Copy Table
@@ -401,14 +402,36 @@ What would have to be different:
 
 A playbook step calls one message type. The request is a template. Values from earlier steps are filled in from the workspace (`Playbook JSON Helper ori`). A single step stores fields at `<step no>.<field>` when the step's result log paths name them. A repeated step stores `<step no>.<iteration>.<field>`. The template refers to them as `@10.rowCount`. `@collect:` gathers the iterations of one step into a list.
 
-A local Transform step does not call a message. It maps JSON with Copy, Constant, Negate, Replace Text or Parse JSON (`Transform Operation ori`, `Playbook Transform Exec ori`). That is the calculation this path uses. It can build a filter or a list of ids. It does not calculate the column values of the external row. Those values are read again from the mapped Business Central fields at send time, so a playbook cannot push its own values into the `MERGE`.
+A local Transform step does not call a message. It maps JSON with Copy, Constant, Negate, Replace Text or Parse JSON (`Transform Operation ori`, `Playbook Transform Exec ori`). It can copy an existing ID array, parse JSON text that already contains that array, or transform a scalar used in a filter. It cannot project an arbitrary array of record objects into an array of ID strings. `ApplyOperation` has no projection operation, `SetOutputPath` builds object properties, and `Playbook JSON Helper ori.ResolveJsonPath` supports named properties and numeric array indexes, not a wildcard projection. Transform does not calculate the column values of the external row. Those values are read again from the mapped Business Central fields at send time, so a playbook cannot push its own values into the `MERGE`.
 
 The first version therefore works like this:
 
-1. An earlier message step, or a transform, produces the list. `@collect:` returns the iteration objects of a step, so a transform shapes them into an array of `SystemId` text when the earlier answer is not already that array. Preview's request sets `systemIds` to that array, or `filter` to a workspace value. Both can only narrow the mapping. Run does not accept `systemIds`: the preview has frozen the set.
+1. An earlier step supplies an array of `SystemId` strings already in the required shape, or supplies a narrower filter. Preview's request sets `systemIds` to that array, or `filter` to a workspace value. Both can only narrow the mapping. `@collect:` returns iteration objects and cannot be passed as `systemIds`. Run does not accept `systemIds`: the preview has frozen the set.
 2. `ODBC.Write.Preview` is a read. Its result log paths keep `previewId` and `rowCount`.
 3. The run step has a Start condition on the workspace, path `10.rowCount`, operator Less or Equal, and the cap the author typed. If the condition does not hold, the step is cancelled and nothing is sent (`PlaybookRunner.Codeunit.al`, `StartConditionsHold`). The mapping's own row cap still applies.
 4. `ODBC.Write.Run` sends `previewId` from `@10.previewId` and `expectedCount` from `@10.rowCount`. Commit After Step stays on.
+
+**Request-shaping example (proposed messages, not an executable playbook).** If step 5 already returns a `systemIds`
+array and its result log paths store that array at `5.systemIds`, step 10's preview request can be:
+
+```json
+{"mapping":"CUSTOMER-EXPORT","systemIds":"@5.systemIds"}
+```
+
+The standalone workspace reference preserves the JSON token type (`ResolveWorkspaceRefs` and
+`ResolveStandaloneRefs`). For an illustrative one-ID array, the resolved request is:
+
+```json
+{"mapping":"CUSTOMER-EXPORT","systemIds":["11111111-1111-4111-8111-111111111111"]}
+```
+
+An empty array remains `[]` and selects nothing. The example assumes a producer of the scalar-ID array; it does not
+claim that a particular existing read message returns one. If the producer returns objects such as
+`[{"systemId":"11111111-1111-4111-8111-111111111111"}]`, including objects gathered by `@collect:`, the first
+version cannot project them into this input. Preview must refuse that shape, not drop `systemIds` and accidentally
+select the whole mapping. Use a filter only if it expresses the intended selection within the mapping's allowed
+fields; otherwise this playbook path is unsupported. General array projection needs a separately approved future
+design and is not hidden work in W6 or W7. With this limit, no Orchestrator object change is needed.
 
 **Do not put `"expectedCount": "@preview"` on the write call.** `Playbook Preview Count ori` removes that marker and calls the same message type once without `expectedCount`. It repeats the call only when the answer is `ConfirmationRequired`, which Foundation raises for an irreversible effect. This write declares `write`, not `irreversible`, so that first call would be the run. Run without `expectedCount` must answer with an error and write nothing. The mistaken shortcut then fails closed.
 
@@ -454,11 +477,11 @@ Orchestrator keeps working with ODBC absent: Copy Table and playbooks as today. 
 | D4 | No change. The database login still protects the first version. |
 | D5 | No change. Upsert only. Delete is never offered. |
 | W1 to W5 | No change of scope or app. Foundation, then ODBC. |
-| W6 | Same app (ODBC). Preview also accepts `systemIds` and returns `previewId` and `rowCount` so a playbook can store them. |
+| W6 | Same app (ODBC). Preview accepts an already-shaped `systemIds` string array, rejects object arrays, and preserves empty-selection semantics. It returns `previewId` and `rowCount` so a playbook can store them. Collection-to-ID projection is out of scope. |
 | W7 | Same app (ODBC). Run and Resume always return JSON, refuse Omit Commit, and a failed run carries `runId` and `remainingCount` for the failure step. |
 | W8 | No change. The live cases in section 8 still decide whether the ledger holds. |
 | W9 | No change. Documentation site, after W7. |
-| Orchestrator | No story. No object change. |
+| Orchestrator | No story or object change for the limited input shapes in section 9.2. General array projection is not supplied by this proposal. |
 
 ## Coverage of the ruling and the issue
 
