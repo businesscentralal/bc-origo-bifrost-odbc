@@ -4,6 +4,11 @@ All notable changes to Bifrost ODBC are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- #111: Register ODBC with Foundation's five-parameter `AddApp` and `HttpRequired = true`: the relay and blob transports make outbound HTTP calls. Raise the product and test Foundation dependency floor to 28.0.26.0. Registry tests check the flag in English and Icelandic, including restricted licence-administrator discovery. No new object IDs.
+
+
 ### Added
 
 - #100: `ODBC.Query.Run` and `ODBC.Schema.Get` add `failureStage` when a read fails before a result is returned (`relaySend`, `relayStatus`, `replyUnreadable`, `agentError`, `agentVersion`, `invalidResponse` or `bcProcessing`). `relayStatus` also adds `failureHttpStatus` when the HTTP status is 100 to 599. `error` and `nextStep` are unchanged. ODBC-0001 and `OnCallCompleted` record the same tokens and never agent text, a relay body, SQL, a URL, a file id or a secret. A call that is not one of these stages still omits the fields. New internal codeunit 73741265 `ODBC Failure Stage ori`; new test codeunit 98168 `ODBC Failure Stage Tst ori`. The captured call behind #5 was `responseTransport=inline` and `blobCleanup=none` (Business Central never received a `queryFileId`), so result-size handling is unchanged; the 10,000 by 10 fixture stays accepted as measured for #92.
