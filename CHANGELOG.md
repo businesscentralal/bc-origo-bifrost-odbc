@@ -6,8 +6,6 @@ All notable changes to Bifrost ODBC are documented here.
 
 ### Added
 
-- #63 (design only): proposal for an ODBC write path in `docs/design/odbc-write-path.md`. No code, no message type and no new object IDs. Agents stay read-only until the proposal is approved.
-
 - #100: `ODBC.Query.Run` and `ODBC.Schema.Get` add `failureStage` when a read fails before a result is returned (`relaySend`, `relayStatus`, `replyUnreadable`, `agentError`, `agentVersion`, `invalidResponse` or `bcProcessing`). `relayStatus` also adds `failureHttpStatus` when the HTTP status is 100 to 599. `error` and `nextStep` are unchanged. ODBC-0001 and `OnCallCompleted` record the same tokens and never agent text, a relay body, SQL, a URL, a file id or a secret. A call that is not one of these stages still omits the fields. New internal codeunit 73741265 `ODBC Failure Stage ori`; new test codeunit 98168 `ODBC Failure Stage Tst ori`. The captured call behind #5 was `responseTransport=inline` and `blobCleanup=none` (Business Central never received a `queryFileId`), so result-size handling is unchanged; the 10,000 by 10 fixture stays accepted as measured for #92.
 
 - #98: `ODBC.Query.Run` and `ODBC.Schema.Get` return fixed `responseTransport` (`inline`/`blob`) and `blobCleanup` (`none`/`deleted`/`failed`) from the same call metadata as telemetry and `OnCallCompleted`, including staged query replies. Failed cleanup remains a typed error with `blob`/`failed`; transport/error precedence is unchanged. No transport pointers or storage identifiers are returned. English contract fields, bilingual catalogue notes and help updated. New test codeunit 98167 `ODBC Response 98 Tst ori` covers both messages in 1033/1039 through Dispatcher and existing relay/Blob seams.
