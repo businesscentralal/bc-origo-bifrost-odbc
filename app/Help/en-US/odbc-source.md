@@ -23,6 +23,7 @@ Administrators configure a source’s connection and read limits here. Open **OD
 ## Actions
 
 - **Set connection string**: store `<odbc-connection>` in the [secret dialog](odbc-secret-entry.md). It must match an approved service connection exactly.
+  A string with `Driver=`, `DSN=` or `FileDSN=` is opened through that ODBC driver on the agent machine (PostgreSQL, SQL Server and others). A string without them is read as a SQL Server (SqlClient) connection string.
 - **Set agent encryption key**: store the agent's `Encryption:Key` through the same dialog. Every source needs it.
 - **Validate setup**: checks that the source is not blocked and required connection fields and secrets exist, including the selected blob container’s secret. When these local checks pass, it runs the connection test (the `ODBC.Source.Test` message type) through the local agent and Foundation Dispatcher, and fills in the Database detection fields on the open card. A failed local check sends nothing. A failed connection test shows only the safe diagnostic. The minimum supported agent is Local SQL Agent 1.0.53; older agents are not supported.
 

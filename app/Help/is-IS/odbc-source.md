@@ -23,6 +23,7 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 ## Aðgerðir
 
 - **Setja tengistreng**: vistaðu `<odbc-connection>` í [leynireitnum](odbc-secret-entry.md). Gildið verður að samsvara samþykktri tengingu þjónustunnar nákvæmlega.
+  Strengur með `Driver=`, `DSN=` eða `FileDSN=` er opnaður með þeim ODBC-rekli á vél miðlarans (PostgreSQL, SQL Server og fleiri). Strengur án þeirra er lesinn sem SQL Server-tengistrengur (SqlClient).
 - **Setja dulkóðunarlykil miðlara**: vistaðu `Encryption:Key` miðlarans í sama glugga. Allar uppsprettur þurfa hann.
 - **Sannreyna uppsetningu**: athugar að uppspretta sé ekki læst og nauðsynlegar tengistillingar og leyndarmál séu til staðar, þar með talið leyndarmál valins blob-gáms. Þegar þessar staðbundnu athuganir standast keyrir hún tengiprófun (skilaboðagerðina `ODBC.Source.Test`) í gegnum staðbundna miðlarann og Foundation Dispatcher og fyllir út reitina í Greiningu gagnagrunns á opnu spjaldi. Ef staðbundin athugun mistekst er ekkert sent. Ef tengiprófun mistekst birtist aðeins örugg greining. Lágmarksútgáfa miðlara er Local SQL Agent 1.0.53; eldri miðlarar eru ekki studdir.
 
