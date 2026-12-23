@@ -7,10 +7,9 @@ All notable changes to Bifrost ODBC are documented here.
 ### Changed
 
 - #114: Bifröst ODBC needs Bifröst Foundation 28.0.26 from 28.0.1. CI builds against the latest Foundation `main` build until 28.0.26 is published. No object changes.
+- #111: Register ODBC with Foundation's five-parameter `AddApp` and `HttpRequired = true`: the relay and blob transports make outbound HTTP calls. Registry tests check the flag in English and Icelandic, including restricted licence-administrator discovery. No new object IDs.
 
 ## [28.0.0] - 2026-12-22
-- #111: Register ODBC with Foundation's five-parameter `AddApp` and `HttpRequired = true`: the relay and blob transports make outbound HTTP calls. Raise the product and test Foundation dependency floor to 28.0.26.0. Registry tests check the flag in English and Icelandic, including restricted licence-administrator discovery. No new object IDs.
-
 
 ### Added
 
