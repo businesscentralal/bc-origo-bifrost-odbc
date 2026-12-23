@@ -6,4 +6,6 @@ The list shows **Code**, **Description**, **Relay connection**, **Read only** an
 
 Choose **New** or open a record to complete the [source card](odbc-source.md). Keep read-only access enabled for assistants; their operations always read only. Next: validate setup on the card before testing connectivity.
 
+**Write mappings** opens the [write mappings](odbc-write-mappings.md). Only a user with `BIFROST ODBCAdm ori` or `BIFROST ODBCWrt ori` sees it.
+
 [Setup guide](../../docs/en-us/setup.md).

@@ -37,6 +37,8 @@ Install Bifrost Foundation and Bifrost ODBC. Complete Foundation setup and its T
 | Timeout (s) | Defaults to 60; must be positive. The bundled agent limits each request to 60 seconds, so a larger source setting cannot extend that limit. |
 | Inline result limit (KB) | Defaults to 1,024; range 1–15,360. Larger results go to Foundation Blob Staging and return a reference. This is different from the optional Azure container used during transport. Agent size limits still apply. |
 
+An administrator with `BIFROST ODBCAdm ori` can prepare and check [write mappings](../../Help/en-US/odbc-write-mappings.md) for a write source. They cannot be released in this version, and nothing is written to the external database. `BIFROST ODBCWrt ori` is for users who will run released mappings in a later version.
+
 ## Check the result
 
 A working connection test reports the driver and DBMS identity. Database detection can also identify NAV/BC, collation, code page, platform version, database role and companies. Changing the stored connection invalidates this cache; repeat the connection test to refresh it. Unknown detection alone does not prove that the connection failed.

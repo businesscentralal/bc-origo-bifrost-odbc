@@ -6,4 +6,6 @@ Listinn sýnir **Kóða**, **Lýsingu**, **Relay-tengingu**, **Eingöngu lestur*
 
 Veldu **Nýtt** eða opnaðu færslu til að fylla út [spjald uppsprettu](odbc-source.md). Haltu eingöngu lestri virkum fyrir aðstoðarmenn; aðgerðir þeirra eru alltaf til lestrar. Næst: sannreyndu uppsetningu á spjaldinu áður en tengingin er prófuð.
 
+**Skrifvarpanir** opnar [skrifvarpanirnar](odbc-write-mappings.md). Aðeins notandi með `BIFROST ODBCAdm ori` eða `BIFROST ODBCWrt ori` sér aðgerðina.
+
 [Uppsetningarleiðbeining](../../docs/is-is/setup.md).

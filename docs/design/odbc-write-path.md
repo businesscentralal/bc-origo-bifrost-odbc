@@ -101,6 +101,11 @@ Unknown parameters are refused. A parameter named `sql`, `table` or `columns` th
 | ODBC Write Batch | Run ID, batch number, status, row count, attempts, sent at, settled at, affected rows, failure stage, content hash. |
 | ODBC Write Batch Record | Run ID, batch number, line number, `SystemId` of the source record. No field values. |
 
+W3 (#125) creates all five tables with their protection, and the mapping list and card. W5 (#127) fills the run tables,
+may add fields to them, and builds the run list and card. The SQL preview on the mapping card comes with W4 (#126).
+Table IDs: 73741261 Write Mapping, 73741262 Write Mapping Field, 73741263 Write Run, 73741264 Write Batch and
+73741265 Write Batch Record.
+
 Pages: a list and a card for mappings, and a read-only list and card for runs. The run card has **Check outcome** and
 **Resume**. The existing ODBC source card gets the fields in section 3. Object IDs are assigned at build time from
 73741260..73741299. IDs count per object type, so there is room for these tables and pages.
@@ -111,6 +116,9 @@ Pages: a list and a card for mappings, and a read-only list and card for runs. T
 |---|---|
 | `BIFROST ODBCWrt ori` (new) | Run the five message types. Reads mappings, inserts and changes the ledger. |
 | `BIFROST ODBCAdm ori` (new) | Create, change and release mappings, and switch a write source on. |
+
+W3 creates `BIFROST ODBCWrt ori` with the mapping and run tables; W6 and W7 add the message types. It can insert and
+change run records and never delete them. `BIFROST ODBCAdm ori` only reads them.
 
 Neither set goes into `BIFROST ODBCFull ori` or the Foundation roles. `ODBC Full Role ori` puts ODBCFull into Foundation's
 Full role, so including them would give existing users write access by an upgrade.
@@ -138,6 +146,29 @@ The administrator works on the mapping card:
 - data types that cannot be converted, or a text field longer than its column
 - calculated (FlowField), BLOB and Media fields, and fields Foundation keeps from Data.Records messages
 - a source table that belongs to the ODBC app or holds Bifröst setup
+- a table filter that does not fit the source table
+- a row cap outside 1 to 1,000, or fewer than 1 row per batch
+
+Built in W3 (#125, ruling of 23.12.2026):
+
+- **A passed check is not stored.** Release runs the whole check again in the same call and takes a lock before it saves.
+  Only that procedure can store Released. Any other insert, change or rename stores Draft, also without table triggers.
+- **A new target needs a new release.** A change of database alias, relay connection or transport on the source, a rename
+  or a delete of the source sets its released mappings to Draft.
+- **The catalogue** is read with fixed SELECT statements on the SQL Server catalogue views, with schema and table as
+  parameters. The database must be SQL Server, by the DBMS name the agent returns. If the catalogue cannot be read, the
+  check says so and does not call a column missing.
+- **The key** must be exactly the columns of one enabled, unfiltered unique index.
+- **Run ID and batch number** need two different columns of the types uniqueidentifier and int, not mapped to a field and
+  not filled by SQL Server.
+- **Column names** must match the catalogue exactly, also in upper and lower case.
+- **Data types:** Code and Text to (n)char or (n)varchar that is long enough; Integer to int or bigint; BigInteger to
+  bigint; Decimal to decimal or numeric; Boolean to bit; Date to date or datetime2; Time to time; DateTime to datetime2 or
+  datetimeoffset; Guid to uniqueidentifier; Option and Enum, as the ordinal, to int. Everything else is refused.
+- **Decimals.** The check cannot see whether a value has more decimals than its column. W4 must refuse such a value and
+  never round it silently. The same holds for a value outside the precision of the column.
+- **Bifröst setup mode.** Check mapping and Release refuse while it is active, because Foundation then opens setup tables
+  for reading.
 
 | | Administrator | Assistant |
 |---|---|---|
@@ -150,7 +181,9 @@ The administrator works on the mapping card:
 
 An assistant that runs as an administrator must not be able to create a mapping with `Data.Records.Set`. The mapping
 tables therefore have to be write-restricted in Foundation, and a test must prove it through
-`Write Policy ori.IsRecordsSetTableWriteRestricted`. Release also refuses to run outside a Web Client session.
+`Write Policy ori.IsRecordsSetTableWriteRestricted`. The same holds for the three run tables. ODBC closes all five for
+Data.Records.Set in every mode. Copy Table can still write a restricted table in setup mode, so Orchestrator also has to
+name them in its deny list; #129 waits for that story. Release also refuses to run outside a Web Client session.
 
 ### The statement
 
@@ -202,7 +235,8 @@ aliases, `ApplicationIntent=ReadOnly` routes a connection and grants or denies n
    version has changed, nothing is sent and the answer asks for a new preview.
 3. `expectedCount` is always required. Foundation's `Confirm` accepts a missing count when the company has switched the
    requirement off (`ConfirmGate.Codeunit.al`), so ODBC checks that it is present before calling it.
-4. **Row cap:** 1,000 rows per run by default and 10,000 at most, set on the mapping. More rows than the cap refuses the
+4. **Row cap:** 1,000 rows per run by default and at most 1,000 in this version, set on the mapping. A lower cap is allowed. D4 requires
+   the agent change (A1) before the cap is raised. Rows per batch: 100 by default and at least 1. More rows than the cap refuses the
    whole run. The app never sends a part of the selection silently.
 5. **One run at a time** for each external table.
 

@@ -1,0 +1,24 @@
+namespace Origo.Bifrost.ODBC;
+
+/// <summary>
+/// For users who will run released write mappings. Reads mappings and keeps the run records, which it can never delete.
+/// It is not part of BIFROST ODBCFull ori or the Foundation roles, and it cannot change or release a mapping.
+/// </summary>
+permissionset 73741266 "BIFROST ODBCWrt ori"
+{
+    Assignable = true;
+    Access = Public;
+    Caption = 'Bifrost ODBC Write', MaxLength = 30, Comment = 'is-IS=Bifröst - ODBC (skrif)';
+    IncludedPermissionSets = "BIFROST ODBCRead ori";
+    Permissions =
+        tabledata "ODBC Write Mapping ori" = R,
+        tabledata "ODBC Write Mapping Field ori" = R,
+        tabledata "ODBC Write Run ori" = RIM,
+        tabledata "ODBC Write Batch ori" = RIM,
+        tabledata "ODBC Write Batch Record ori" = RIM,
+        table "ODBC Write Mapping ori" = X,
+        table "ODBC Write Mapping Field ori" = X,
+        table "ODBC Write Run ori" = X,
+        table "ODBC Write Batch ori" = X,
+        table "ODBC Write Batch Record ori" = X;
+}
