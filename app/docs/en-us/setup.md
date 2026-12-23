@@ -30,6 +30,8 @@ Install Bifrost Foundation and Bifrost ODBC. Complete Foundation setup and its T
 | Setting | Effect |
 | --- | --- |
 | Read only | Enabled by default. Refuses writes through the AL API. Assistant operations remain read-only even if an administrator clears this field. |
+| Purpose | Read (default) or Write, fixed once the source is created. Read message types refuse a write source and `ODBC.Source.List` leaves it out. |
+| Writes enabled | Off by default. A user with `BIFROST ODBCAdm ori` can switch it on for a write source in the Web Client. A change of database alias, relay connection or transport switches it off. No message type writes to a source in this version. |
 | Blocked | Prevents use of the source. The source may still appear in the source list. |
 | Row cap | Defaults to 10,000; must be positive. A query may ask for fewer rows but cannot raise the source cap. The bundled agent also caps results at 10,000. Inspect truncation before treating a result as complete. |
 | Timeout (s) | Defaults to 60; must be positive. The bundled agent limits each request to 60 seconds, so a larger source setting cannot extend that limit. |

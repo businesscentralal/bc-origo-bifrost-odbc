@@ -3,6 +3,18 @@
   <file datatype="xml" source-language="en-US" target-language="is-IS" original="Bifrost ODBC">
     <body>
       <group id="body">
+        <trans-unit id="Table 2517992138 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Admin Gate</source>
+          <target>ODBC-stjórnendahlið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-stjórnendahlið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Admin Gate ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2517992138 - Field 1663593181 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Primary key</source>
+          <target>Aðallykill</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðallykill</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Admin Gate ori - Field Primary Key - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3010982590 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>ODBC Blob Container</source>
           <target>ODBC blob-gámur</target>
@@ -231,6 +243,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa kerfis</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Platform Version - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 1834324738 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the source is used to read or to write. It is chosen when the source is created and cannot be changed later.</source>
+          <target>Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Purpose - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 1834324738 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Purpose</source>
+          <target>Tilgangur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgangur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Purpose - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2306967109 - Field 865398282 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read only</source>
           <target>Eingöngu lestur</target>
@@ -260,6 +284,18 @@
           <target>Flutningsleið</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Flutningsleið</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Transport - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 2244680069 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether writes to this write source are allowed. Only a user with BIFROST ODBCAdm ori can switch it on, in the Web Client. A change of database alias, relay connection or transport switches it off.</source>
+          <target>Tilgreinir hvort skrif í þessa skrifuppsprettu eru leyfð. Aðeins notandi með BIFROST ODBCAdm ori getur virkjað það, í vefbiðlaranum. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skrif í þessa skrifuppsprettu eru leyfð. Aðeins notandi með BIFROST ODBCAdm ori getur virkjað það, í vefbiðlaranum. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Writes Enabled - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 2244680069 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Writes enabled</source>
+          <target>Skrif virk</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrif virk</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Writes Enabled - Property Caption</note>
         </trans-unit>
         <trans-unit id="Codeunit 3206491269 - NamedType 3685302218" size-unit="char" translate="yes" xml:space="preserve">
           <source>Call ODBC.Source.List to see the ODBC sources you can read.</source>
@@ -999,6 +1035,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu objectFilter svo að færri töflur og yfirlit séu sótt og reyndu aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType SchemaLimitNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 514681271" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.Source.List and select a read source.</source>
+          <target>Notaðu ODBC.Source.List og veldu lesuppsprettu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.Source.List og veldu lesuppsprettu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType SelectReadSourceLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 1228699857" size-unit="char" translate="yes" xml:space="preserve">
           <source>Use ODBC.Source.List and select an existing source code.</source>
           <target>Notaðu ODBC.Source.List og veldu kóða fyrirliggjandi uppsprettu.</target>
@@ -1083,6 +1125,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType UnblockLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 274099054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source is a write source and cannot be read.</source>
+          <target>ODBC-uppsprettan er skrifuppspretta og ekki hægt að lesa úr henni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er skrifuppspretta og ekki hægt að lesa úr henni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType WriteSourceLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2323267959 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Runs read-only SQL. Detected NAV/BC BLOBs decode automatically; none opts out. Other databases keep raw values.</source>
           <target>Keyrir SQL-lesfyrirspurn. BLOB-gildi úr greindu NAV/BC afkóðast sjálfkrafa; none slekkur á afkóðun. Aðrir gagnagrunnar halda hráum gildum.</target>
@@ -1161,6 +1209,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-beiðni mistókst. Greining miðlarans innihélt viðkvæmt eða of stórt efni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Secret Mgt ori - NamedType SafeDiagnosticErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1812664066 - NamedType 821754093" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A connection string cannot be stored for the write source %1. Configure a database alias on the agent instead.</source>
+          <target>Ekki er hægt að vista tengistreng fyrir skrifuppsprettuna %1. Stilltu frekar gagnagrunnsalias á miðlaranum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Ekki er hægt að vista tengistreng fyrir skrifuppsprettuna %1. Stilltu frekar gagnagrunnsalias á miðlaranum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Secret Mgt ori - NamedType WriteSourceConnectionErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 471558038 - NamedType 2017845471" size-unit="char" translate="yes" xml:space="preserve">
           <source>The blob container %2 of ODBC source %1 does not exist.</source>
           <target>Blob-gámurinn %2 í ODBC-uppsprettunni %1 er ekki til.</target>
@@ -1172,6 +1226,12 @@
           <target>Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti).</target>
           <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Dulkóðunarlykill miðlara %1 verður að vera Encryption:Key frá Local SQL Agent: 16, 24 eða 32 stafir (UTF-8 bæti).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType InvalidEnvelopeKeyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 471558038 - NamedType 2983015081" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write source %1 needs a database alias.</source>
+          <target>Skrifuppsprettan %1 þarf gagnagrunnsalias.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrifuppsprettan %1 þarf gagnagrunnsalias.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Setup Validation ori - NamedType MissingAliasErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 471558038 - NamedType 3786550694" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC source %1 has no relay connection.</source>
@@ -1244,6 +1304,60 @@
           <target>prófa ODBC-tengingu, prófa gagnauppsprettu, gagnagrunnsrekill, auðkenni gagnagrunns</target>
           <note from="Developer" annotates="general" priority="2">is-IS=prófa ODBC-tengingu, prófa gagnauppsprettu, gagnagrunnsrekill, auðkenni gagnagrunns</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Src Test Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 2664078662" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write source %1 needs a database alias.</source>
+          <target>Skrifuppsprettan %1 þarf gagnagrunnsalias.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrifuppsprettan %1 þarf gagnagrunnsalias.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType AliasRequiredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 3621259247" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source %1 is blocked.</source>
+          <target>ODBC-uppsprettan %1 er læst.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=ODBC-uppsprettan %1 er læst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType BlockedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 927807884" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write source %1 cannot use a connection string that is stored in Business Central.</source>
+          <target>Skrifuppsprettan %1 má ekki nota tengistreng sem er geymdur í Business Central.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrifuppsprettan %1 má ekki nota tengistreng sem er geymdur í Business Central.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType ConnectionStoredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 191763725" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only a user with the permission set BIFROST ODBCAdm ori can enable writes.</source>
+          <target>Aðeins notandi með heimildasamstæðuna BIFROST ODBCAdm ori getur virkjað skrif.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins notandi með heimildasamstæðuna BIFROST ODBCAdm ori getur virkjað skrif.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType NotAdministratorErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 3423092460" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source %1 is not a write source.</source>
+          <target>ODBC-uppsprettan %1 er ekki skrifuppspretta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=ODBC-uppsprettan %1 er ekki skrifuppspretta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType NotWriteSourceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 1021076946" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Writes can only be enabled in the company that is open.</source>
+          <target>Aðeins er hægt að virkja skrif í fyrirtækinu sem er opið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins er hægt að virkja skrif í fyrirtækinu sem er opið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType OtherCompanyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 2271907575" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The purpose of the ODBC source %1 cannot be changed. Create a new source instead.</source>
+          <target>Ekki er hægt að breyta tilgangi ODBC-uppsprettunnar %1. Búðu frekar til nýja uppsprettu.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Ekki er hægt að breyta tilgangi ODBC-uppsprettunnar %1. Búðu frekar til nýja uppsprettu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType PurposeFixedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 3027919124" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Writes can only be enabled in the Web Client.</source>
+          <target>Aðeins er hægt að virkja skrif í vefbiðlaranum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins er hægt að virkja skrif í vefbiðlaranum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType WebClientOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3447389554 - NamedType 4100537005" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Writes are not enabled for the ODBC source %1.</source>
+          <target>Skrif eru ekki virk fyrir ODBC-uppsprettuna %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrif eru ekki virk fyrir ODBC-uppsprettuna %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType WritesNotEnabledErr</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>ODBC Blob Container</source>
@@ -1761,6 +1875,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=SAS-lykill relay</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Secret Kind ori - EnumValue RelaySasKey - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 925510599 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Source Purpose</source>
+          <target>Tilgangur ODBC-uppsprettu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgangur ODBC-uppsprettu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Source Purpose ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 925510599 - EnumValue 2119658478 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read</source>
+          <target>Lestur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Source Purpose ori - EnumValue Read - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 925510599 - EnumValue 2113145335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write</source>
+          <target>Skrif</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrif</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Source Purpose ori - EnumValue Write - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 1870301751 - EnumValue 2020168853 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Relay</source>
           <target>Relay</target>
@@ -1772,6 +1904,12 @@
           <target>Bifröst - ODBC</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBC ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 1161551003 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost ODBC Admin</source>
+          <target>Bifröst - ODBC (stjórnandi)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (stjórnandi)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCAdm ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="PermissionSet 1791821694 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost ODBC Full</source>

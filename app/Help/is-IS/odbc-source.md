@@ -7,12 +7,14 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Reitur eða hópur | Notkun |
 | --- | --- |
 | Kóði og Lýsing | Innri auðkenning og lýsing án leyndarmála, til dæmis `DEMO-ODBC`. |
+| Tilgangur | Lestur (sjálfgefið) eða Skrif. Valinn þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar. Skrifuppspretta birtist ekki í `ODBC.Source.List` og öll lestrarskilaboð hafna henni. |
 | Flutningsleið | Veldu Relay fyrir staðbundna miðlarann. |
 | Relay-tenging | Veldu fyrirliggjandi [relay-tengingu](odbc-relay-connection.md). |
 | Blob-gámur | Valkvæður [Azure-gámur](odbc-blob-container.md) fyrir stór gögn í flutningi; stilltu sama gám í þjónustunni. |
 | Heiti rekils / gagnagrunnskerfis | Skrifvarið auðkenni úr síðustu tengiprófun. |
 | Greining gagnagrunns | Skrifvarin tegund gagnagrunns, röðun, stafasett, útgáfa kerfis, hlutverk, fyrirtæki og greiningartími. Breytt tenging ógildir vistuð gildi; endurnýjaðu með tengiprófun. |
 | Eingöngu lestur | Sjálfgefið virkt. Hafnar AL-skrifum; afmerking heimilar aðstoðarmönnum ekki að skrifa. |
+| Skrif virk | Sjálfgefið óvirkt. Aðeins fyrir skrifuppsprettu: aðeins notandi með `BIFROST ODBCAdm ori` getur virkjað það, í vefbiðlaranum. Skrifuppsprettan þarf gagnagrunnsalias og getur ekki notað tengistreng sem er geymdur í Business Central. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því. Engin skilaboðategund skrifar í uppsprettu í þessari útgáfu. |
 | Læst | Hindrar notkun uppsprettunnar. |
 | Hámark lína | Jákvætt gildi, sjálfgefið 10.000. Meðfylgjandi miðlari skilar einnig mest 10.000 línum. |
 | Tímamörk (sek.) | Jákvætt gildi, sjálfgefið 60. Meðfylgjandi miðlari fer ekki yfir 60 sekúndur. |

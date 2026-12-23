@@ -68,6 +68,12 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741297 | ODBC App Status ori (OnGetAppStatus subscriber for Help.Apps.Get) |
 | Codeunit | 73741298 | ODBC Source Test Run ori |
 | Codeunit | 73741299 | ODBC Upgrade ori |
+| Enum | 73741260 | ODBC Source Purpose ori |
+| Table | 73741260 | ODBC Admin Gate ori (no records; write permission marks the ODBC administrator) |
+| Permission set | 73741260 | BIFROST ODBCAdm ori |
+| Codeunit | 73741266 | ODBC Write Guard ori |
+| Test codeunit | 98174 | ODBC Write Source Tst ori (#124) |
+| Test codeunit | 98175 | ODBC Client Type Stub ori |
 | Test codeunit | 98163 | ODBC Validate Test Tst ori |
 | Test codeunit | 98160 | ODBC App Status Tst ori |
 | Test codeunit | 98153 | ODBC Encoding 34 Tst ori (#34 scratch writers and cleanup) |

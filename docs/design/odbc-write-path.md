@@ -1,9 +1,8 @@
 # ODBC write path: design proposal (#63)
 
-**Status: not approved yet.** Gunnar's answer on 22.12.2026 was to think about this together with Orchestrator,
-Playbooks and Copy Table Mapping. This revision does that. Nothing here is built, and no database was written to.
-The rule in `AGENTS.md` (no message type writes to an ODBC source) stays in force until Gunnar approves this
-revision. The copy merged in PR #116 is the first draft, not an approved design.
+**Status: approved.** Gunnar approved D1-D5 of this revision on 23.12.2026 ([decision of 23.12.2026](https://github.com/businesscentralal/bc-origo-bifrost-odbc/issues/63#issuecomment-7987887087)).
+The stories in section 8 build it. The rule in `AGENTS.md` (no message type writes to an ODBC source) changes with
+#129 and stays in force until then. The copy merged in PR #116 is the first draft, not the approved design.
 
 ## Summary for Gunnar
 
@@ -22,7 +21,7 @@ irreversible messages and must not be used on this write. If a run fails, batche
 path, or a person, calls resume, and those batches are not sent again.
 
 ODBC does not depend on Orchestrator and keeps working without it. Orchestrator does not depend on ODBC. Each
-story below belongs to one app. Nothing is built until this revision is approved.
+story below belongs to one app. D1-D5 of this revision are approved ([decision of 23.12.2026](https://github.com/businesscentralal/bc-origo-bifrost-odbc/issues/63#issuecomment-7987887087)).
 
 The facts below were read in source code on 22.12.2026. No write was run against any database, so statements about
 timing and driver behaviour come from the code, not from tests. Sections 1 to 8 stand, with the changes named in
@@ -341,8 +340,8 @@ because customers accept the app on that promise.
 
 | # | Story | Repository | Depends on |
 |---|---|---|---|
-| W1 | Public read-policy check for a table, field and user | Foundation | approval |
-| W2 | Purpose and Writes enabled on the source, upgrade test, read types refuse a Write source | ODBC | approval |
+| W1 | Public read-policy check for a table, field and user | Foundation | none (approved 23.12.2026) |
+| W2 | Purpose and Writes enabled on the source, upgrade test, read types refuse a Write source | ODBC | none (approved 23.12.2026) |
 | W3 | Mapping tables, pages, **Check mapping**, Release, new permission sets, protection from Data.Records.Set | ODBC | W2 |
 | W4 | Statement builder and batch splitting, tested with the mock transport | ODBC | W3 |
 | W5 | Ledger, batch states, outcome check and resume in AL, no message types | ODBC | W4 |
@@ -350,7 +349,7 @@ because customers accept the app on that promise.
 | W7 | `ODBC.Write.Run`, `ODBC.WriteRun.Get`, `ODBC.WriteRun.Resume`, and the text changes in this repository | ODBC | W5, W6 |
 | W8 | Live test on a worker's own database, with a cut connection and a stopped agent | ODBC | W7 |
 | W9 | Guide "Write data" and changed read-only texts, in English and Icelandic | Documentation site | W7 |
-| A1-A4 | Agent changes from section 6 | Local SQL Agent | approval |
+| A1-A4 | Agent changes from section 6 | Local SQL Agent | not needed for this version (separate agent work item) |
 | Later | Insert and Update modes, a sample playbook asset, other databases, larger runs | several | W8 |
 
 ### Smallest useful first version
@@ -471,7 +470,7 @@ Orchestrator keeps working with ODBC absent: Copy Table and playbooks as today. 
 
 | Item | After this reading |
 |---|---|
-| D1 | No change. Write message types, under these limits, still need approval. |
+| D1 | No change. Write message types, under these limits, approved 23.12.2026. |
 | D2 | No change. The external table still needs the run id and batch columns, or a staging table. Copy Table cannot supply them. |
 | D3 | The answer stays yes. The way a playbook meets it changes: preview step, Start condition, then Run. Not `@preview`. |
 | D4 | No change. The database login still protects the first version. |

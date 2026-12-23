@@ -128,6 +128,31 @@ table 73741268 "ODBC Source ori"
             Caption = 'DBMS name', Comment = 'is-IS=Heiti gagnagrunnskerfis';
             Editable = false;
         }
+        field(22; Purpose; Enum "ODBC Source Purpose ori")
+        {
+            Caption = 'Purpose', Comment = 'is-IS=Tilgangur';
+            ToolTip = 'Specifies whether the source is used to read or to write. It is chosen when the source is created and cannot be changed later.', Comment = 'is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar.';
+
+            trigger OnValidate()
+            var
+                WriteGuard: Codeunit "ODBC Write Guard ori";
+            begin
+                WriteGuard.AssertPurposeUnchanged(Rec);
+            end;
+        }
+        field(23; "Writes Enabled"; Boolean)
+        {
+            Caption = 'Writes enabled', Comment = 'is-IS=Skrif virk';
+            ToolTip = 'Specifies whether writes to this write source are allowed. Only a user with BIFROST ODBCAdm ori can switch it on, in the Web Client. A change of database alias, relay connection or transport switches it off.', Comment = 'is-IS=Tilgreinir hvort skrif í þessa skrifuppsprettu eru leyfð. Aðeins notandi með BIFROST ODBCAdm ori getur virkjað það, í vefbiðlaranum. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því.';
+
+            trigger OnValidate()
+            var
+                WriteGuard: Codeunit "ODBC Write Guard ori";
+            begin
+                if "Writes Enabled" and not WriteGuard.IsStoredEnabled(Rec) then
+                    WriteGuard.AssertMaySwitchOn(Rec);
+            end;
+        }
         field(10; "Driver Name"; Text[100])
         {
             Caption = 'Driver / DBMS name', Comment = 'is-IS=Heiti rekils / gagnagrunnskerfis';

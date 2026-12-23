@@ -81,7 +81,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
                     Children.Add(Contracts.ResponseField('readOnly', 'boolean', 'Configured source policy. Agent queries send readOnly=true; readOnly=true is sealed inside the v2 payload for every source, with a database alias or a connection string (Local SQL Agent 1.0.53 or later).'));
                     Children.Add(Contracts.ResponseField('blocked', 'boolean', 'Blocked sources are listed but cannot be called.'));
                     Children.Add(Contracts.ResponseField('databaseInfo', 'object', DatabaseInfoLbl));
-                    ResponseField := Contracts.ResponseField('sources', 'array', 'Configured sources only; never connection strings, DSNs, relay/blob details or keys.');
+                    ResponseField := Contracts.ResponseField('sources', 'array', 'Configured read sources only; write sources (Purpose = Write) are left out. Never connection strings, DSNs, relay/blob details or keys.');
                     ResponseField.Add('children', Children);
                     Fields.Add(ResponseField);
                 end;
@@ -136,6 +136,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::MissingParameter, 'source is missing.', 'Send data.source from ODBC.Source.List.'));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameterFormat, 'source is not text.', 'Send a source code as a JSON string.'));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, 'The source does not exist.', 'Use ODBC.Source.List and choose an existing code.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'The source is a write source (Purpose = Write). Write sources cannot be read and nothing is sent to the agent.', 'Use ODBC.Source.List and select a read source.'));
         end;
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, 'A parameter, SQL statement, placeholder count or row limit is invalid.', 'Follow the parameters chapter; use one SELECT and a positive maxRows no greater than Row Cap.'));
         if MessageType = MessageType::"ODBC.Query.Run" then begin

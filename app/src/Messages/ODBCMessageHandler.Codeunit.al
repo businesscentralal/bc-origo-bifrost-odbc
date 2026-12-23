@@ -56,6 +56,11 @@ codeunit 73741291 "ODBC Message Handler ori"
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'source', SourceBlockedLbl, UnblockLbl);
                 exit;
             end;
+            // A write source holds the write login: no read type may use it.
+            if Source.Purpose = Source.Purpose::Write then begin
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'source', WriteSourceLbl, SelectReadSourceLbl);
+                exit;
+            end;
         end;
         if MessageType = MessageType::"ODBC.Query.Run" then begin
             // Resolve staged input on a copy; the redacted request kept for Foundation stays unchanged.
@@ -812,6 +817,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                 begin
                     Source.SetLoadFields(Code, Description, "Driver Name", "DBMS Name", "Read Only", Blocked, SystemId, "Relay Connection Code", "Blob Container Code", "Database Kind", Collation, "Code Page", "Platform Version", "Database Role", "Detected At");
                     Source.ReadIsolation := IsolationLevel::ReadCommitted;
+                    Source.SetRange(Purpose, Source.Purpose::Read);
                     if Source.FindSet() then
                         repeat
                             Clear(Item);
@@ -1198,6 +1204,8 @@ codeunit 73741291 "ODBC Message Handler ori"
         SelectSourceLbl: Label 'Use ODBC.Source.List and select an existing source code.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu kóða fyrirliggjandi uppsprettu.';
         SourceMissingLbl: Label 'The ODBC source does not exist.', Comment = 'is-IS=ODBC-uppsprettan er ekki til.';
         SourceBlockedLbl: Label 'The ODBC source is blocked.', Comment = 'is-IS=ODBC-uppsprettan er læst.';
+        WriteSourceLbl: Label 'The ODBC source is a write source and cannot be read.', Comment = 'is-IS=ODBC-uppsprettan er skrifuppspretta og ekki hægt að lesa úr henni.';
+        SelectReadSourceLbl: Label 'Use ODBC.Source.List and select a read source.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu lesuppsprettu.';
         UnblockLbl: Label 'Ask an administrator to unblock the source before retrying.', Comment = 'is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.';
         FailedLbl: Label 'The ODBC read could not be completed.', Comment = 'is-IS=Ekki tókst að ljúka ODBC-lestri.';
         ResultLimitErr: Label 'The result is larger than the Local SQL Agent accepts in one reply.', Comment = 'is-IS=Niðurstaðan er stærri en Local SQL Agent tekur við í einu svari.';
