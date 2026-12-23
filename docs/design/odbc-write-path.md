@@ -304,9 +304,9 @@ that need all or nothing write to a staging table and move the rows with their o
 | Writes on or off per alias | Missing: every alias accepts `Execute` | **A1.** `AllowWrites` per alias |
 | List of tables an alias may write | Missing: the policy finds table names on SQL Server aliases but only logs them | **A2.** `WriteTables` per alias |
 | "Not known" for affected rows | Reported as 0 | **A3.** Return `null`, or a separate flag |
-| Tell why a statement failed | 500 with a correlation ID only | **A4.** A safe error class, such as constraint or permission |
+| Tell why a statement failed | Database or driver error: 500 with a correlation ID only. Policy refusal: its reason and status. Timeout: 504. | **A4.** A safe error class, such as constraint or permission |
 | Several statements in one transaction | Missing | **A5.** New operation. Not proposed now. |
-| PostgreSQL `ON CONFLICT`, MySQL `ON DUPLICATE KEY` | Refused: the policy sees a second UPDATE | **A6.** Only if other databases are wanted |
+| PostgreSQL `ON CONFLICT … DO UPDATE`, MySQL `ON DUPLICATE KEY UPDATE` | Refused: the policy sees a second UPDATE. PostgreSQL `ON CONFLICT … DO NOTHING` passes the policy (read in the source, not run). | **A6.** Only if other databases are wanted |
 
 A1 needs care. If it is off by default, existing uses of `Execute` and old write requests stop working after an agent
 update. It should log a warning in one version and refuse in the next.
