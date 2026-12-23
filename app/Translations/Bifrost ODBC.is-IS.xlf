@@ -245,8 +245,8 @@
         </trans-unit>
         <trans-unit id="Table 2306967109 - Field 1834324738 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies whether the source is used to read or to write. It is chosen when the source is created and cannot be changed later.</source>
-          <target>Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar.</note>
+          <target>Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki er hægt að breyta því síðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki er hægt að breyta því síðar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Purpose - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2306967109 - Field 1834324738 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -1127,8 +1127,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 274099054" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC source is a write source and cannot be read.</source>
-          <target>ODBC-uppsprettan er skrifuppspretta og ekki hægt að lesa úr henni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er skrifuppspretta og ekki hægt að lesa úr henni.</note>
+          <target>ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType WriteSourceLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2323267959 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">

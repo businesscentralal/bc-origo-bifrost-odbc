@@ -44,18 +44,48 @@ codeunit 98174 "ODBC Write Source Tst ori"
         Request: JsonObject;
     begin
         Initialize();
-        CreateSource(Source, ReadCodeTok, Source.Purpose::Read);
+        // Only fields that existed before issue 124: Purpose and Writes Enabled stay unassigned, so the platform defaults decide.
+        Source.Init();
+        Source.Code := ReadCodeTok;
+        Source.Description := 'Legacy source';
+        Source."Relay Connection Code" := RelayCodeTok;
+        Source.Transport := Source.Transport::Mock;
+        Source."Database Alias" := AliasTok;
         Source."Read Only" := false;
-        Source.Modify();
+        Source."Row Cap" := 500;
+        Source."Timeout (s)" := 30;
+        Source."Inline Result Limit (KB)" := 512;
+        Source.Insert(true);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, FakeKeyTok);
+        Commit();
 
         Source.Get(ReadCodeTok);
         Assert.AreEqual(Source.Purpose::Read, Source.Purpose, 'Purpose');
         Assert.IsFalse(Source."Writes Enabled", 'Writes enabled');
-        Assert.IsFalse(Source."Read Only", 'Read only stays cleared');
+        Assert.AreEqual('Legacy source', Source.Description, 'Description unchanged');
+        Assert.AreEqual(RelayCodeTok, Source."Relay Connection Code", 'Relay connection unchanged');
+        Assert.AreEqual(Source.Transport::Mock, Source.Transport, 'Transport unchanged');
         Assert.AreEqual(AliasTok, Source."Database Alias", 'Alias unchanged');
+        Assert.IsFalse(Source."Read Only", 'Read only stays cleared');
+        Assert.IsFalse(Source.Blocked, 'Blocked unchanged');
+        Assert.AreEqual(500, Source."Row Cap", 'Row cap unchanged');
+        Assert.AreEqual(30, Source."Timeout (s)", 'Timeout unchanged');
+        Assert.AreEqual(512, Source."Inline Result Limit (KB)", 'Inline limit unchanged');
+
         Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.List", '{}');
         Assert.IsTrue(FindSource(Reply, ReadCodeTok, Item), 'Listed');
         Assert.IsFalse(Item.AsObject().GetBoolean('readOnly'), 'Read only flag as stored');
+        Mock.SetResponse('{"driverName":"Mock ODBC","dbmsName":"MockDB","dbmsVersion":"1.0"}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Source.Test", SourceBody(ReadCodeTok));
+        Assert.AreEqual('MockDB', Reply.GetText('dbmsName'), Format(Reply));
+        Mock.SetResponse('{"dbmsName":"MockDB","objects":[{"name":"demo","type":"TABLE","columns":[{"name":"id","type":"INTEGER","nullable":false}]}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Schema.Get", SourceBody(ReadCodeTok));
+        Assert.AreEqual(1, Reply.GetArray('objects').Count(), Format(Reply));
+        Mock.SetResponse('{"columns":["id"],"rows":[{"id":7}]}');
+        Reply := Invoke(Enum::"Message Type ori"::"ODBC.Query.Run", '{"source":"' + ReadCodeTok + '","sql":"SELECT id FROM demo"}');
+        Assert.AreEqual(1, Reply.GetInteger('rowCount'), Format(Reply));
+
+        Mock.Reset();
         Mock.SetResponse('{"affectedRows":2}');
         Assert.AreEqual(2, Client.Execute(ReadCodeTok, 'UPDATE demo SET id = 1', Parameters), 'Execute follows Read only');
         Assert.AreEqual(1, Mock.GetRequest(Request), 'One call');

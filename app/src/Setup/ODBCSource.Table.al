@@ -131,7 +131,7 @@ table 73741268 "ODBC Source ori"
         field(22; Purpose; Enum "ODBC Source Purpose ori")
         {
             Caption = 'Purpose', Comment = 'is-IS=Tilgangur';
-            ToolTip = 'Specifies whether the source is used to read or to write. It is chosen when the source is created and cannot be changed later.', Comment = 'is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar.';
+            ToolTip = 'Specifies whether the source is used to read or to write. It is chosen when the source is created and cannot be changed later.', Comment = 'is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki er hægt að breyta því síðar.';
 
             trigger OnValidate()
             var

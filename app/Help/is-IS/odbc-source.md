@@ -7,7 +7,7 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Reitur eða hópur | Notkun |
 | --- | --- |
 | Kóði og Lýsing | Innri auðkenning og lýsing án leyndarmála, til dæmis `DEMO-ODBC`. |
-| Tilgangur | Lestur (sjálfgefið) eða Skrif. Valinn þegar uppsprettan er stofnuð og ekki hægt að breyta því síðar. Skrifuppspretta birtist ekki í `ODBC.Source.List` og öll lestrarskilaboð hafna henni. |
+| Tilgangur | Lestur (sjálfgefið) eða Skrif. Valinn þegar uppsprettan er stofnuð og ekki er hægt að breyta því síðar. Skrifuppspretta birtist ekki í `ODBC.Source.List` og öll lestrarskilaboð hafna henni. |
 | Flutningsleið | Veldu Relay fyrir staðbundna miðlarann. |
 | Relay-tenging | Veldu fyrirliggjandi [relay-tengingu](odbc-relay-connection.md). |
 | Blob-gámur | Valkvæður [Azure-gámur](odbc-blob-container.md) fyrir stór gögn í flutningi; stilltu sama gám í þjónustunni. |

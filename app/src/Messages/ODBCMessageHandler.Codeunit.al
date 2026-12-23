@@ -1204,7 +1204,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         SelectSourceLbl: Label 'Use ODBC.Source.List and select an existing source code.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu kóða fyrirliggjandi uppsprettu.';
         SourceMissingLbl: Label 'The ODBC source does not exist.', Comment = 'is-IS=ODBC-uppsprettan er ekki til.';
         SourceBlockedLbl: Label 'The ODBC source is blocked.', Comment = 'is-IS=ODBC-uppsprettan er læst.';
-        WriteSourceLbl: Label 'The ODBC source is a write source and cannot be read.', Comment = 'is-IS=ODBC-uppsprettan er skrifuppspretta og ekki hægt að lesa úr henni.';
+        WriteSourceLbl: Label 'The ODBC source is a write source and cannot be read.', Comment = 'is-IS=ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.';
         SelectReadSourceLbl: Label 'Use ODBC.Source.List and select a read source.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu lesuppsprettu.';
         UnblockLbl: Label 'Ask an administrator to unblock the source before retrying.', Comment = 'is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.';
         FailedLbl: Label 'The ODBC read could not be completed.', Comment = 'is-IS=Ekki tókst að ljúka ODBC-lestri.';
