@@ -4,6 +4,10 @@ All notable changes to Bifrost ODBC are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- #124: `ODBC Source ori` has **Purpose** (Read or Write, fixed once the source is created) and **Writes enabled** (off by default). Only a user with the new permission set `BIFROST ODBCAdm ori` can switch writes on, in the Web Client; a change of database alias, relay connection or transport switches them off again, and a connection string cannot be stored for a write source. `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run` refuse a write source with `PreconditionFailed`, and `ODBC.Source.List` leaves write sources out. Every existing source becomes a read source; no message type writes in this version. New objects: enum 73741260 `ODBC Source Purpose ori`, table 73741260 `ODBC Admin Gate ori`, permission set 73741260 `BIFROST ODBCAdm ori`, codeunit 73741266 `ODBC Write Guard ori`.
+
 ### Changed
 
 - #114: Bifröst ODBC needs Bifröst Foundation 28.0.26 from 28.0.1. CI builds against the latest Foundation `main` build until 28.0.26 is published. No object changes.

@@ -30,6 +30,8 @@ Settu upp Bifrost Foundation og Bifrost ODBC. Ljúktu uppsetningu Foundation og 
 | Stilling | Áhrif |
 | --- | --- |
 | Eingöngu lestur | Virkt sjálfgefið. Hafnar skrifum í gegnum AL-forritaskil. Aðgerðir aðstoðarmanna eru alltaf eingöngu til lestrar, jafnvel þótt kerfisstjóri afmerki reitinn. |
+| Tilgangur | Lestur (sjálfgefið) eða Skrif, fastur eftir að uppsprettan er stofnuð. Lestrarskilaboð hafna skrifuppsprettu og `ODBC.Source.List` sleppir henni. |
+| Skrif virk | Sjálfgefið óvirkt. Notandi með `BIFROST ODBCAdm ori` getur virkjað það fyrir skrifuppsprettu í vefbiðlaranum. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því. Engin skilaboðategund skrifar í uppsprettu í þessari útgáfu. |
 | Læst | Kemur í veg fyrir notkun uppsprettunnar. Hún getur samt birst í lista yfir uppsprettur. |
 | Hámark lína | Sjálfgefið 10.000 og verður að vera jákvætt. Fyrirspurn má biðja um færri línur en ekki hækka hámark uppsprettunnar. Meðfylgjandi miðlari takmarkar einnig niðurstöður við 10.000 línur. Athugaðu hvort niðurstaða hafi verið stytt áður en þú lítur á hana sem tæmandi. |
 | Tímamörk (sek.) | Sjálfgefið 60 og verður að vera jákvætt. Meðfylgjandi miðlari takmarkar hverja beiðni við 60 sekúndur; hærra gildi uppsprettunnar lengir ekki þau mörk. |

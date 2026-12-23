@@ -74,6 +74,7 @@ codeunit 73741297 "ODBC App Status ori"
         ODBCSource: Record "ODBC Source ori";
     begin
         ODBCSource.SetRange(Blocked, false);
+        ODBCSource.SetRange(Purpose, ODBCSource.Purpose::Read);
         ODBCSource.SetLoadFields(Code, "Relay Connection Code");
         if ODBCSource.FindSet() then
             repeat

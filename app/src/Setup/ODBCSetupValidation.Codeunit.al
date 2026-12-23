@@ -40,6 +40,9 @@ codeunit 73741277 "ODBC Setup Validation ori"
             Error(MissingSecretErr, RelayConnection.Code, Enum::"ODBC Secret Kind ori"::RelaySasKey);
 
         // Local SQL Agent 1.0.53: every source sends the sealed v2 envelope. A source without an alias seals its caller connection string.
+        // A write source never stores a connection string: it needs a database alias.
+        if (ODBCSource.Purpose = ODBCSource.Purpose::Write) and (ODBCSource."Database Alias" = '') then
+            Error(MissingAliasErr, SourceCode);
         if ODBCSource."Database Alias" = '' then
             if not SecretMgt.HasSecret(ODBCSource.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString) then
                 Error(MissingSecretErr, SourceCode, Enum::"ODBC Secret Kind ori"::ConnectionString);
@@ -64,5 +67,6 @@ codeunit 73741277 "ODBC Setup Validation ori"
         RelayNotFoundErr: Label 'The relay connection %2 of ODBC source %1 does not exist.', Comment = '%1 = source code, %2 = relay connection code; is-IS=Relay-tengingin %2 í ODBC-uppsprettunni %1 er ekki til.';
         BlobNotFoundErr: Label 'The blob container %2 of ODBC source %1 does not exist.', Comment = '%1 = source code, %2 = blob container code; is-IS=Blob-gámurinn %2 í ODBC-uppsprettunni %1 er ekki til.';
         MissingRelayFieldErr: Label '%1 is missing the value for %2.', Comment = '%1 = record code, %2 = field caption; is-IS=%1 vantar gildi fyrir %2.';
+        MissingAliasErr: Label 'The write source %1 needs a database alias.', Comment = '%1 = source code; is-IS=Skrifuppsprettan %1 þarf gagnagrunnsalias.';
         MissingSecretErr: Label '%1 is missing the secret "%2".', Comment = '%1 = record code, %2 = secret kind; is-IS=%1 vantar leyndarmálið "%2".';
 }
