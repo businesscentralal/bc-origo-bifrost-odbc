@@ -61,7 +61,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741291 | ODBC Message Handler ori |
 | Codeunit | 73741292 | ODBC Contract Parts ori |
 | Codeunit | 73741293 | ODBC Read Statement ori |
-| Page extension | 73741294 | ODBC Bifrost ori (Bifrost ori, Related → Bifrost ODBC Setup) |
+| Page extension | 73741294 | ODBC Bifrost ori (Bifrost ori, Setup → Bifrost ODBC Setup, promoted in Category_Setup) |
 | Enum | 73741294 | ODBC Database Kind ori |
 | Enum | 73741295 | ODBC Database Role ori |
 | Codeunit | 73741296 | ODBC Database Info ori |
