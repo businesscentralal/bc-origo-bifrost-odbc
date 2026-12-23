@@ -76,6 +76,7 @@ codeunit 73741271 "ODBC Mapping Lookup ori"
     /// <returns>True when the filter was saved.</returns>
     internal procedure EditTableFilter(var Mapping: Record "ODBC Write Mapping ori"): Boolean
     var
+        MappingCheck: Codeunit "ODBC Mapping Check ori";
         SourceRef: RecordRef;
         FilterPage: FilterPageBuilder;
         NewView: Text;
@@ -83,11 +84,14 @@ codeunit 73741271 "ODBC Mapping Lookup ori"
         Mapping.TestField("Source Table ID");
         Mapping.CalcFields("Source Table Caption");
         FilterPage.AddTable(Mapping."Source Table Caption", Mapping."Source Table ID");
-        if Mapping."Table Filter" <> '' then
+        SourceRef.Open(Mapping."Source Table ID");
+        // A stored filter that no longer fits is not loaded: the page would show only the part that still works.
+        if MappingCheck.IsUsableFilter(SourceRef, Mapping."Table Filter") then
+            // tableView validated by the caller: IsUsableFilter on the line above.
             FilterPage.SetView(Mapping."Source Table Caption", Mapping."Table Filter");
         if not FilterPage.RunModal() then
             exit(false);
-        SourceRef.Open(Mapping."Source Table ID");
+        // tableView validated by the caller: the filter page builds the view from the fields of this table.
         SourceRef.SetView(FilterPage.GetView(Mapping."Source Table Caption", false));
         if SourceRef.HasFilter() then
             NewView := SourceRef.GetView(false);

@@ -117,18 +117,33 @@ codeunit 73741268 "ODBC Mapping Check ori"
         exit(true);
     end;
 
-    // SetView ignores a filter on a field that does not exist, and the mapping would then select every record.
-    local procedure IsUsableFilter(var SourceRef: RecordRef; TableView: Text): Boolean
+    /// <summary>Tells whether a stored table filter still fits the source table.</summary>
+    /// <param name="SourceRef">The open source table. Receives the filter when it fits.</param>
+    /// <param name="TableView">The filter in the language-neutral form.</param>
+    /// <returns>True when every field of the filter exists and is filtered.</returns>
+    /// <remarks>SetView ignores a filter on a field that does not exist, and the mapping would then select every record. The fields are therefore checked before the view is applied.</remarks>
+    internal procedure IsUsableFilter(var SourceRef: RecordRef; TableView: Text): Boolean
+    var
+        FieldNos: List of [Integer];
+        FieldNo: Integer;
+    begin
+        if not CollectFilteredFields(SourceRef, TableView, FieldNos) then
+            exit(false);
+        if not TrySetView(SourceRef, TableView) then
+            exit(false);
+        foreach FieldNo in FieldNos do
+            if SourceRef.Field(FieldNo).GetFilter() = '' then
+                exit(false);
+        exit(true);
+    end;
+
+    local procedure CollectFilteredFields(var SourceRef: RecordRef; TableView: Text; var FieldNos: List of [Integer]): Boolean
     var
         TempMatches: Record Matches temporary;
         TempGroups: Record Groups temporary;
         Regex: Codeunit Regex;
         FieldNo: Integer;
     begin
-        if not TrySetView(SourceRef, TableView) then
-            exit(false);
-        if not SourceRef.HasFilter() then
-            exit(false);
         Regex.Match(TableView, FilteredFieldTok, TempMatches);
         if not TempMatches.FindSet() then
             exit(false);
@@ -139,8 +154,7 @@ codeunit 73741268 "ODBC Mapping Check ori"
                 exit(false);
             if not SourceRef.FieldExist(FieldNo) then
                 exit(false);
-            if SourceRef.Field(FieldNo).GetFilter() = '' then
-                exit(false);
+            FieldNos.Add(FieldNo);
         until TempMatches.Next() = 0;
         exit(true);
     end;
@@ -148,6 +162,7 @@ codeunit 73741268 "ODBC Mapping Check ori"
     [TryFunction]
     local procedure TrySetView(var SourceRef: RecordRef; TableView: Text)
     begin
+        // tableView validated by the caller: IsUsableFilter checks every field number first.
         SourceRef.SetView(TableView);
     end;
 

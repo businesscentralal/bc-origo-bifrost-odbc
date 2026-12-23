@@ -16,6 +16,7 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
         Assert: Codeunit "Library Assert";
         Lib: Codeunit "ODBC Mapping Lib ori";
         Mock: Codeunit "ODBC Mock Transport ori";
+        ShownFilter: Text;
 
     /// <summary>A complete mapping has no findings, and the check returns the data types.</summary>
     [Test]
@@ -274,6 +275,56 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
         Mapping.Modify();
         AssertOnly(CheckNow(), 0);
         Lib.Cleanup();
+    end;
+
+    /// <summary>The filter page shows the stored filter, and saves the changed one.</summary>
+    [Test]
+    [HandlerFunctions('TableFilterPageHandler')]
+    procedure TableFilter_StoredFilterIsShownAndSaved()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        Customer: Record Customer;
+        MappingLookup: Codeunit "ODBC Mapping Lookup ori";
+    begin
+        Lib.CreateFixture();
+        Mapping.Get(Lib.MappingCode());
+        Customer.SetRange("No.", '10000', '20000');
+        Mapping."Table Filter" := CopyStr(Customer.GetView(false), 1, MaxStrLen(Mapping."Table Filter"));
+        Assert.IsTrue(MappingLookup.EditTableFilter(Mapping), 'Saved');
+        Assert.AreEqual('10000..20000', ShownFilter, 'The page shows the stored filter');
+        Customer.Reset();
+        Customer.SetView(Mapping."Table Filter");
+        Assert.AreEqual('30000', Customer.GetFilter("No."), 'The changed filter is saved');
+        Lib.Cleanup();
+    end;
+
+    /// <summary>A stored filter that no longer fits is not shown in part.</summary>
+    [Test]
+    [HandlerFunctions('TableFilterPageHandler')]
+    procedure TableFilter_UnusableFilterIsNotShownInPart()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        MappingLookup: Codeunit "ODBC Mapping Lookup ori";
+    begin
+        Lib.CreateFixture();
+        Mapping.Get(Lib.MappingCode());
+        Mapping."Table Filter" := 'WHERE(Field1=1(10000..20000),Field99999=1(X))';
+        Assert.IsTrue(MappingLookup.EditTableFilter(Mapping), 'Saved');
+        Assert.AreEqual('', ShownFilter, 'The page opens without a filter');
+        Assert.AreEqual(0, StrPos(Mapping."Table Filter", 'Field99999'), 'The old filter is replaced');
+        Lib.Cleanup();
+    end;
+
+    [FilterPageHandler]
+    procedure TableFilterPageHandler(var SourceRef: RecordRef): Boolean
+    var
+        Customer: Record Customer;
+        KeyField: FieldRef;
+    begin
+        KeyField := SourceRef.Field(Customer.FieldNo("No."));
+        ShownFilter := KeyField.GetFilter();
+        KeyField.SetRange('30000');
+        exit(true);
     end;
 
     /// <summary>Tables of this app and of Foundation are refused by owner, and restricted tables by the read rules.</summary>
