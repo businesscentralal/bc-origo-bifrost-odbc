@@ -1119,6 +1119,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-beiðninni lauk en hreinsun tímabundinna blob-gagna mistókst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Relay Transport ori - NamedType CleanupErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 696498178 - NamedType 2177836207" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Local SQL Agent refused the statement: a read-only request accepts queries only.</source>
+          <target>Local SQL Agent hafnaði setningunni: beiðni sem er eingöngu til lestrar tekur aðeins við fyrirspurnum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Local SQL Agent hafnaði setningunni: beiðni sem er eingöngu til lestrar tekur aðeins við fyrirspurnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Relay Transport ori - NamedType ReadOnlyRefusedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 696498178 - NamedType 3209468314" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC relay request failed. Check the relay, agent and timeout settings.</source>
           <target>ODBC relay-beiðni mistókst. Athugaðu relay, miðlara og tímamörk.</target>

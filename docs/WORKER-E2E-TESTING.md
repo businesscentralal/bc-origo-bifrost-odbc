@@ -67,15 +67,24 @@ The SQL database of a BC tenant is named after its **tenant id**. For your local
 
 **Database alias (preferred).** The alias names a connection string in the agent's `appsettings.json` (`SqlAgent:Databases`). BC sends only the alias. Use an alias that already exists (see `tests[].dbAlias`). If your tenant database has no alias yet, ask for one on the issue: an administrator adds it on the host with `Add-SqlAlias.ps1` from the settings folder. Workers do not edit the agent configuration.
 
-**Caller connection string.** Leave **Database alias** empty and use **Set connection string**. The agent refuses a caller connection string unless `SqlAgent:AllowCallerConnectionString` is enabled in its `appsettings.json`; the 1.0.53 update script logs the value as `AllowCallerConnectionString=`. For the local SQL Server use the ODBC Driver 18 form:
+**Caller connection string.** Leave **Database alias** empty and use **Set connection string**. The agent refuses a caller connection string unless `SqlAgent:AllowCallerConnectionString` is enabled in its `appsettings.json`; the 1.0.53 update script logs the value as `AllowCallerConnectionString=`. BC tells the agent which provider to use: a string with `Driver=`, `DSN=` or `FileDSN=` goes through ODBC, any other string through SqlClient (#53). For the local SQL Server use the SqlClient form:
 
 ```text
-Driver={ODBC Driver 18 for SQL Server};Server=localhost;Database=<tenantId>;Trusted_Connection=Yes;TrustServerCertificate=Yes
+Server=localhost;Database=<tenantId>;Integrated Security=True;TrustServerCertificate=True;
 ```
+
+To test SQL Server through ODBC, use the driver `{SQL Server}`: `Driver={SQL Server};Server=localhost;Database=<tenantId>;Trusted_Connection=Yes;`. On 22.12.2026 `{ODBC Driver 18 for SQL Server}` was answered with HTTP 500 on ORI1058.
 
 Replace `<tenantId>` only. Do not add `UID` or `PWD`: the connection uses Windows integrated authentication as the agent's service identity. `Server=localhost` is from the agent's point of view on ORI1058, not from inside a Linux worker container.
 
-**Other engines.** ORI1058 runs Linux Docker containers only. For PostgreSQL, MySQL or another engine, start the test container on demand with its port bound to `127.0.0.1`, reach it through a dedicated test alias and the matching 64-bit Windows ODBC driver, and stop the container right after the run. SQLite needs no container: a local `.db` file and the SQLite3 ODBC driver.
+**PostgreSQL.** A shared PostgreSQL 17 fixture (`bifrost-odbc-postgres`, database `bifrost_test`, table `items` with 2,000 synthetic rows) runs on ORI1058. The login and details are in `/run/agent-secrets/testdata/odbc-postgres/README.txt`; use the login `reader` only. Reach it by caller connection string, with the driver name `PostgreSQL Unicode(x64)`. Do not add an alias, change agent settings, or stop or recreate the container. Expected results:
+
+- `ODBC.Source.Test`: `dbmsName` `PostgreSQL`, `databaseKind` `Other`. `driverName` is the driver file the ODBC driver reports (`PSQLODBC35W.DLL`), not its registered name.
+- `ODBC.Schema.Get` with `objectFilter` `items`: one table in schema `public` with its columns and PostgreSQL type names (`int4`, `varchar`, `numeric`, `date`, `bool`).
+- `ODBC.Query.Run`: a `bool` column comes back as the text `"0"` or `"1"`, the psqlODBC default.
+- A write through `ODBC.Query.Run` is refused by the app before transport (`InvalidParameter`, `sql`). A write through the AL procedure `ODBC Client ori`.`Query` reaches the agent, which refuses it because the request is read-only: "The Local SQL Agent refused the statement: a read-only request accepts queries only."
+
+**Other engines.** ORI1058 runs Linux Docker containers only. For MySQL or another engine, start the test container on demand with its port bound to `127.0.0.1`, reach it by caller connection string through the matching 64-bit Windows ODBC driver, and stop the container right after the run. SQLite needs no container: a local `.db` file and the SQLite3 ODBC driver.
 
 ## 4. Sanity check on the host
 
