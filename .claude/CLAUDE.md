@@ -18,6 +18,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741262 | ODBC Call Metadata ori |
 | Codeunit | 73741265 | ODBC Failure Stage ori |
 | Test codeunit | 98168 | ODBC Failure Stage Tst ori |
+| Test codeunit | 98169 | ODBC Result Limit Tst ori (#102 HTTP 413 -> LimitExceeded) |
 | Test codeunit | 98167 | ODBC Response 98 Tst ori |
 | Test codeunit | 98166 | ODBC Telemetry 96 Tst ori |
 | Codeunit | 73741260 | ODBC Registration ori |

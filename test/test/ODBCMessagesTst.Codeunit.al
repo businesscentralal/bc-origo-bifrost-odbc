@@ -464,9 +464,32 @@ codeunit 98140 "ODBC Messages Tst ori"
                     Assert.IsTrue(Title.Contains('innsiglaðir'), 'Icelandic example text explains sealed caller connection strings.')
                 else
                     Assert.IsTrue(Title.Contains('connection strings are sealed'), 'English example text explains sealed caller connection strings.');
+                VerifyPortableExample(Example.AsObject(), Title);
             end;
         end;
         Cleanup();
+    end;
+
+    /// <summary>#109: an example runs on any source from ODBC.Source.List with only source substituted.</summary>
+    local procedure VerifyPortableExample(Example: JsonObject; Title: Text)
+    var
+        RequestToken: JsonToken;
+        RequestText: Text;
+    begin
+        Assert.IsTrue(Example.Get('request', RequestToken), 'The example has a request.');
+        RequestToken.WriteTo(RequestText);
+        Assert.IsFalse(RequestText.Contains('Products'), 'No example reads a Products object (#109).');
+        Assert.IsFalse(RequestText.Contains('LegacyNotes'), 'No example reads a LegacyNotes object (#109).');
+        Assert.IsFalse(RequestText.Contains('FROM Notes'), 'No example reads a Notes object (#109).');
+        Assert.IsFalse(RequestText.Contains('Documents'), 'No example reads a Documents object (#109).');
+        Assert.IsFalse(RequestText.Replace('"stagingId":"@', '').Contains('"stagingId":"'), 'No example sends a literal stagingId; a workflow step passes @N.stagingId (#109).');
+        Assert.IsFalse(RequestText.Replace('"sqlStagingId":"@', '').Contains('"sqlStagingId":"'), 'No example sends a literal sqlStagingId; a workflow step passes @N.stagingId (#109).');
+        if RequestText.Contains('"source":') then begin
+            Assert.IsTrue(RequestText.Contains('"source":"XDEMO"'), 'Every source-taking example uses the one placeholder XDEMO (#109).');
+            Assert.IsTrue(Title.Contains('ODBC.Source.List sources[].code'), 'Every source-taking example says how to replace the source placeholder (#109).');
+        end;
+        if RequestText.Contains('@10.stagingId') then
+            Assert.IsTrue(RequestText.Contains('"step":10'), 'A staged id comes from an earlier step of the same workflow example (#109).');
     end;
 
     local procedure VerifySealedContract(NewLanguageId: Integer; MessageType: Enum "Message Type ori")
@@ -2013,7 +2036,7 @@ codeunit 98140 "ODBC Messages Tst ori"
     procedure Scenario_AC04_TextOverBudgetRefuses_1033()
     begin
         Initialize(1033);
-        VerifyTextOverBudgetRefuses('The query result has too much text to check for stored secrets within the time limit.', 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.');
+        VerifyTextOverBudgetRefuses('The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.', 'Save the secret again on each of these cards, then retry: ODBC Relay Connection (relay key).');
         Cleanup();
     end;
 
@@ -2022,7 +2045,7 @@ codeunit 98140 "ODBC Messages Tst ori"
     procedure Scenario_AC04_TextOverBudgetRefuses_1039()
     begin
         Initialize(1039);
-        VerifyTextOverBudgetRefuses('Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.', 'Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.');
+        VerifyTextOverBudgetRefuses('Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.', 'Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: ODBC Relay Connection (gengislykill).');
         Cleanup();
     end;
 

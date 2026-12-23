@@ -70,10 +70,13 @@ codeunit 73741291 "ODBC Message Handler ori"
             if (not FailureStage.HasStage()) and FailureStage.HeldClientSucceeded() then
                 FailureStage.SetStage('bcProcessing');
             EmitClient.EmitDeferredCall();
-            if BlobFailure.GetFailure(FailureReason, FailureNextStep) then
-                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailureReason, FailureNextStep)
+            if IsResultLimitStatus(MessageType, FailureStage) then
+                RefuseResultLimit(Argument, MessageType)
             else
-                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailedLbl, CheckSetupLbl);
+                if BlobFailure.GetFailure(FailureReason, FailureNextStep) then
+                    Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailureReason, FailureNextStep)
+                else
+                    Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', FailedLbl, CheckSetupLbl);
             Response := Argument.GetResponseJson();
             AddCallMetadata(MessageType, Response);
             Argument.SetResponseJson(Response);
@@ -97,7 +100,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         end;
         if Response.Contains(ScanBudgetMarkerTok) then begin
             // Refused before ApplyOutput: nothing is staged, logged as data or written. No value, secret or length is named.
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', ScanBudgetErr, ScanBudgetNextLbl);
+            RefuseScanBudget(Argument, Source, Response.GetBoolean(ScanBudgetMarkerTok));
             exit;
         end;
         if MessageType = MessageType::"ODBC.Source.Test" then
@@ -113,6 +116,55 @@ codeunit 73741291 "ODBC Message Handler ori"
         AddCallMetadata(MessageType, Response);
         Argument.SetResponseJson(Response);
         Argument."Content Type" := Argument.GetContentTypeJson();
+    end;
+
+    // Issue 102: the Local SQL Agent answers 413 when the result is larger than it accepts in one reply. It refuses before it
+    // chooses inline or Blob, so no Blob failure is recorded and the size limit applies to both transports.
+    local procedure IsResultLimitStatus(MessageType: Enum "Message Type ori"; FailureStage: Codeunit "ODBC Failure Stage ori"): Boolean
+    begin
+        if not (MessageType in [MessageType::"ODBC.Query.Run", MessageType::"ODBC.Schema.Get"]) then
+            exit(false);
+        exit((FailureStage.Stage() = 'relayStatus') and (FailureStage.HttpStatus() = 413));
+    end;
+
+    // Issue 102 change 5: when the old work budget for a secret stored as SecretText before issue 92 refuses the result, the text names
+    // that cause and the card where the secret must be saved again. Fixed texts only; no secret, length or value is named.
+    local procedure RefuseScanBudget(var Argument: Record "Message Argument ori"; Source: Record "ODBC Source ori"; ByLegacyWork: Boolean)
+    var
+        LegacyRelay: Boolean;
+        LegacyBlob: Boolean;
+        LegacySource: Boolean;
+        Cards: Text;
+    begin
+        if ByLegacyWork then
+            Secrets.LegacyCards(Source, LegacyRelay, LegacyBlob, LegacySource);
+        // Fixed order: relay key, Blob credential, connection string. Fixed fragments only.
+        if LegacyRelay then
+            Cards := LegacyRelayCardLbl;
+        if LegacyBlob then
+            Cards := AppendCard(Cards, LegacyBlobCardLbl);
+        if LegacySource then
+            Cards := AppendCard(Cards, LegacySourceCardLbl);
+        if Cards = '' then
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', ScanBudgetErr, ScanBudgetNextLbl)
+        else
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'sql', LegacyBudgetErr, StrSubstNo(LegacyNextLbl, Cards));
+    end;
+
+    local procedure AppendCard(Cards: Text; Card: Text): Text
+    begin
+        if Cards = '' then
+            exit(Card);
+        exit(Cards + ', ' + Card);
+    end;
+
+    // Fixed texts only: no SQL, filter, data, file id or address is echoed.
+    local procedure RefuseResultLimit(var Argument: Record "Message Argument ori"; MessageType: Enum "Message Type ori")
+    begin
+        if MessageType = MessageType::"ODBC.Schema.Get" then
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'objectFilter', ResultLimitErr, SchemaLimitNextLbl)
+        else
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'maxRows', ResultLimitErr, QueryLimitNextLbl);
     end;
 
     // Add after ApplyOutput, which replaces the response for staged query results.
@@ -818,7 +870,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                     Secrets.EnsureFingerprints(Source);
                     if QueryOverLimit(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) then begin
                         Client.EmitDeferredCall();
-                        Response.Add(ScanBudgetMarkerTok, true);
+                        Response.Add(ScanBudgetMarkerTok, ScanWorkExceeded);
                         exit;
                     end;
                     if Client.GetDatabaseInfo().Keys().Count() > 0 then begin
@@ -906,8 +958,11 @@ codeunit 73741291 "ODBC Message Handler ori"
     local procedure QueryOverLimit(ColumnNames: List of [Text]; RawRows: JsonArray; DatabaseInfo: JsonObject): Boolean
     begin
         ScannedCharacters := 0;
-        if QueryScanWork(ColumnNames, RawRows, DatabaseInfo) > MaxRedactionScanWork() then
+        ScanWorkExceeded := false;
+        if QueryScanWork(ColumnNames, RawRows, DatabaseInfo) > MaxRedactionScanWork() then begin
+            ScanWorkExceeded := true;
             exit(true);
+        end;
         exit(ScannedCharacters > MaxRedactionCharacters());
     end;
 
@@ -1131,6 +1186,12 @@ codeunit 73741291 "ODBC Message Handler ori"
         CsvCellErr: Label 'format csv: column %1 holds an object or array, not a single value.', Comment = '%1 = column name; is-IS=format csv: dálkur %1 inniheldur hlut eða fylki, ekki stakt gildi.';
         CsvCellNextLbl: Label 'CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.', Comment = 'is-IS=Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.';
         ScannedCharacters: BigInteger;
+        ScanWorkExceeded: Boolean;
+        LegacyBudgetErr: Label 'The query result has too much text to check for a secret that an earlier version stored as SecretText within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að leyndarmáli sem eldri útgáfa vistaði sem SecretText innan tímamarka.';
+        LegacyNextLbl: Label 'Save the secret again on each of these cards, then retry: %1.', Comment = 'is-IS=Vistaðu leyndarmálið aftur á hverju þessara spjalda og reyndu aftur: %1.';
+        LegacyRelayCardLbl: Label 'ODBC Relay Connection (relay key)', Comment = 'is-IS=ODBC Relay Connection (gengislykill)';
+        LegacyBlobCardLbl: Label 'ODBC Blob Container (Blob credential)', Comment = 'is-IS=ODBC Blob Container (Blob-auðkenni)';
+        LegacySourceCardLbl: Label 'ODBC Source (connection string)', Comment = 'is-IS=ODBC Source (tengistrengur)';
         ScanBudgetErr: Label 'The query result has too much text to check for stored secrets within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.';
         ScanBudgetNextLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Comment = 'is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.';
         SourceRequiredLbl: Label 'Send a configured ODBC source code of at most 20 characters.', Comment = 'is-IS=Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.';
@@ -1139,6 +1200,9 @@ codeunit 73741291 "ODBC Message Handler ori"
         SourceBlockedLbl: Label 'The ODBC source is blocked.', Comment = 'is-IS=ODBC-uppsprettan er læst.';
         UnblockLbl: Label 'Ask an administrator to unblock the source before retrying.', Comment = 'is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.';
         FailedLbl: Label 'The ODBC read could not be completed.', Comment = 'is-IS=Ekki tókst að ljúka ODBC-lestri.';
+        ResultLimitErr: Label 'The result is larger than the Local SQL Agent accepts in one reply.', Comment = 'is-IS=Niðurstaðan er stærri en Local SQL Agent tekur við í einu svari.';
+        QueryLimitNextLbl: Label 'Lower maxRows, select fewer or shorter columns, or split the read into pages, then retry.', Comment = 'is-IS=Lækkaðu maxRows, veldu færri eða styttri dálka eða skiptu lestrinum í síður og reyndu aftur.';
+        SchemaLimitNextLbl: Label 'Narrow objectFilter so that fewer tables and views are returned, then retry.', Comment = 'is-IS=Þrengdu objectFilter svo að færri töflur og yfirlit séu sótt og reyndu aftur.';
         CheckSetupLbl: Label 'Check the source setup and agent availability, then retry.', Comment = 'is-IS=Athugaðu uppsetningu uppsprettu og aðgengi miðlara og reyndu aftur.';
         InvalidRequestLbl: Label 'The ODBC read request is invalid.', Comment = 'is-IS=ODBC-lesbeiðnin er ógild.';
         StagedInputInvalidLbl: Label 'Staged input is invalid. Send sqlStagingId instead of sql, or a parameter {"stagingId":"<id>"} with an optional "as" of binary or text. Each stagingId may be used once per call.', Comment = 'is-IS=Vistað inntak er ógilt. Sendu sqlStagingId í stað sql, eða stika {"stagingId":"<id>"} með valfrjálsu "as" sem er binary eða text. Hvert stagingId má aðeins nota einu sinni í hverju kalli.';
