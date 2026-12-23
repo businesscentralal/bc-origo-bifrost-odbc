@@ -4,6 +4,12 @@ All notable changes to Bifrost ODBC are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- #114: Bifröst ODBC needs Bifröst Foundation 28.0.26 from 28.0.1. CI builds against the latest Foundation `main` build until 28.0.26 is published. No object changes.
+
+## [28.0.0] - 2026-12-22
+
 ### Added
 
 - #100: `ODBC.Query.Run` and `ODBC.Schema.Get` add `failureStage` when a read fails before a result is returned (`relaySend`, `relayStatus`, `replyUnreadable`, `agentError`, `agentVersion`, `invalidResponse` or `bcProcessing`). `relayStatus` also adds `failureHttpStatus` when the HTTP status is 100 to 599. `error` and `nextStep` are unchanged. ODBC-0001 and `OnCallCompleted` record the same tokens and never agent text, a relay body, SQL, a URL, a file id or a secret. A call that is not one of these stages still omits the fields. New internal codeunit 73741265 `ODBC Failure Stage ori`; new test codeunit 98168 `ODBC Failure Stage Tst ori`. The captured call behind #5 was `responseTransport=inline` and `blobCleanup=none` (Business Central never received a `queryFileId`), so result-size handling is unchanged; the 10,000 by 10 fixture stays accepted as measured for #92.
