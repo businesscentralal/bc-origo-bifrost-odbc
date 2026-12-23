@@ -7,6 +7,7 @@ All notable changes to Bifrost ODBC are documented here.
 ### Changed
 
 - #114: Bifröst ODBC needs Bifröst Foundation 28.0.26 from 28.0.1. CI builds against the latest Foundation `main` build until 28.0.26 is published. No object changes.
+- #111: Register ODBC with Foundation's five-parameter `AddApp` and `HttpRequired = true`: the relay and blob transports make outbound HTTP calls. Registry tests check the flag in English and Icelandic, including restricted licence-administrator discovery. No new object IDs.
 - #75: the **Bifrost ODBC Setup** action (`ODBCSetup` in page extension 73741294 `ODBC Bifrost ori`) is now also under **Setup** (is-IS **Uppsetning**) in the menu bar of the **Bifröst** page, after **Bifrost Setup**, through new `actionref(ODBCSetup_Promoted; ODBCSetup)` in Foundation's `Category_Setup`. The action, its caption, tooltip, page and permissions are unchanged; nothing is renamed or removed. The Setup group comes with Bifröst Foundation 28.0.26 (#114). No new object IDs.
 
 ## [28.0.0] - 2026-12-22
