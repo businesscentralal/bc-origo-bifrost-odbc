@@ -345,15 +345,21 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         WritePolicy: Codeunit "Write Policy ori";
         Probe: Codeunit "ODBC Setup Mode Probe ori";
         TableNo: Integer;
+        Force: Boolean;
         Body: Text;
         Reply: JsonObject;
     begin
         Initialize();
         foreach TableNo in Probe.ProtectedTables() do begin
             Assert.IsTrue(WritePolicy.IsRecordsSetTableWriteRestricted(TableNo), Format(TableNo));
-            Body := '{"tableName":"' + Format(TableNo, 0, 9) + '","mode":"insert","data":[{"primaryKey":{"Code":"XM125B"},"fields":{"Description":"x"}}]}';
-            Reply := Invoke(Enum::"Message Type ori"::"Data.Records.Set", Body, 'XM125');
-            Assert.AreNotEqual('Success', Reply.GetText('status'), Format(Reply));
+            foreach Force in BothValues() do begin
+                Body := '{"tableName":"' + Format(TableNo, 0, 9) + '","force":' + Format(Force, 0, 9) + ',"data":[{"primaryKey":{"Code":"XM125B"},"fields":{"Description":"x"}}]}';
+                Reply := Invoke(Enum::"Message Type ori"::"Data.Records.Set", Body, 'XM125');
+                // The table itself must be the reason, not another rule that happens to stop this request.
+                Assert.AreEqual('PermissionDenied', Reply.GetText('code'), Format(Reply));
+                Assert.AreEqual('tableName', Reply.GetText('parameter'), Format(Reply));
+                Assert.AreEqual(Format(TableNo, 0, 9), Reply.GetText('received'), Format(Reply));
+            end;
         end;
         Assert.IsFalse(Mapping.Get(Lib.OtherMappingCode()), 'Nothing inserted');
         Assert.IsFalse(WritePolicy.IsRecordsSetTableWriteRestricted(Database::Customer), 'Other tables are not affected');
