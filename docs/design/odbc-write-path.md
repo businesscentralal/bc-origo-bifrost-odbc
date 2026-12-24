@@ -336,6 +336,22 @@ stopped after its SQL timeout plus 5 seconds. With a 60-second timeout this give
 group they can reach a replica that is behind, and "no rows" would then be wrong. The write alias must point directly at
 the primary server and not at a listener with read-only routing.
 
+### Built in W5 (#127, clarifications of 24.12.2026)
+
+- **HTTP status.** The agent and Azure Relay cannot be told apart in the transport, so 400, 413, 503 and every other
+  status are Unknown.
+- **Not sent.** A batch is Not written at once only when the transport reports `relaySend` and the call failed at least
+  a second before **Timeout (s)**. `HttpClient.Send` also returns false when the time runs out, and the agent may have
+  the request by then. Such a batch is Unknown.
+- **Another count.** After a success answer with another count the external table is read at once.
+- **More rows than the batch has** are a Conflict, like fewer rows.
+- **The run keeps its target** (source, alias, relay connection, transport, schema, table and both columns). The
+  outcome is looked for there, also when the mapping has changed. If the source points elsewhere, the batch stays Unknown.
+- **Resume** needs the same version of the mapping, makes one attempt per batch and stops at the first batch that is not
+  confirmed. It sends nothing while an Unknown batch is inside the waiting time.
+- **A batch that cannot be made ready** (a deleted record, a refused value, a source that may not write) keeps its state
+  and its number of attempts. The reason is stored on the batch.
+
 ### Why a resend is safe
 
 - The batch keeps its number and its list of records.

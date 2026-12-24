@@ -18,6 +18,7 @@ codeunit 73741272 "ODBC Write Statement ori"
         BatchColumn: Text;
         CastTok: Label 'CAST(? AS %1)', Locked = true;
         MergeTok: Label 'MERGE INTO %1 WITH (HOLDLOCK) AS t USING (SELECT v.*, CAST(? AS uniqueidentifier) AS %2, CAST(? AS int) AS %3 FROM (VALUES %4) AS v (%5)) AS s ON %6', Locked = true;
+        CountTok: Label 'SELECT COUNT(*) AS row_count FROM %1 WHERE %2 = CAST(? AS uniqueidentifier) AND %3 = CAST(? AS int)', Locked = true;
         MatchedTok: Label ' WHEN MATCHED THEN UPDATE SET %1 WHEN NOT MATCHED THEN INSERT (%2) VALUES (%3);', Locked = true;
 
     /// <summary>Loads the names and data types of a mapping.</summary>
@@ -89,6 +90,14 @@ codeunit 73741272 "ODBC Write Statement ori"
         exit(
             StrSubstNo(MergeTok, TargetName, RunIdAlias, BatchAlias, Rows.ToText(), Aliases.ToText(), Match.ToText()) +
             StrSubstNo(MatchedTok, Assignments.ToText(), Names.ToText(), Values.ToText()));
+    end;
+
+    /// <summary>The query that counts the rows with the mark of one batch. Its parameters are the run ID and the batch number, and its column is row_count.</summary>
+    /// <param name="WriteRun">The run, which holds the names of the table and of both columns.</param>
+    /// <returns>One SELECT.</returns>
+    internal procedure GetCountSql(WriteRun: Record "ODBC Write Run ori"): Text
+    begin
+        exit(StrSubstNo(CountTok, QuoteName(WriteRun."External Schema") + '.' + QuoteName(WriteRun."External Table"), QuoteName(WriteRun."Run ID Column"), QuoteName(WriteRun."Batch No. Column")));
     end;
 
     /// <summary>The placeholders of one row.</summary>

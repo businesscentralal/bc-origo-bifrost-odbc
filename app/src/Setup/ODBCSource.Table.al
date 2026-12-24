@@ -153,6 +153,13 @@ table 73741268 "ODBC Source ori"
                     WriteGuard.AssertMaySwitchOn(Rec);
             end;
         }
+        field(24; "Outcome Wait (min)"; Integer)
+        {
+            Caption = 'Outcome wait (min)', Comment = 'is-IS=Bið eftir útkomu (mín.)';
+            ToolTip = 'Specifies how many minutes must pass after a batch was sent before no rows in the external table proves that it was not written. It must cover the time that the Local SQL Agent may still work on the request. Raise it if MaxRequestAgeMinutes is raised on the agent.', Comment = 'is-IS=Tilgreinir hve margar mínútur þurfa að líða frá sendingu bunka þar til engar línur í ytri töflunni sanna að hann hafi ekki verið skrifaður. Biðin þarf að ná yfir þann tíma sem Local SQL Agent getur enn unnið að beiðninni. Hækkaðu gildið ef MaxRequestAgeMinutes er hækkað á miðlaranum.';
+            InitValue = 15;
+            MinValue = 1;
+        }
         field(10; "Driver Name"; Text[100])
         {
             Caption = 'Driver / DBMS name', Comment = 'is-IS=Heiti rekils / gagnagrunnskerfis';
@@ -176,6 +183,8 @@ table 73741268 "ODBC Source ori"
             "Timeout (s)" := 60;
         if "Inline Result Limit (KB)" = 0 then
             "Inline Result Limit (KB)" := 1024;
+        if "Outcome Wait (min)" = 0 then
+            "Outcome Wait (min)" := DefaultOutcomeWait();
     end;
 
     trigger OnModify()
@@ -197,6 +206,20 @@ table 73741268 "ODBC Source ori"
         Clear("Database Role");
         Clear(Companies);
         Clear("Detected At");
+    end;
+
+    /// <summary>The outcome wait. A source from before the field existed can hold 0, which stands for the default.</summary>
+    /// <returns>Minutes.</returns>
+    internal procedure GetOutcomeWait(): Integer
+    begin
+        if "Outcome Wait (min)" < 1 then
+            exit(DefaultOutcomeWait());
+        exit("Outcome Wait (min)");
+    end;
+
+    local procedure DefaultOutcomeWait(): Integer
+    begin
+        exit(15);
     end;
 
     trigger OnDelete()

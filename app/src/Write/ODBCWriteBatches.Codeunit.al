@@ -33,6 +33,7 @@ codeunit 73741274 "ODBC Write Batches ori"
         RecordMissingErr: Label 'The record no longer exists.', Comment = 'is-IS=Færslan er ekki lengur til.';
         ListedTwiceErr: Label 'The record is listed more than once.', Comment = 'is-IS=Færslan er talin upp oftar en einu sinni.';
         SameKeyErr: Label 'Another record in the run has the same key.', Comment = 'is-IS=Önnur færsla í keyrslunni er með sama lykil.';
+        BatchTooLargeErr: Label 'Batch %1 no longer fits in one request to the Local SQL Agent.', Comment = '%1 = batch number; is-IS=Bunki %1 kemst ekki lengur fyrir í einni beiðni til Local SQL Agent.';
         TooLargeErr: Label 'The record is too large for one request to the Local SQL Agent.', Comment = 'is-IS=Færslan er of stór fyrir eina beiðni til Local SQL Agent.';
 
     /// <summary>Finds the records that cannot be sent. A fault in a record is returned and never raised.</summary>
@@ -83,6 +84,24 @@ codeunit 73741274 "ODBC Write Batches ori"
             Error(RefusedErr, Refused.Count(), SystemIds.Count(), ToLines(Refused));
         CurrentRunId := RunId;
         Split(Statement.GetMaxRows(Mapping."Rows per Batch"));
+    end;
+
+    /// <summary>Builds one stored batch again, with the current values of the same records and with its own number.</summary>
+    /// <param name="Batch">The batch. Its run and number go into every row.</param>
+    /// <param name="MappingCode">A released mapping.</param>
+    /// <param name="SystemIds">The records of the batch.</param>
+    /// <param name="SqlText">The statement.</param>
+    /// <param name="Parameters">The run ID, the batch number and the values, in placeholder order.</param>
+    internal procedure Rebuild(Batch: Record "ODBC Write Batch ori"; MappingCode: Code[20]; SystemIds: List of [Guid]; var SqlText: Text; var Parameters: JsonArray)
+    var
+        BuiltIds: List of [Guid];
+    begin
+        Build(MappingCode, Batch."Run ID", SystemIds);
+        // The values can have grown since the batch was made. A batch is never split later: its rows carry one number.
+        if Count() <> 1 then
+            Error(BatchTooLargeErr, Batch."Batch No.");
+        GetBatch(1, BuiltIds, SqlText, Parameters);
+        Parameters.Set(1, Batch."Batch No.");
     end;
 
     /// <summary>The number of batches.</summary>

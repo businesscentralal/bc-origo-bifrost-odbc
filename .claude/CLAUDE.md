@@ -77,9 +77,9 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Enum | 73741263 | ODBC Write Batch Status ori |
 | Table | 73741261 | ODBC Write Mapping ori |
 | Table | 73741262 | ODBC Write Mapping Field ori |
-| Table | 73741263 | ODBC Write Run ori (filled by W5, #127) |
-| Table | 73741264 | ODBC Write Batch ori (filled by W5, #127) |
-| Table | 73741265 | ODBC Write Batch Record ori (filled by W5, #127) |
+| Table | 73741263 | ODBC Write Run ori (filled by ODBC Write Ledger ori, #127) |
+| Table | 73741264 | ODBC Write Batch ori (filled by ODBC Write Ledger ori, #127) |
+| Table | 73741265 | ODBC Write Batch Record ori (filled by ODBC Write Ledger ori, #127) |
 | Page | 73741261 | ODBC Write Mappings ori |
 | Page | 73741262 | ODBC Write Mapping Card ori (Release is hidden until #129) |
 | Page | 73741263 | ODBC Write Mapping Fields ori |
@@ -92,6 +92,13 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741272 | ODBC Write Statement ori (#126, the MERGE of a mapping) |
 | Codeunit | 73741273 | ODBC Write Value ori (#126, one field to one parameter) |
 | Codeunit | 73741274 | ODBC Write Batches ori (#126, checks all records and splits them) |
+| Codeunit | 73741275 | ODBC Write Send ori (#127, commits Sent and then sends one batch) |
+| Codeunit | 73741278 | ODBC Write Ledger ori (#127, the only code that changes run records) |
+| Codeunit | 73741279 | ODBC Write Run Mgt ori (#127, start, check outcome, resume) |
+| Page | 73741264 | ODBC Write Runs ori (#127) |
+| Page | 73741265 | ODBC Write Run Card ori (#127) |
+| Page | 73741266 | ODBC Write Run Batches ori (#127) |
+| Test codeunit | 98182 | ODBC Write Run Tst ori (#127) |
 | Test codeunit | 98181 | ODBC Write Batches Tst ori (#126) |
 | Test table | 98180 | ODBC Write Fixture ori (#126) |
 | Test permission set | 98180 | ODBC Write Test ori (#126) |
