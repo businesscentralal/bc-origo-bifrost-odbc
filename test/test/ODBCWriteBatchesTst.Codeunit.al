@@ -386,7 +386,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         AssertValue(Request, 2, '0.00000000000000000100');
         // Business Central rounds more than 18 decimals itself, so the text never hides a value.
         Fixture."Decimal Value" := 0.00000000000000000001;
-        Assert.AreEqual(0, Fixture."Decimal Value", 'Rounded by Business Central');
+        Assert.IsTrue(Fixture."Decimal Value" = 0, 'Rounded by Business Central');
         Finish();
     end;
 
