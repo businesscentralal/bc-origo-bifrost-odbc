@@ -3,7 +3,7 @@ namespace Origo.Bifrost.ODBC;
 using Origo.Bifrost;
 
 /// <summary>Lists released ODBC write mappings, without SQL or connection details.</summary>
-codeunit 73741263 "ODBC Map List Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+codeunit 73741286 "ODBC Map List Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
     Access = Internal;
 

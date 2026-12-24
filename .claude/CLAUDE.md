@@ -99,7 +99,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Page | 73741265 | ODBC Write Run Card ori (#127) |
 | Page | 73741266 | ODBC Write Run Batches ori (#127) |
 | Test codeunit | 98182 | ODBC Write Run Tst ori (#127) |
-| Codeunit | 73741263 | ODBC Map List Impl ori (#128) |
+| Codeunit | 73741286 | ODBC Map List Impl ori (#128) |
 | Codeunit | 73741282 | ODBC Write Prev Impl ori (#128) |
 | Codeunit | 73741294 | ODBC Write Contract ori (#128) |
 | Codeunit | 73741295 | ODBC Write Preview ori (#128) |
