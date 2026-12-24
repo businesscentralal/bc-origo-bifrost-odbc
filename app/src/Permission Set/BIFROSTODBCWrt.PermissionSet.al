@@ -29,5 +29,10 @@ permissionset 73741266 "BIFROST ODBCWrt ori"
         codeunit "ODBC Write Run Mgt ori" = X,
         codeunit "ODBC Write Statement ori" = X,
         codeunit "ODBC Write Value ori" = X,
-        codeunit "ODBC Write Batches ori" = X;
+        codeunit "ODBC Write Batches ori" = X,
+        codeunit "ODBC Write Preview ori" = X,
+        codeunit "ODBC Write Contract ori" = X,
+        codeunit "ODBC Mapping Check ori" = X,
+        codeunit "ODBC Map List Impl ori" = X,
+        codeunit "ODBC Write Prev Impl ori" = X;
 }

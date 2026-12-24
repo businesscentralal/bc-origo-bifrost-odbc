@@ -139,6 +139,17 @@ codeunit 73741274 "ODBC Write Batches ori"
         SqlText := Statement.GetSql(SystemIds.Count());
     end;
 
+    /// <summary>The values of one row of the last Check, one per mapped field in field number order.</summary>
+    /// <param name="RowNo">The position of the record in the list that was checked. Every record must have passed.</param>
+    /// <param name="Values">The values.</param>
+    internal procedure GetRowValues(RowNo: Integer; var Values: JsonArray)
+    var
+        Token: JsonToken;
+    begin
+        RowValues.Get(RowNo - 1, Token);
+        Values := Token.AsArray();
+    end;
+
     /// <summary>Lowers the size limit of a request, so that a test can reach it with few records. The limit can never be raised.</summary>
     /// <param name="NewLimit">The limit in bytes.</param>
     internal procedure LowerRequestLimit(NewLimit: Integer)

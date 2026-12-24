@@ -251,8 +251,14 @@ aliases, `ApplicationIntent=ReadOnly` routes a connection and grants or denies n
 
 ## 4. Preview, confirmation, row cap and audit
 
-1. **Preview** applies the mapping filter and the caller's filter, and counts rows and batches. It lists rows that cannot
-   be sent, such as a blank or duplicate key. It stores the count, the mapping version and the filter under `previewId`.
+1. **Preview** applies the mapping filter and the caller's filter in separate filter groups, so the caller can only narrow, and
+   counts rows and batches. It sends nothing to the external database and changes no business data, mapping or setup. It stores
+   its own run row (status Previewed) under `previewId`, with the count, the mapping version, the caller's filter and one
+   Write Batch Record per sendable record with batch number 0, which means selected and not yet in a batch. A refused preview
+   stores nothing. `rowCount` is the number of sendable rows. Rows that cannot be sent are left out and reported:
+   `leftOutCount`, a count per reason the builder gives, and the first 50 as SystemId and reasons, without values. The row cap
+   counts all selected rows. The answer also has a `sample` of the first 5 sendable rows in primary key order, in the form they
+   are sent; the values are not stored. The effect is `read`, but not idempotent: each call stores a new preview.
 2. **Run** checks the preview, counts again and compares the result with `expectedCount`. If the count or the mapping
    version has changed, nothing is sent and the answer asks for a new preview.
 3. `expectedCount` is always required. Foundation's `Confirm` accepts a missing count when the company has switched the
@@ -262,8 +268,10 @@ aliases, `ApplicationIntent=ReadOnly` routes a connection and grants or denies n
    whole run. The app never sends a part of the selection silently.
 5. **One run at a time** for each external table.
 
-The count alone does not prove that the same records are selected. Run therefore stores the `SystemId` of every record
-before the first batch, and later attempts use that list.
+The count alone does not prove that the same records are selected. Preview therefore stores the `SystemId` of every record.
+Run counts the stored list again: rows that still exist, are still inside both filters and still pass the row check. A record
+that starts to match after the preview is not added. If the count differs from `expectedCount`, nothing is sent. Run adds its
+own batches with real numbers; the batch 0 rows stay as the frozen set.
 
 **Batch size.** The agent allows 1,024 parameters per statement and by default a 1 MiB request
 (`OperationRequest.cs`, `ConfigModels.cs`). Two parameters carry the run ID and batch number, so ten columns give at most 102 rows

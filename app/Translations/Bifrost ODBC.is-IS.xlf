@@ -1551,6 +1551,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-miðlarinn skilaði ógildum lýsigögnum um greiningu gagnagrunns.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Database Info ori - NamedType InvalidProbeErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2878329052 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lists released ODBC write mappings, without SQL or connection details.</source>
+          <target>Sýnir útgefnar ODBC-skrifvarpanir, án SQL og tengiupplýsinga.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir útgefnar ODBC-skrifvarpanir, án SQL og tengiupplýsinga.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Map List Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2878329052 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC write mappings, list export mappings, released mappings</source>
+          <target>ODBC-skrifvarpanir, lista útflutningsvarpanir, útgefnar varpanir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifvarpanir, lista útflutningsvarpanir, útgefnar varpanir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Map List Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2926002248 - NamedType 2664078662" size-unit="char" translate="yes" xml:space="preserve">
           <source>The write source %1 needs a database alias.</source>
           <target>Skrifuppsprettan %1 þarf gagnagrunnsalias.</target>
@@ -2331,6 +2343,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = database system name; is-IS=Gagnagrunnurinn er %1. Skrifvarpanir styðja aðeins SQL Server.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Catalogue ori - NamedType NotSqlServerErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 941268995 - NamedType 3584962958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>List released write mappings</source>
+          <target>Sýna útgefnar skrifvarpanir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýna útgefnar skrifvarpanir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Contract ori - NamedType ListTitleTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 941268995 - NamedType 2005747806" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview a write. XDEMO is a placeholder: use a code from ODBC.WriteMapping.List</source>
+          <target>Forskoða skrif. XDEMO er staðgengill: notaðu kóða úr ODBC.WriteMapping.List</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoða skrif. XDEMO er staðgengill: notaðu kóða úr ODBC.WriteMapping.List</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Contract ori - NamedType PreviewTitleTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3447389554 - NamedType 2664078662" size-unit="char" translate="yes" xml:space="preserve">
           <source>The write source %1 needs a database alias.</source>
           <target>Skrifuppsprettan %1 þarf gagnagrunnsalias.</target>
@@ -2402,6 +2426,174 @@
           <target>Bunki %1 bíður ekki sendingar.</target>
           <note from="Developer" annotates="general" priority="2">%1 = batch number; is-IS=Bunki %1 bíður ekki sendingar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Ledger ori - NamedType NotOpenErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2075832206 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Counts the records that a released ODBC write mapping would send, and sends nothing.</source>
+          <target>Telur færslurnar sem útgefin ODBC-skrifvörpun myndi senda og sendir ekkert.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Telur færslurnar sem útgefin ODBC-skrifvörpun myndi senda og sendir ekkert.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Prev Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2075832206 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>preview ODBC write, export preview, count rows before write</source>
+          <target>forskoða ODBC-skrif, forskoðun útflutnings, telja línur fyrir skrif</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=forskoða ODBC-skrif, forskoðun útflutnings, telja línur fyrir skrif</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Prev Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 1586520169" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use WHERE with filterable fields only. ODBC.WriteMapping.List shows which fields are filterable.</source>
+          <target>Notaðu WHERE með afmarkanlegum reitum eingöngu. ODBC.WriteMapping.List sýnir hvaða reitir eru afmarkanlegir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu WHERE með afmarkanlegum reitum eingöngu. ODBC.WriteMapping.List sýnir hvaða reitir eru afmarkanlegir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType FilterNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 3938348052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>filter can only use fields that the mapping marks as filterable. The field %1 is not one of them.</source>
+          <target>filter má aðeins nota reiti sem vörpunin merkir afmarkanlega. Reiturinn %1 er ekki einn þeirra.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption; is-IS=filter má aðeins nota reiti sem vörpunin merkir afmarkanlega. Reiturinn %1 er ekki einn þeirra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType FilterNotAllowedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 1403036633" size-unit="char" translate="yes" xml:space="preserve">
+          <source>filter cannot hold a sort clause (SORTING or ORDER).</source>
+          <target>filter má ekki innihalda röðun (SORTING eða ORDER).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=filter má ekki innihalda röðun (SORTING eða ORDER).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType FilterSortErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 3684373695" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specify filter as a text in the form WHERE(Field=FILTER(value)), at most 2,048 characters.</source>
+          <target>Tilgreindu filter sem texta á forminu WHERE(Reitur=FILTER(gildi)), mest 2.048 stafi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreindu filter sem texta á forminu WHERE(Reitur=FILTER(gildi)), mest 2.048 stafi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType FilterTypeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 2179025215" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write mapping does not exist.</source>
+          <target>Skrifvörpunin er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrifvörpunin er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType MappingMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 70972573" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.WriteMapping.List and choose a released mapping.</source>
+          <target>Notaðu ODBC.WriteMapping.List og veldu útgefna vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.WriteMapping.List og veldu útgefna vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType MappingNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 4008615628" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specify mapping as the code of a released write mapping, at most 20 characters.</source>
+          <target>Tilgreindu mapping sem kóða útgefinnar skrifvörpunar, mest 20 stafi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreindu mapping sem kóða útgefinnar skrifvörpunar, mest 20 stafi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType MappingRequiredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 64258721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to use ODBC write mappings.</source>
+          <target>Þú hefur ekki heimild til að nota ODBC-skrifvarpanir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að nota ODBC-skrifvarpanir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType NoPermissionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 1188062143" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator to assign the permission set BIFROST ODBCWrt ori.</source>
+          <target>Biddu kerfisstjóra um að úthluta heimildasafninu BIFROST ODBCWrt ori.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um að úthluta heimildasafninu BIFROST ODBCWrt ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType NoPermissionNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 3209585963" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping no longer fits its source table.</source>
+          <target>Vörpunin passar ekki lengur við upprunatöfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin passar ekki lengur við upprunatöfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType NotCompleteErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 3073245991" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write mapping is not released.</source>
+          <target>Skrifvörpunin hefur ekki verið gefin út.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrifvörpunin hefur ekki verið gefin út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType NotReleasedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 4098099609" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an ODBC administrator to run Check mapping and Release.</source>
+          <target>Biddu ODBC-kerfisstjóra um að keyra Athuga vörpun og Gefa út.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu ODBC-kerfisstjóra um að keyra Athuga vörpun og Gefa út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType NotReleasedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 3805168779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You may not read all of what the mapping or the filter uses: %1</source>
+          <target>Þú mátt ekki lesa allt sem vörpunin eða afmörkunin notar: %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reasons; is-IS=Þú mátt ekki lesa allt sem vörpunin eða afmörkunin notar: %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType ReadRefusedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 713596669" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator for read access, or use a mapping without those fields.</source>
+          <target>Biddu kerfisstjóra um lesaðgang, eða notaðu vörpun án þessara reita.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um lesaðgang, eða notaðu vörpun án þessara reita.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType ReadRefusedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 268619863" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The selection has %1 records and the row cap of the mapping is %2.</source>
+          <target>Valið er %1 færslur og línuhámark vörpunarinnar er %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of records, %2 = row cap; is-IS=Valið er %1 færslur og línuhámark vörpunarinnar er %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType RowCapErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 4290690985" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the selection with filter or systemIds.</source>
+          <target>Þrengdu valið með filter eða systemIds.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu valið með filter eða systemIds.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType RowCapNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 2482555171" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A write cannot be previewed while Bifrost setup mode is active.</source>
+          <target>Ekki er hægt að forskoða skrif meðan uppsetningarhamur Bifröst er virkur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að forskoða skrif meðan uppsetningarhamur Bifröst er virkur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SetupModeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 4242502789" size-unit="char" translate="yes" xml:space="preserve">
+          <source>End setup mode and preview again.</source>
+          <target>Ljúktu uppsetningarham og forskoðaðu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ljúktu uppsetningarham og forskoðaðu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SetupModeNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 301468710" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an ODBC administrator to correct the source and release the mapping again.</source>
+          <target>Biddu ODBC-kerfisstjóra um að lagfæra uppsprettuna og gefa vörpunina út aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu ODBC-kerfisstjóra um að lagfæra uppsprettuna og gefa vörpunina út aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SourceNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 937568099" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The source of the mapping is missing, blocked or not a write source.</source>
+          <target>Uppsprettu vörpunarinnar vantar, hún er lokuð eða er ekki skrifuppspretta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppsprettu vörpunarinnar vantar, hún er lokuð eða er ekki skrifuppspretta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SourceNotUsableErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 684115796" size-unit="char" translate="yes" xml:space="preserve">
+          <source>At least one ID in systemIds is not a record that the mapping and the filter select.</source>
+          <target>Að minnsta kosti eitt kenni í systemIds er ekki færsla sem vörpunin og afmörkunin velja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Að minnsta kosti eitt kenni í systemIds er ekki færsla sem vörpunin og afmörkunin velja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SystemIdOutsideErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 4169778192" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send each record ID once, as a string, and only for records inside the mapping filter and filter.</source>
+          <target>Sendu hvert færslukenni einu sinni, sem streng, og aðeins fyrir færslur innan afmörkunar vörpunarinnar og filter.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu hvert færslukenni einu sinni, sem streng, og aðeins fyrir færslur innan afmörkunar vörpunarinnar og filter.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SystemIdsNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 166877594" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specify systemIds as a JSON array of record ID strings.</source>
+          <target>Tilgreindu systemIds sem JSON-fylki af færslukennum sem strengjum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreindu systemIds sem JSON-fylki af færslukennum sem strengjum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SystemIdsTypeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 202557243" size-unit="char" translate="yes" xml:space="preserve">
+          <source>systemIds holds the same record ID more than once.</source>
+          <target>systemIds inniheldur sama færslukenni oftar en einu sinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=systemIds inniheldur sama færslukenni oftar en einu sinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType SystemIdTwiceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 3788215960" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The parameter %1 is not accepted. A write takes a released mapping only, never SQL, a table name or a column name.</source>
+          <target>Færibreytan %1 er ekki leyfð. Skrif taka aðeins útgefna vörpun, aldrei SQL, töfluheiti eða dálkheiti.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter name; is-IS=Færibreytan %1 er ekki leyfð. Skrif taka aðeins útgefna vörpun, aldrei SQL, töfluheiti eða dálkheiti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType UnknownParameterErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2705385363 - NamedType 1013643546" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove the parameter. See the help of this message type for the parameters.</source>
+          <target>Fjarlægðu færibreytuna. Sjá færibreyturnar í hjálp þessarar skeytategundar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægðu færibreytuna. Sjá færibreyturnar í hjálp þessarar skeytategundar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType UnknownParameterNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3279972856 - NamedType 1869810331" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run has not been started, so there is nothing to resume.</source>
