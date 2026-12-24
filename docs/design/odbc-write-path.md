@@ -340,9 +340,9 @@ the primary server and not at a listener with read-only routing.
 
 - **HTTP status.** The agent and Azure Relay cannot be told apart in the transport, so 400, 413, 503 and every other
   status are Unknown.
-- **Not sent.** A batch is Not written at once only when the transport reports `relaySend` and the call failed at least
-  a second before **Timeout (s)**. `HttpClient.Send` also returns false when the time runs out, and the agent may have
-  the request by then. Such a batch is Unknown.
+- **Not sent.** `relaySend` does not prove that the request was not sent. `HttpClient.Send` also returns false when the
+  time runs out, and the agent may have the request by then. The batch is Unknown, and the external table decides after
+  the waiting time. Resume therefore also waits when the relay could not be reached.
 - **Another count.** After a success answer with another count the external table is read at once.
 - **More rows than the batch has** are a Conflict, like fewer rows.
 - **The run keeps its target** (source, alias, relay connection, transport, schema, table and both columns). The

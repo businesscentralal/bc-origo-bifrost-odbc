@@ -11,7 +11,6 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
 
     var
         Ledger: Codeunit "ODBC Write Ledger ori";
-        RelaySendTok: Label 'relaySend', Locked = true;
         StartedErr: Label 'The run has already been started. Use Resume.', Comment = 'is-IS=Keyrslan hefur þegar verið ræst. Notaðu Halda áfram.';
         NotStartedErr: Label 'The run has not been started, so there is nothing to resume.', Comment = 'is-IS=Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.';
 
@@ -139,28 +138,9 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
         end;
         Batch."Failure Stage" := CopyStr(FailureStage.Stage(), 1, MaxStrLen(Batch."Failure Stage"));
         Batch."Failure HTTP Status" := FailureStage.HttpStatus();
-        if IsNeverSent(WriteRun, Batch) then
-            Ledger.Settle(Batch, Batch.Status::"Not Written")
-        else
-            Ledger.Settle(Batch, Batch.Status::Unknown);
+        // No failure proves that the request was not sent, not even relaySend. Only the external table can show that.
+        Ledger.Settle(Batch, Batch.Status::Unknown);
         Commit();
-    end;
-
-    // HttpClient.Send also returns false when the time runs out, and the transport then reports relaySend as well. The
-    // agent may have the request by then, so relaySend only counts as not sent when the call failed before that.
-    local procedure IsNeverSent(WriteRun: Record "ODBC Write Run ori"; Batch: Record "ODBC Write Batch ori"): Boolean
-    var
-        Source: Record "ODBC Source ori";
-        Elapsed: Duration;
-        SafeTime: Duration;
-    begin
-        if Batch."Failure Stage" <> RelaySendTok then
-            exit(false);
-        if not Source.Get(WriteRun."ODBC Source Code") then
-            exit(false);
-        Elapsed := CurrentDateTime() - Batch."Sent At";
-        SafeTime := (Source."Timeout (s)" - 1) * 1000;
-        exit(Elapsed < SafeTime);
     end;
 
     local procedure CheckBatch(WriteRun: Record "ODBC Write Run ori"; var Batch: Record "ODBC Write Batch ori")

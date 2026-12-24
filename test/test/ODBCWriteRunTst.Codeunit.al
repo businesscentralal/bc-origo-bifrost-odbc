@@ -300,7 +300,7 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Finish();
     end;
 
-    /// <summary>A request that was not sent is Not written at once, and Failed after three attempts.</summary>
+    /// <summary>A batch that never reached the agent is Not written once the count proves it, and Failed after three attempts.</summary>
     [Test]
     procedure NotSent_ThreeAttemptsThenFailed()
     var
@@ -311,15 +311,24 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Mock.Reset();
         Mock.FailRelay(false, 0);
         RunMgt.Start(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written", 1);
+        AssertCalls(1);
+        AssertProvenNotSent(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written");
         AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 0);
+
+        Mock.Reset();
+        Mock.FailRelay(false, 0);
         RunMgt.Resume(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written", 2);
+        AssertCalls(1);
+        AssertProvenNotSent(RunId, 2, Enum::"ODBC Write Batch Status ori"::"Not Written");
+
+        Mock.Reset();
+        Mock.FailRelay(false, 0);
         RunMgt.Resume(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Failed, 3);
+        AssertCalls(1);
+        AssertProvenNotSent(RunId, 3, Enum::"ODBC Write Batch Status ori"::Failed);
         AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
         AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Failed, 0);
-        AssertCalls(3);
+
         // A failed batch is never sent again. The batches after it are.
         SetReplies(2, 0);
         RunMgt.Resume(RunId);
@@ -330,26 +339,29 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Finish();
     end;
 
-    /// <summary>AC2: the transport reports a timeout as relaySend too. A call that took as long as the timeout is Unknown.</summary>
+    /// <summary>AC2: the transport reports a timeout as relaySend too, so relaySend is always Unknown and Resume waits.</summary>
     [Test]
     procedure AC2_TimeoutIsNotProofOfNotSent()
     var
-        Source: Record "ODBC Source ori";
         Batch: Record "ODBC Write Batch ori";
         RunId: Guid;
     begin
-        Initialize(2, 2);
+        Initialize(4, 2);
         RunId := CreateRun();
-        // With a timeout of 1 second every failed call may have been a timeout.
-        Source.Get(Lib.SourceCode());
-        Source."Timeout (s)" := 1;
-        Source.Modify();
         Mock.Reset();
         Mock.FailRelay(false, 0);
         RunMgt.Start(RunId);
         AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
         Batch.Get(RunId, 1);
         Assert.AreEqual('relaySend', Batch."Failure Stage", 'Stage');
+
+        // Inside the wait only the count goes out, and no batch.
+        SetReplies(2, 0);
+        RunMgt.Resume(RunId);
+        AssertCalls(1);
+        AssertCountRequest(RunId, 1);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
         Finish();
     end;
 
@@ -856,6 +868,18 @@ codeunit 98182 "ODBC Write Run Tst ori"
         AssertCalls(1);
         AssertCountRequest(RunId, 1);
         AssertBatch(RunId, 1, Expected, 1);
+    end;
+
+    // Batch 1 is Unknown after the failed send. After the wait, a count of 0 settles it.
+    local procedure AssertProvenNotSent(RunId: Guid; Attempts: Integer; Expected: Enum "ODBC Write Batch Status ori")
+    begin
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, Attempts);
+        Backdate(RunId, 1, 16);
+        SetReplies(2, 0);
+        RunMgt.CheckOutcome(RunId);
+        AssertCalls(1);
+        AssertCountRequest(RunId, 1);
+        AssertBatch(RunId, 1, Expected, Attempts);
     end;
 
     local procedure AssertCountRequest(RunId: Guid; BatchNo: Integer)

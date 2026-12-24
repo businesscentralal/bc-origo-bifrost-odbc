@@ -19,7 +19,7 @@ Each batch is stored as Sent before it leaves Business Central. If the answer is
 You need `BIFROST ODBCWrt ori` for both actions.
 
 - **Check outcome** counts the rows of every batch without a known outcome in the external table. It sends nothing. When no rows are found, the batch stays Unknown until **Outcome wait (min)** on the [ODBC source](odbc-source.md) has passed since it was sent, because the agent may still be working on it.
-- **Resume** checks the outcome first. If a batch may still arrive, nothing is sent. Otherwise it asks, and then sends the batches that are Pending or Not written, in order, and stops at the first one that is not confirmed. A batch keeps its number and its records and carries the current values. Rows that already arrived are updated and not added again.
+- **Resume** checks the outcome first. If a batch may still arrive, nothing is sent. Resume also waits when the relay could not be reached. Otherwise it asks, and then sends the batches that are Pending or Not written, in order, and stops at the first one that is not confirmed. A batch keeps its number and its records and carries the current values. Rows that already arrived are updated and not added again.
 
 Resume refuses when the mapping has a new version. If a record has been deleted since the run was made, the batch is not sent and **Not sent because** names the record.
 

@@ -19,7 +19,7 @@ Hver bunki er skráður sem Sent áður en hann fer úr Business Central. Ef sva
 Þú þarft `BIFROST ODBCWrt ori` fyrir báðar aðgerðirnar.
 
 - **Athuga útkomu** telur línur allra bunka án þekktrar útkomu í ytri töflunni. Ekkert er sent. Þegar engar línur finnast er bunkinn áfram Óþekkt þar til **Bið eftir útkomu (mín.)** á [ODBC-uppsprettunni](odbc-source.md) er liðin frá sendingu, því miðlarinn getur enn verið að vinna að honum.
-- **Halda áfram** athugar útkomuna fyrst. Ef bunki getur enn borist er ekkert sent. Annars er spurt og síðan eru bunkar sem eru Í bið eða Ekki skrifað sendir í röð og stöðvað við þann fyrsta sem er ekki staðfestur. Bunki heldur númeri sínu og færslum og ber núverandi gildi. Línur sem höfðu þegar borist eru uppfærðar en ekki bætt við aftur.
+- **Halda áfram** athugar útkomuna fyrst. Ef bunki getur enn borist er ekkert sent. Halda áfram bíður líka þegar ekki náðist samband við Relay. Annars er spurt og síðan eru bunkar sem eru Í bið eða Ekki skrifað sendir í röð og stöðvað við þann fyrsta sem er ekki staðfestur. Bunki heldur númeri sínu og færslum og ber núverandi gildi. Línur sem höfðu þegar borist eru uppfærðar en ekki bætt við aftur.
 
 Halda áfram er hafnað þegar vörpunin er komin með nýja útgáfu. Ef færslu hefur verið eytt eftir að keyrslan var gerð er bunkinn ekki sendur og **Ekki sent vegna** nefnir færsluna.
 
