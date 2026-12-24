@@ -29,12 +29,13 @@ codeunit 73741269 "ODBC Mapping Release ori"
         Findings: List of [Text];
         Notes: List of [Text];
         DataTypes: Dictionary of [Integer, Text];
+        NullFields: List of [Integer];
         Before: Text;
     begin
         WriteGuard.AssertMayRelease();
         Mapping.Get(MappingCode);
         Before := Snapshot(Mapping);
-        MappingCheck.Check(Mapping, Findings, Notes, DataTypes);
+        MappingCheck.Check(Mapping, Findings, Notes, DataTypes, NullFields);
         if Findings.Count() > 0 then
             Error(ReleaseRefusedErr, MappingCode, MappingCheck.ToLines(Findings));
 
@@ -45,7 +46,7 @@ codeunit 73741269 "ODBC Mapping Release ori"
         if Snapshot(Mapping) <> Before then
             Error(ChangedErr, MappingCode);
 
-        MappingCheck.StoreDataTypes(MappingCode, DataTypes);
+        MappingCheck.StoreDataTypes(MappingCode, DataTypes, NullFields);
         Mapping.Get(MappingCode);
         Mapping.Status := Mapping.Status::Released;
         Mapping.Version += 1;

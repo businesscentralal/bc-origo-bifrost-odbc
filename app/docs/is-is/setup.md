@@ -37,7 +37,7 @@ Settu upp Bifrost Foundation og Bifrost ODBC. Ljúktu uppsetningu Foundation og 
 | Tímamörk (sek.) | Sjálfgefið 60 og verður að vera jákvætt. Meðfylgjandi miðlari takmarkar hverja beiðni við 60 sekúndur; hærra gildi uppsprettunnar lengir ekki þau mörk. |
 | Hámark beinnar niðurstöðu (KB) | Sjálfgefið 1.024; leyfilegt bil er 1–15.360. Stærri niðurstöður eru vistaðar í Blob Staging í Foundation og svarið inniheldur tilvísun. Þetta er annað en valkvæður Azure-gámur fyrir flutning. Stærðarmörk miðlarans gilda áfram. |
 
-Kerfisstjóri með `BIFROST ODBCAdm ori` getur undirbúið og athugað [skrifvarpanir](../../Help/is-IS/odbc-write-mappings.md) fyrir skrifuppsprettu. Ekki er hægt að gefa þær út í þessari útgáfu og ekkert er skrifað í ytri gagnagrunninn. `BIFROST ODBCWrt ori` er fyrir notendur sem munu keyra útgefnar varpanir í síðari útgáfu.
+Kerfisstjóri með `BIFROST ODBCAdm ori` getur undirbúið og athugað [skrifvarpanir](../../Help/is-IS/odbc-write-mappings.md) fyrir skrifuppsprettu. Ekki er hægt að gefa þær út í þessari útgáfu og ekkert er skrifað í ytri gagnagrunninn. `BIFROST ODBCWrt ori` er fyrir notendur sem munu keyra útgefnar varpanir í síðari útgáfu. Dagsetning með tíma verður alltaf skrifuð í UTC, líka í datetime2-dálk.
 
 ## Athuga niðurstöðuna
 

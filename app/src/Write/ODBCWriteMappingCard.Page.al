@@ -109,6 +109,20 @@ page 73741262 "ODBC Write Mapping Card ori"
                 SubPageLink = "Mapping Code" = field("Code");
                 UpdatePropagation = Both;
             }
+            group(Preview)
+            {
+                Caption = 'SQL preview', Comment = 'is-IS=SQL-forskoðun';
+                Visible = SqlPreview <> '';
+
+                field(SqlPreviewText; SqlPreview)
+                {
+                    Caption = 'SQL preview', Comment = 'is-IS=SQL-forskoðun';
+                    ToolTip = 'Specifies the statement that the mapping gives for one row. Each ? stands for one value that is sent as a parameter. It is shown when Check mapping has read the data types of all fields.', Comment = 'is-IS=Tilgreinir setninguna sem vörpunin gefur fyrir eina línu. Hvert ? stendur fyrir eitt gildi sem er sent sem færibreyta. Hún birtist þegar Athuga vörpun hefur lesið gagnagerðir allra reita.';
+                    ShowCaption = false;
+                    MultiLine = true;
+                    Editable = false;
+                }
+            }
         }
     }
 
@@ -170,6 +184,15 @@ page 73741262 "ODBC Write Mapping Card ori"
         }
     }
 
+    trigger OnAfterGetCurrRecord()
+    var
+        Statement: Codeunit "ODBC Write Statement ori";
+    begin
+        Clear(SqlPreview);
+        if Statement.Load(Rec) then
+            SqlPreview := Statement.GetSql(1);
+    end;
+
     local procedure EditTableFilter()
     var
         MappingLookup: Codeunit "ODBC Mapping Lookup ori";
@@ -184,13 +207,14 @@ page 73741262 "ODBC Write Mapping Card ori"
         Findings: List of [Text];
         Notes: List of [Text];
         DataTypes: Dictionary of [Integer, Text];
+        NullFields: List of [Integer];
         Result: Text;
     begin
         CurrPage.SaveRecord();
-        MappingCheck.Check(Rec, Findings, Notes, DataTypes);
+        MappingCheck.Check(Rec, Findings, Notes, DataTypes, NullFields);
         // A check never changes a released mapping, not even the data types it shows.
         if Rec.Status = Rec.Status::Draft then
-            MappingCheck.StoreDataTypes(Rec.Code, DataTypes);
+            MappingCheck.StoreDataTypes(Rec.Code, DataTypes, NullFields);
         if Findings.Count() = 0 then
             Result := PassedMsg
         else
@@ -202,6 +226,7 @@ page 73741262 "ODBC Write Mapping Card ori"
     end;
 
     var
+        SqlPreview: Text;
         PassedMsg: Label 'Check mapping found nothing to correct.', Comment = 'is-IS=Athuga vörpun fann ekkert sem þarf að laga.';
         FindingsMsg: Label 'Correct this before the mapping can be released:%1', Comment = '%1 = list of findings; is-IS=Lagaðu þetta áður en hægt er að gefa vörpunina út:%1';
         NotesMsg: Label 'Note:%1', Comment = '%1 = list of notes; is-IS=Athugið:%1';

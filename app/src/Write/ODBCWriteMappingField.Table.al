@@ -51,6 +51,7 @@ table 73741262 "ODBC Write Mapping Field ori"
             trigger OnValidate()
             begin
                 Clear("External Data Type");
+                Clear("Allows NULL");
             end;
         }
         field(6; "Key"; Boolean)
@@ -67,6 +68,12 @@ table 73741262 "ODBC Write Mapping Field ori"
         {
             Caption = 'External data type', Comment = 'is-IS=Ytri gagnagerð';
             ToolTip = 'Specifies the data type of the external column, as Check mapping last read it.', Comment = 'is-IS=Tilgreinir gagnagerð ytri dálksins eins og Athuga vörpun las hana síðast.';
+            Editable = false;
+        }
+        field(9; "Allows NULL"; Boolean)
+        {
+            Caption = 'Allows NULL', Comment = 'is-IS=Leyfir NULL';
+            ToolTip = 'Specifies whether the external column allows NULL, as Check mapping last read it.', Comment = 'is-IS=Tilgreinir hvort ytri dálkurinn leyfir NULL eins og Athuga vörpun las það síðast.';
             Editable = false;
         }
     }

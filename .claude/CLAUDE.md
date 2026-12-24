@@ -89,6 +89,12 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741269 | ODBC Mapping Release ori (the only code that stores Released) |
 | Codeunit | 73741270 | ODBC Write Catalogue ori |
 | Codeunit | 73741271 | ODBC Mapping Lookup ori |
+| Codeunit | 73741272 | ODBC Write Statement ori (#126, the MERGE of a mapping) |
+| Codeunit | 73741273 | ODBC Write Value ori (#126, one field to one parameter) |
+| Codeunit | 73741274 | ODBC Write Batches ori (#126, checks all records and splits them) |
+| Test codeunit | 98181 | ODBC Write Batches Tst ori (#126) |
+| Test table | 98180 | ODBC Write Fixture ori (#126) |
+| Test permission set | 98180 | ODBC Write Test ori (#126) |
 | Test codeunit | 98176 | ODBC Mapping Check Tst ori (#125) |
 | Test codeunit | 98177 | ODBC Mapping Guard Tst ori (#125) |
 | Test codeunit | 98178 | ODBC Mapping Lib ori |
