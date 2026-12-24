@@ -90,6 +90,10 @@ page 73741273 "ODBC Source Card ori"
                 {
                     Editable = Rec.Purpose = Rec.Purpose::Write;
                 }
+                field("Outcome Wait (min)"; Rec."Outcome Wait (min)")
+                {
+                    Editable = Rec.Purpose = Rec.Purpose::Write;
+                }
                 field(Blocked; Rec.Blocked)
                 {
                     ToolTip = 'Specifies that the source is blocked and cannot be used.', Comment = 'is-IS=Tilgreinir að uppsprettan sé læst og ekki hægt að nota hana.';

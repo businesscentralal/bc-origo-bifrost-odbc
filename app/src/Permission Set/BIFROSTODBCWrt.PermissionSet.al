@@ -21,6 +21,12 @@ permissionset 73741266 "BIFROST ODBCWrt ori"
         table "ODBC Write Run ori" = X,
         table "ODBC Write Batch ori" = X,
         table "ODBC Write Batch Record ori" = X,
+        page "ODBC Write Runs ori" = X,
+        page "ODBC Write Run Card ori" = X,
+        page "ODBC Write Run Batches ori" = X,
+        codeunit "ODBC Write Ledger ori" = X,
+        codeunit "ODBC Write Send ori" = X,
+        codeunit "ODBC Write Run Mgt ori" = X,
         codeunit "ODBC Write Statement ori" = X,
         codeunit "ODBC Write Value ori" = X,
         codeunit "ODBC Write Batches ori" = X;

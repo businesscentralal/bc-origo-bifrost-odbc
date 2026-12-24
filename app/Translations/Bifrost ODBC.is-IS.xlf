@@ -231,6 +231,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hámark beinnar niðurstöðu (KB)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Inline Result Limit (KB) - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 208320286 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies how many minutes must pass after a batch was sent before no rows in the external table prove that it was not written. It must cover the time that the Local SQL Agent may still work on the request. Raise it if MaxRequestAgeMinutes is raised on the agent.</source>
+          <target>Tilgreinir hve margar mínútur þurfa að líða frá sendingu bunka þar til engar línur í ytri töflunni sanna að hann hafi ekki verið skrifaður. Biðin þarf að ná yfir þann tíma sem Local SQL Agent getur enn unnið að beiðninni. Hækkaðu gildið ef MaxRequestAgeMinutes er hækkað á miðlaranum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hve margar mínútur þurfa að líða frá sendingu bunka þar til engar línur í ytri töflunni sanna að hann hafi ekki verið skrifaður. Biðin þarf að ná yfir þann tíma sem Local SQL Agent getur enn unnið að beiðninni. Hækkaðu gildið ef MaxRequestAgeMinutes er hækkað á miðlaranum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Outcome Wait (min) - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2306967109 - Field 208320286 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Outcome wait (min)</source>
+          <target>Bið eftir útkomu (mín.)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bið eftir útkomu (mín.)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Outcome Wait (min) - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2306967109 - Field 2109147399 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the NAV/BC version read from its system tables, not the SQL Server version.</source>
           <target>Tilgreinir NAV/BC-útgáfuna úr kerfistöflum, ekki útgáfu SQL Server.</target>
@@ -303,17 +315,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifbunki</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 2836701709 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of changed rows that the agent reported.</source>
+          <target>Tilgreinir fjölda breyttra lína sem miðlarinn tilkynnti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fjölda breyttra lína sem miðlarinn tilkynnti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Affected Rows - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3840779961 - Field 2836701709 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Affected rows</source>
           <target>Breyttar línur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Breyttar línur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Affected Rows - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 1357648586 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies how many times the batch has been sent. It is sent at most three times.</source>
+          <target>Tilgreinir hve oft bunkinn hefur verið sendur. Hann er sendur í mesta lagi þrisvar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hve oft bunkinn hefur verið sendur. Hann er sendur í mesta lagi þrisvar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Attempts - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3840779961 - Field 1357648586 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Attempts</source>
           <target>Tilraunir</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilraunir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Attempts - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 3730438861 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of the batch. It stays the same when the batch is sent again.</source>
+          <target>Tilgreinir númer bunkans. Það breytist ekki þegar bunkinn er sendur aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir númer bunkans. Það breytist ekki þegar bunkinn er sendur aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Batch No. - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3840779961 - Field 3730438861 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Batch no.</source>
@@ -327,11 +357,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tætigildi innihalds</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Content Hash - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 588673264 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the HTTP status of the last attempt when it failed with one.</source>
+          <target>Tilgreinir HTTP-stöðu síðustu tilraunar þegar hún mistókst með slíkri stöðu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir HTTP-stöðu síðustu tilraunar þegar hún mistókst með slíkri stöðu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Failure HTTP Status - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 588673264 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>HTTP status</source>
+          <target>HTTP-staða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=HTTP-staða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Failure HTTP Status - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 2903409864 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies where the last attempt failed.</source>
+          <target>Tilgreinir hvar síðasta tilraun mistókst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvar síðasta tilraun mistókst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Failure Stage - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3840779961 - Field 2903409864 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Failure stage</source>
           <target>Stig bilunar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stig bilunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Failure Stage - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 1544179739 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of records in the batch.</source>
+          <target>Tilgreinir fjölda færslna í bunkanum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fjölda færslna í bunkanum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Row Count - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3840779961 - Field 1544179739 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Rows</source>
@@ -345,11 +399,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kenni keyrslu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Run ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 2996990955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the batch was last sent.</source>
+          <target>Tilgreinir hvenær bunkinn var síðast sendur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær bunkinn var síðast sendur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Sent At - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3840779961 - Field 2996990955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Sent at</source>
           <target>Sent þann</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sent þann</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Sent At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 3027130474 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the outcome became known.</source>
+          <target>Tilgreinir hvenær útkoman varð þekkt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær útkoman varð þekkt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Settled At - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3840779961 - Field 3027130474 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Settled at</source>
@@ -357,11 +423,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Útkljáð þann</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Settled At - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 513339096 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what is known about the batch. Unknown means that the answer was lost and the external table has not settled it yet.</source>
+          <target>Tilgreinir hvað er vitað um bunkann. Óþekkt þýðir að svarið tapaðist og ytri taflan hefur ekki enn skorið úr um það.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað er vitað um bunkann. Óþekkt þýðir að svarið tapaðist og ytri taflan hefur ekki enn skorið úr um það.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Status - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3840779961 - Field 513339096 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Status</source>
           <target>Staða</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Status - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 3429581248 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why the batch could not be made ready to be sent, for example a record that no longer exists.</source>
+          <target>Tilgreinir af hverju ekki var hægt að gera bunkann tilbúinn til sendingar, til dæmis færsla sem er ekki lengur til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir af hverju ekki var hægt að gera bunkann tilbúinn til sendingar, til dæmis færsla sem er ekki lengur til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Stop Reason - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3840779961 - Field 3429581248 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Not sent because</source>
+          <target>Ekki sent vegna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki sent vegna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Batch ori - Field Stop Reason - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 1097151398 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>ODBC Write Batch Record</source>
@@ -705,11 +789,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifkeyrsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 3519803057 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of batches in the run.</source>
+          <target>Tilgreinir fjölda bunka í keyrslunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fjölda bunka í keyrslunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Batch Count - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3470255310 - Field 3519803057 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Batches</source>
           <target>Bunkar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bunkar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Batch Count - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 1776309239 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Batch no. column</source>
+          <target>Dálkur fyrir bunkanúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur fyrir bunkanúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Batch No. Column - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 208008095 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the filter that the records were chosen with.</source>
+          <target>Tilgreinir afmörkunina sem færslurnar voru valdar með.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir afmörkunina sem færslurnar voru valdar með.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Caller Filter - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3470255310 - Field 208008095 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Filter</source>
@@ -717,11 +819,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Afmörkun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Caller Filter - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 2613231390 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of rows in batches that are confirmed in the external table.</source>
+          <target>Tilgreinir fjölda lína í bunkum sem eru staðfestir í ytri töflunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fjölda lína í bunkum sem eru staðfestir í ytri töflunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Confirmed Rows - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3470255310 - Field 2613231390 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Confirmed rows</source>
           <target>Staðfestar línur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Staðfestar línur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Confirmed Rows - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 3664595917 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Database alias</source>
+          <target>Gagnagrunnsalias</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gagnagrunnsalias</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Database Alias - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 1218655423 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of records in the run.</source>
+          <target>Tilgreinir fjölda færslna í keyrslunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fjölda færslna í keyrslunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Expected Count - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3470255310 - Field 1218655423 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Expected count</source>
@@ -729,11 +849,47 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Væntur fjöldi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Expected Count - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 801216632 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the schema of the external table.</source>
+          <target>Tilgreinir skema ytri töflunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir skema ytri töflunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field External Schema - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 801216632 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>External schema</source>
+          <target>Ytra skema</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ytra skema</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field External Schema - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 4240133045 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the external table that the run was sent to.</source>
+          <target>Tilgreinir ytri töfluna sem keyrslan var send í.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir ytri töfluna sem keyrslan var send í.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field External Table - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 4240133045 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>External table</source>
+          <target>Ytri tafla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ytri tafla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field External Table - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 4021610987 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the write mapping that the run used.</source>
+          <target>Tilgreinir skrifvörpunina sem keyrslan notaði.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir skrifvörpunina sem keyrslan notaði.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Mapping Code - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3470255310 - Field 4021610987 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Mapping code</source>
           <target>Kóði vörpunar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði vörpunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Mapping Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 3448006554 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the version of the mapping when the run was made.</source>
+          <target>Tilgreinir útgáfu vörpunarinnar þegar keyrslan var gerð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir útgáfu vörpunarinnar þegar keyrslan var gerð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Mapping Version - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3470255310 - Field 3448006554 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Mapping version</source>
@@ -741,11 +897,41 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa vörpunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Mapping Version - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 581213950 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the write source that the run was sent to.</source>
+          <target>Tilgreinir skrifuppsprettuna sem keyrslan var send í.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir skrifuppsprettuna sem keyrslan var send í.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field ODBC Source Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 581213950 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC source</source>
+          <target>ODBC-uppspretta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppspretta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field ODBC Source Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 2235348074 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the run was made.</source>
+          <target>Tilgreinir hvenær keyrslan var gerð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær keyrslan var gerð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Previewed At - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3470255310 - Field 2235348074 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Previewed at</source>
           <target>Forskoðuð þann</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoðuð þann</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Previewed At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 3232489636 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Relay connection</source>
+          <target>Relay-tenging</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Relay-tenging</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Relay Connection Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 2565378072 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the ID that every row of the run carries in the external table.</source>
+          <target>Tilgreinir kennið sem allar línur keyrslunnar bera í ytri töflunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kennið sem allar línur keyrslunnar bera í ytri töflunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Run ID - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3470255310 - Field 2565378072 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run ID</source>
@@ -753,11 +939,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kenni keyrslu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Run ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 1086254966 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run ID column</source>
+          <target>Dálkur fyrir keyrslukenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur fyrir keyrslukenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Run ID Column - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 513339096 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what is known about the run as a whole. Unknown means that at least one batch has no known outcome.</source>
+          <target>Tilgreinir hvað er vitað um keyrsluna í heild. Óþekkt þýðir að útkoma að minnsta kosti eins bunka er ekki þekkt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað er vitað um keyrsluna í heild. Óþekkt þýðir að útkoma að minnsta kosti eins bunka er ekki þekkt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Status - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 3470255310 - Field 513339096 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Status</source>
           <target>Staða</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Status - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 714498981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transport</source>
+          <target>Flutningsleið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flutningsleið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Transport - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 2708250016 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies who made the run.</source>
+          <target>Tilgreinir hver gerði keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hver gerði keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field User ID - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 3470255310 - Field 2708250016 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>User ID</source>
@@ -2043,6 +2253,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=prófa ODBC-tengingu, prófa gagnauppsprettu, gagnagrunnsrekill, auðkenni gagnagrunns</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Src Test Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 3814735636" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Batch %1 no longer fits in one request to the Local SQL Agent.</source>
+          <target>Bunki %1 kemst ekki lengur fyrir í einni beiðni til Local SQL Agent.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = batch number; is-IS=Bunki %1 kemst ekki lengur fyrir í einni beiðni til Local SQL Agent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType BatchTooLargeErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1664513443 - NamedType 3278689230" size-unit="char" translate="yes" xml:space="preserve">
           <source>The record is listed more than once.</source>
           <target>Færslan er talin upp oftar en einu sinni.</target>
@@ -2180,6 +2396,36 @@
           <target>Skrif eru ekki virk fyrir ODBC-uppsprettuna %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrif eru ekki virk fyrir ODBC-uppsprettuna %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType WritesNotEnabledErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3931977098 - NamedType 1425329136" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Batch %1 is not waiting to be sent.</source>
+          <target>Bunki %1 bíður ekki sendingar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = batch number; is-IS=Bunki %1 bíður ekki sendingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Ledger ori - NamedType NotOpenErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3279972856 - NamedType 1869810331" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run has not been started, so there is nothing to resume.</source>
+          <target>Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Run Mgt ori - NamedType NotStartedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3279972856 - NamedType 205566512" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run has already been started. Use Resume.</source>
+          <target>Keyrslan hefur þegar verið ræst. Notaðu Halda áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan hefur þegar verið ræst. Notaðu Halda áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Run Mgt ori - NamedType StartedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 464603329 - NamedType 3473909837" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping %1 is not the version that the run was made with. Make a new run for the rows that are missing.</source>
+          <target>Vörpunin %1 er ekki í þeirri útgáfu sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code; is-IS=Vörpunin %1 er ekki í þeirri útgáfu sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Send ori - NamedType MappingChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 464603329 - NamedType 534126485" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write source %1 is set to Read only.</source>
+          <target>Skrifuppsprettan %1 er stillt á Eingöngu lestur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrifuppsprettan %1 er stillt á Eingöngu lestur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Send ori - NamedType ReadOnlyErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 653682852 - NamedType 2565456324" size-unit="char" translate="yes" xml:space="preserve">
           <source>The key field %1 is empty.</source>
@@ -2661,6 +2907,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Skrifvarpanir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Sources ori - Action WriteMappings - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 4002211836 - Action 7185681 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Opens the write runs: who sent which records to an external table, and what is known about the outcome.</source>
+          <target>Opnar skrifkeyrslur: hver sendi hvaða færslur í ytri töflu og hvað er vitað um útkomuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnar skrifkeyrslur: hver sendi hvaða færslur í ytri töflu og hvað er vitað um útkomuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Sources ori - Action WriteRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 4002211836 - Action 7185681 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write runs</source>
+          <target>Skrifkeyrslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrifkeyrslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Sources ori - Action WriteRuns - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3824185645 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>ODBC Write Mapping</source>
           <target>ODBC-skrifvörpun</target>
@@ -2780,6 +3038,78 @@
           <target>ODBC-skrifvarpanir</target>
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifvarpanir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Mappings ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2573767228 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Batches</source>
+          <target>Bunkar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bunkar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Batches ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Write Run</source>
+          <target>ODBC-skrifkeyrsla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifkeyrsla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - NamedType 1000503204" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 of %2 rows are confirmed. The status of the run is %3.</source>
+          <target>%1 af %2 línum eru staðfestar. Staða keyrslunnar er %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of confirmed rows, %2 = number of rows, %3 = status; is-IS=%1 af %2 línum eru staðfestar. Staða keyrslunnar er %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - NamedType ResultMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - NamedType 2725458694" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send %1 rows to %2?</source>
+          <target>Senda %1 línur í %2?</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of rows, %2 = external table; is-IS=Senda %1 línur í %2?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - NamedType SendQst</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - NamedType 3309499246" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A batch without a known outcome may still arrive, so nothing is sent until the outcome wait of the ODBC source has passed.</source>
+          <target>Bunki án þekktrar útkomu getur enn borist og því er ekkert sent fyrr en biðin eftir útkomu á ODBC-uppsprettunni er liðin.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bunki án þekktrar útkomu getur enn borist og því er ekkert sent fyrr en biðin eftir útkomu á ODBC-uppsprettunni er liðin.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - NamedType WaitMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>General</source>
+          <target>Almennt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Almennt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Control General - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - Control 1125457875 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mapping and target</source>
+          <target>Vörpun og áfangastaður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpun og áfangastaður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Control Target - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - Action 4059356648 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Counts the rows of every batch without a known outcome in the external table. Nothing is sent.</source>
+          <target>Telur línur allra bunka án þekktrar útkomu í ytri töflunni. Ekkert er sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Telur línur allra bunka án þekktrar útkomu í ytri töflunni. Ekkert er sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Action CheckOutcome - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - Action 4059356648 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check outcome</source>
+          <target>Athuga útkomu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athuga útkomu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Action CheckOutcome - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - Action 1724385043 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Checks the outcome and then sends the batches that are pending or proven not written. A batch without a known outcome is never sent again.</source>
+          <target>Athugar útkomuna og sendir síðan þá bunka sem eru í bið, eða sem sannað er að hafi ekki verið skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugar útkomuna og sendir síðan þá bunka sem eru í bið, eða sem sannað er að hafi ekki verið skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Action Resume - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 858794154 - Action 1724385043 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Resume</source>
+          <target>Halda áfram</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Halda áfram</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Action Resume - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2893525563 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC Write Runs</source>
+          <target>ODBC-skrifkeyrslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifkeyrslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Runs ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 1576754283 - Action 3296823759 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Open the ODBC sources, where Bifrost ODBC is set up.</source>
