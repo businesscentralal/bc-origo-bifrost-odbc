@@ -13,6 +13,7 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     begin
         Clear(LastRequest);
         Clear(Reply);
+        Clear(RepliesByRequest);
         Clear(LastOperation);
         Clear(LastDimensions);
         Calls := 0;
@@ -44,6 +45,24 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     procedure SetResponse(Body: Text)
     begin
         Reply.ReadFrom(Body);
+    end;
+
+    /// <summary>Issue 125: sets the answer for every request whose operation is this text or whose SQL contains it.</summary>
+    /// <param name="Match">Operation name, or a part of the SQL.</param>
+    /// <param name="Body">Response JSON.</param>
+    procedure SetReplyFor(Match: Text; Body: Text)
+    begin
+        RepliesByRequest.Set(Match, Body);
+    end;
+
+    local procedure FindReplyFor(Operation: Text; SqlText: Text; var Response: JsonObject): Boolean
+    var
+        Match: Text;
+    begin
+        foreach Match in RepliesByRequest.Keys() do
+            if (Match = Operation) or SqlText.Contains(Match) then
+                exit(Response.ReadFrom(RepliesByRequest.Get(Match)));
+        exit(false);
     end;
 
     /// <summary>Makes the next sends pass this relay reply body through the production relay response handler (blob pointer, cleanup, error order) instead of returning the canned response. Pair it with ODBC Blob Seam Stub ori so no storage call runs.</summary>
@@ -132,6 +151,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                         Response.Add('blobDecoding', 'disabled for non-NAV/BC database');
             exit;
         end;
+        if RepliesByRequest.Count() > 0 then
+            if FindReplyFor(Operation, Request.GetText('query'), Response) then
+                exit;
         if UseRelayReply then begin
             Source."Blob Container Code" := 'XBLOB';
             RelayTransport.ProcessReply(Source, RelayReplyBody, Response);
@@ -322,6 +344,7 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         RelayTransport: Codeunit "ODBC Relay Transport ori";
         LastRequest: JsonObject;
         Reply: JsonObject;
+        RepliesByRequest: Dictionary of [Text, Text];
         UseRelayReply: Boolean;
         RelayReplyBody: Text;
         LastOperation: Text;

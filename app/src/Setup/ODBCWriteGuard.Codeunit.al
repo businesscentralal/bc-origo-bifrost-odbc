@@ -33,18 +33,38 @@ codeunit 73741266 "ODBC Write Guard ori"
     /// <summary>The checks of who may switch writes on: purpose, administrator and Web Client.</summary>
     /// <param name="Source">The source being changed.</param>
     internal procedure AssertMaySwitchOn(Source: Record "ODBC Source ori")
-    var
-        AdminGate: Record "ODBC Admin Gate ori";
-        ClientType: ClientType;
     begin
         if Source.Purpose <> Source.Purpose::Write then
             Error(NotWriteSourceErr, Source.Code);
-        if not AdminGate.WritePermission() then
+        if not IsAdministrator() then
             Error(NotAdministratorErr);
+        if not IsWebClient() then
+            Error(WebClientOnlyErr);
+    end;
+
+    /// <summary>The checks of who may release a write mapping: administrator and Web Client.</summary>
+    internal procedure AssertMayRelease()
+    begin
+        if not IsAdministrator() then
+            Error(ReleaseNotAdministratorErr);
+        if not IsWebClient() then
+            Error(ReleaseWebClientOnlyErr);
+    end;
+
+    local procedure IsAdministrator(): Boolean
+    var
+        AdminGate: Record "ODBC Admin Gate ori";
+    begin
+        exit(AdminGate.WritePermission());
+    end;
+
+    local procedure IsWebClient(): Boolean
+    var
+        ClientType: ClientType;
+    begin
         ClientType := CurrentClientType();
         OnGetClientType(ClientType);
-        if ClientType <> ClientType::Web then
-            Error(WebClientOnlyErr);
+        exit(ClientType = ClientType::Web);
     end;
 
     /// <summary>Refuses a change of purpose on a stored source.</summary>
@@ -150,6 +170,8 @@ codeunit 73741266 "ODBC Write Guard ori"
         ConnectionStoredErr: Label 'The write source %1 cannot use a connection string that is stored in Business Central.', Comment = '%1 = source code; is-IS=Skrifuppsprettan %1 má ekki nota tengistreng sem er geymdur í Business Central.';
         NotAdministratorErr: Label 'Only a user with the permission set BIFROST ODBCAdm ori can enable writes.', Comment = 'is-IS=Aðeins notandi með heimildasamstæðuna BIFROST ODBCAdm ori getur virkjað skrif.';
         WebClientOnlyErr: Label 'Writes can only be enabled in the Web Client.', Comment = 'is-IS=Aðeins er hægt að virkja skrif í vefbiðlaranum.';
+        ReleaseNotAdministratorErr: Label 'Only a user with the permission set BIFROST ODBCAdm ori can release a write mapping.', Comment = 'is-IS=Aðeins notandi með heimildasamstæðuna BIFROST ODBCAdm ori getur gefið út skrifvörpun.';
+        ReleaseWebClientOnlyErr: Label 'A write mapping can only be released in the Web Client.', Comment = 'is-IS=Aðeins er hægt að gefa út skrifvörpun í vefbiðlaranum.';
         PurposeFixedErr: Label 'The purpose of the ODBC source %1 cannot be changed. Create a new source instead.', Comment = '%1 = source code; is-IS=Ekki er hægt að breyta tilgangi ODBC-uppsprettunnar %1. Búðu frekar til nýja uppsprettu.';
         OtherCompanyErr: Label 'Writes can only be enabled in the company that is open.', Comment = 'is-IS=Aðeins er hægt að virkja skrif í fyrirtækinu sem er opið.';
 }

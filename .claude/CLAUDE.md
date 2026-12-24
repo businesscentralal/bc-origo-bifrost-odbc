@@ -72,6 +72,27 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Table | 73741260 | ODBC Admin Gate ori (no records; write permission marks the ODBC administrator) |
 | Permission set | 73741260 | BIFROST ODBCAdm ori |
 | Codeunit | 73741266 | ODBC Write Guard ori |
+| Enum | 73741261 | ODBC Mapping Status ori |
+| Enum | 73741262 | ODBC Write Run Status ori |
+| Enum | 73741263 | ODBC Write Batch Status ori |
+| Table | 73741261 | ODBC Write Mapping ori |
+| Table | 73741262 | ODBC Write Mapping Field ori |
+| Table | 73741263 | ODBC Write Run ori (filled by W5, #127) |
+| Table | 73741264 | ODBC Write Batch ori (filled by W5, #127) |
+| Table | 73741265 | ODBC Write Batch Record ori (filled by W5, #127) |
+| Page | 73741261 | ODBC Write Mappings ori |
+| Page | 73741262 | ODBC Write Mapping Card ori (Release is hidden until #129) |
+| Page | 73741263 | ODBC Write Mapping Fields ori |
+| Permission set | 73741266 | BIFROST ODBCWrt ori |
+| Codeunit | 73741267 | ODBC Mapping Guard ori (back to Draft; closes the tables for Data.Records.Set) |
+| Codeunit | 73741268 | ODBC Mapping Check ori |
+| Codeunit | 73741269 | ODBC Mapping Release ori (the only code that stores Released) |
+| Codeunit | 73741270 | ODBC Write Catalogue ori |
+| Codeunit | 73741271 | ODBC Mapping Lookup ori |
+| Test codeunit | 98176 | ODBC Mapping Check Tst ori (#125) |
+| Test codeunit | 98177 | ODBC Mapping Guard Tst ori (#125) |
+| Test codeunit | 98178 | ODBC Mapping Lib ori |
+| Test codeunit | 98179 | ODBC Setup Mode Probe ori |
 | Test codeunit | 98174 | ODBC Write Source Tst ori (#124) |
 | Test codeunit | 98175 | ODBC Client Type Stub ori |
 | Test codeunit | 98163 | ODBC Validate Test Tst ori |

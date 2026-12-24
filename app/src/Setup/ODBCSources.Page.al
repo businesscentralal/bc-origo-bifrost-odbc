@@ -44,4 +44,35 @@ page 73741274 "ODBC Sources ori"
             }
         }
     }
+
+    actions
+    {
+        area(Navigation)
+        {
+            action(WriteMappings)
+            {
+                Caption = 'Write mappings', Comment = 'is-IS=Skrifvarpanir';
+                ToolTip = 'Opens the write mappings: which Business Central tables may be written to which external tables.', Comment = 'is-IS=Opnar skrifvarpanir: hvaða Business Central-töflur má skrifa í hvaða ytri töflur.';
+                Image = MapAccounts;
+                RunObject = page "ODBC Write Mappings ori";
+                Visible = CanReadMappings;
+            }
+        }
+        area(Promoted)
+        {
+            actionref(WriteMappings_Promoted; WriteMappings)
+            {
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        CanReadMappings := Mapping.ReadPermission();
+    end;
+
+    var
+        CanReadMappings: Boolean;
 }
