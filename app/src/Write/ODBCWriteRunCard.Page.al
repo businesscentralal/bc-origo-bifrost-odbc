@@ -8,7 +8,7 @@ page 73741265 "ODBC Write Run Card ori"
     PageType = Card;
     ApplicationArea = All;
     SourceTable = "ODBC Write Run ori";
-    DataCaptionFields = "Mapping Code", "Previewed At";
+    DataCaptionExpression = Rec."Mapping Code" + ' ' + Format(Rec."Previewed At");
     Editable = false;
     InsertAllowed = false;
     ModifyAllowed = false;
