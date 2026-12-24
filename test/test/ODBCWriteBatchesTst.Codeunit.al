@@ -379,14 +379,12 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Fixture.Modify();
         Assert.AreEqual(1, BuildAll().Count(), 'A zero before the point is not a digit');
         Lib.SetPrecision('Amount', 38, 20);
-        Fixture."Decimal Value" := 0.000000000000000001;
+        // A decimal has 18 significant digits, down to the 20th decimal; Format shows only 18 decimals.
+        Fixture."Decimal Value" := 0.00000000000000000001;
         Fixture.Modify();
         Release(100);
         Execute(BuildAll(), 1, Request);
-        AssertValue(Request, 2, '0.00000000000000000100');
-        // Business Central rounds more than 18 decimals itself, so the text never hides a value.
-        Fixture."Decimal Value" := 0.00000000000000000001;
-        Assert.IsTrue(Fixture."Decimal Value" = 0, 'Rounded by Business Central');
+        AssertValue(Request, 2, '0.00000000000000000001');
         Finish();
     end;
 
@@ -408,8 +406,8 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         AssertRefusedDecimal(0.001);
         AssertRefusedDecimal(1000);
         AssertRefusedDecimal(-1000.5);
-        // The smallest decimal that Business Central holds.
-        AssertRefusedDecimal(0.000000000000000001);
+        AssertRefusedDecimal(0.00000000000000000001);
+        AssertRefusedDecimal(999.990000000000001);
         Fixture."Decimal Value" := 0;
         Fixture."Date Value" := ClosingDate(DMY2Date(31, 12, 2026));
         AssertRefused('Date Value');

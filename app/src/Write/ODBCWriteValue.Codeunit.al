@@ -102,15 +102,20 @@ codeunit 73741273 "ODBC Write Value ori"
     local procedure AppendDecimal(SourceField: FieldRef; MappingField: Record "ODBC Write Mapping Field ori"; Precision: Integer; Scale: Integer; var Values: JsonArray; var KeyPart: Text): Text
     var
         DecimalValue: Decimal;
-        WholeDigits: Text;
+        SentValue: JsonValue;
+        SentText: Text;
+        Whole: Text;
         Decimals: Text;
     begin
         DecimalValue := SourceField.Value();
-        KeyPart := Format(DecimalValue, 0, 9);
-        SplitFraction(DelChr(KeyPart, '<', '-'), WholeDigits, Decimals);
-        if (StrLen(DelChr(WholeDigits, '<', '0')) > Precision - Scale) or (StrLen(Decimals) > Scale) then
+        SentValue.SetValue(DecimalValue);
+        // The text that is sent. Format would hide the 19th and 20th decimal of a very small number.
+        SentValue.WriteTo(SentText);
+        SplitFraction(SentText, Whole, Decimals);
+        KeyPart := Whole + '.' + Decimals;
+        if (StrLen(DelChr(Whole, '<', '-0')) > Precision - Scale) or (StrLen(Decimals) > Scale) then
             exit(Reason(DecimalErr, SourceField, MappingField));
-        Values.Add(DecimalValue);
+        Values.Add(SentValue);
     end;
 
     local procedure AppendDate(SourceField: FieldRef; MappingField: Record "ODBC Write Mapping Field ori"; var Values: JsonArray; var KeyPart: Text): Text
