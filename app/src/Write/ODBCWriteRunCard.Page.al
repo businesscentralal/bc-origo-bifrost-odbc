@@ -95,7 +95,7 @@ page 73741265 "ODBC Write Run Card ori"
             action(Resume)
             {
                 Caption = 'Resume', Comment = 'is-IS=Halda áfram';
-                ToolTip = 'Checks the outcome and then sends the batches that are pending or proven not written. A batch without a known outcome is never sent again.', Comment = 'is-IS=Athugar útkomuna og sendir síðan þá bunka sem eru í bið eða sannað er að voru ekki skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.';
+                ToolTip = 'Checks the outcome and then sends the batches that are pending or proven not written. A batch without a known outcome is never sent again.', Comment = 'is-IS=Athugar útkomuna og sendir síðan þá bunka sem eru í bið, eða sem sannað er að hafi ekki verið skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.';
                 Image = SendTo;
                 Enabled = IsStarted;
 

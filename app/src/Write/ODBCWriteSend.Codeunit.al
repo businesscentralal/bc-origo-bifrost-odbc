@@ -14,7 +14,7 @@ codeunit 73741275 "ODBC Write Send ori"
 
     var
         Committed: Boolean;
-        MappingChangedErr: Label 'The mapping %1 is not the version that the run was made with. Make a new run for the rows that are missing.', Comment = '%1 = mapping code; is-IS=Vörpunin %1 er ekki sú útgáfa sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.';
+        MappingChangedErr: Label 'The mapping %1 is not the version that the run was made with. Make a new run for the rows that are missing.', Comment = '%1 = mapping code; is-IS=Vörpunin %1 er ekki í þeirri útgáfu sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.';
         ReadOnlyErr: Label 'The write source %1 is set to Read only.', Comment = '%1 = source code; is-IS=Skrifuppsprettan %1 er stillt á Eingöngu lestur.';
 
     trigger OnRun()

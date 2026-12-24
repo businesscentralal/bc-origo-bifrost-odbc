@@ -15,7 +15,7 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Greining gagnagrunns | Skrifvarin tegund gagnagrunns, röðun, stafasett, útgáfa kerfis, hlutverk, fyrirtæki og greiningartími. Breytt tenging ógildir vistuð gildi; endurnýjaðu með tengiprófun. |
 | Eingöngu lestur | Sjálfgefið virkt. Hafnar AL-skrifum; afmerking heimilar aðstoðarmönnum ekki að skrifa. |
 | Skrif virk | Sjálfgefið óvirkt. Aðeins fyrir skrifuppsprettu: aðeins notandi með `BIFROST ODBCAdm ori` getur virkjað það, í vefbiðlaranum. Skrifuppsprettan þarf gagnagrunnsalias og getur ekki notað tengistreng sem er geymdur í Business Central. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því. Engin skilaboðategund skrifar í uppsprettu í þessari útgáfu. |
-| Bið eftir útkomu (mín.) | Jákvætt gildi, sjálfgefið 15. Aðeins fyrir skrifuppsprettu. Eftir að svar tapast sanna engar línur í ytri töflunni ekki að bunki hafi ekki verið skrifaður fyrr en þessar mínútur eru liðnar frá sendingu. Biðin þarf að ná yfir hæsta aldur beiðni sem miðlarinn tekur við auk tímamarka. Hækkaðu gildið ef `MaxRequestAgeMinutes` er hækkað á miðlaranum. |
+| Bið eftir útkomu (mín.) | Jákvætt gildi, sjálfgefið 15. Aðeins fyrir skrifuppsprettu. Eftir að svar tapast sanna engar línur í ytri töflunni að bunki hafi ekki verið skrifaður fyrr en þessar mínútur eru liðnar frá sendingu. Biðin þarf að ná yfir hæsta aldur beiðni sem miðlarinn tekur við auk tímamarka. Hækkaðu gildið ef `MaxRequestAgeMinutes` er hækkað á miðlaranum. |
 | Læst | Hindrar notkun uppsprettunnar. |
 | Hámark lína | Jákvætt gildi, sjálfgefið 10.000. Meðfylgjandi miðlari skilar einnig mest 10.000 línum. |
 | Tímamörk (sek.) | Jákvætt gildi, sjálfgefið 60. Meðfylgjandi miðlari fer ekki yfir 60 sekúndur. |

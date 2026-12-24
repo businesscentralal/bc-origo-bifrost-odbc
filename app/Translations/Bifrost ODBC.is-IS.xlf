@@ -232,7 +232,7 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Inline Result Limit (KB) - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2306967109 - Field 208320286 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies how many minutes must pass after a batch was sent before no rows in the external table proves that it was not written. It must cover the time that the Local SQL Agent may still work on the request. Raise it if MaxRequestAgeMinutes is raised on the agent.</source>
+          <source>Specifies how many minutes must pass after a batch was sent before no rows in the external table prove that it was not written. It must cover the time that the Local SQL Agent may still work on the request. Raise it if MaxRequestAgeMinutes is raised on the agent.</source>
           <target>Tilgreinir hve margar mínútur þurfa að líða frá sendingu bunka þar til engar línur í ytri töflunni sanna að hann hafi ekki verið skrifaður. Biðin þarf að ná yfir þann tíma sem Local SQL Agent getur enn unnið að beiðninni. Hækkaðu gildið ef MaxRequestAgeMinutes er hækkað á miðlaranum.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hve margar mínútur þurfa að líða frá sendingu bunka þar til engar línur í ytri töflunni sanna að hann hafi ekki verið skrifaður. Biðin þarf að ná yfir þann tíma sem Local SQL Agent getur enn unnið að beiðninni. Hækkaðu gildið ef MaxRequestAgeMinutes er hækkað á miðlaranum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Source ori - Field Outcome Wait (min) - Property ToolTip</note>
@@ -2417,8 +2417,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 464603329 - NamedType 3473909837" size-unit="char" translate="yes" xml:space="preserve">
           <source>The mapping %1 is not the version that the run was made with. Make a new run for the rows that are missing.</source>
-          <target>Vörpunin %1 er ekki sú útgáfa sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = mapping code; is-IS=Vörpunin %1 er ekki sú útgáfa sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.</note>
+          <target>Vörpunin %1 er ekki í þeirri útgáfu sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code; is-IS=Vörpunin %1 er ekki í þeirri útgáfu sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Send ori - NamedType MappingChangedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 464603329 - NamedType 534126485" size-unit="char" translate="yes" xml:space="preserve">
@@ -3095,8 +3095,8 @@
         </trans-unit>
         <trans-unit id="Page 858794154 - Action 1724385043 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Checks the outcome and then sends the batches that are pending or proven not written. A batch without a known outcome is never sent again.</source>
-          <target>Athugar útkomuna og sendir síðan þá bunka sem eru í bið eða sannað er að voru ekki skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Athugar útkomuna og sendir síðan þá bunka sem eru í bið eða sannað er að voru ekki skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.</note>
+          <target>Athugar útkomuna og sendir síðan þá bunka sem eru í bið, eða sem sannað er að hafi ekki verið skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugar útkomuna og sendir síðan þá bunka sem eru í bið, eða sem sannað er að hafi ekki verið skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Run Card ori - Action Resume - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 858794154 - Action 1724385043 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
