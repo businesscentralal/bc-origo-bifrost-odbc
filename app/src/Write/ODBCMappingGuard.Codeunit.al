@@ -102,7 +102,7 @@ codeunit 73741267 "ODBC Mapping Guard ori"
             exit;
         Stored.ChangeCompany(Rec.CurrentCompany());
         if Stored.Get(Rec."Mapping Code", Rec."Field No.") then
-            if (Rec."External Column" = Stored."External Column") and (Rec."Key" = Stored."Key") and (Rec.Filterable = Stored.Filterable) and (Rec."External Data Type" = Stored."External Data Type") then
+            if (Rec."External Column" = Stored."External Column") and (Rec."Key" = Stored."Key") and (Rec.Filterable = Stored.Filterable) and (Rec."External Data Type" = Stored."External Data Type") and (Rec."Allows NULL" = Stored."Allows NULL") then
                 exit;
         DraftMappingOfField(Rec, Rec."Mapping Code");
     end;

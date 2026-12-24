@@ -162,6 +162,40 @@ codeunit 98178 "ODBC Mapping Lib ori"
         Publish();
     end;
 
+    /// <summary>Changes the precision and scale of a catalogue column; the scale of a time type is its fraction digits.</summary>
+    /// <param name="Name">An existing column.</param>
+    /// <param name="Precision">Precision.</param>
+    /// <param name="Scale">Scale.</param>
+    procedure SetPrecision(Name: Text; Precision: Integer; Scale: Integer)
+    begin
+        ChangeColumn(Name, 'num_precision', Precision);
+        ChangeColumn(Name, 'num_scale', Scale);
+    end;
+
+    /// <summary>Changes whether a catalogue column allows NULL.</summary>
+    /// <param name="Name">An existing column.</param>
+    /// <param name="Nullable">Whether NULL is allowed. A column that does not allow it gets no default.</param>
+    procedure SetNullable(Name: Text; Nullable: Boolean)
+    begin
+        if Nullable then
+            ChangeColumn(Name, 'is_nullable', 1)
+        else
+            ChangeColumn(Name, 'is_nullable', 0);
+    end;
+
+    local procedure ChangeColumn(Name: Text; Property: Text; NewValue: Integer)
+    var
+        Token: JsonToken;
+        Row: JsonObject;
+    begin
+        foreach Token in ColumnRows do begin
+            Row := Token.AsObject();
+            if Row.GetText('column_name') = Name then
+                Row.Replace(Property, NewValue);
+        end;
+        Publish();
+    end;
+
     /// <summary>Removes a catalogue column.</summary>
     /// <param name="Name">Column name.</param>
     procedure RemoveColumn(Name: Text)

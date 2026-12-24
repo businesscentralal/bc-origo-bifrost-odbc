@@ -102,7 +102,8 @@ Unknown parameters are refused. A parameter named `sql`, `table` or `columns` th
 | ODBC Write Batch Record | Run ID, batch number, line number, `SystemId` of the source record. No field values. |
 
 W3 (#125) creates all five tables with their protection, and the mapping list and card. W5 (#127) fills the run tables,
-may add fields to them, and builds the run list and card. The SQL preview on the mapping card comes with W4 (#126).
+may add fields to them, and builds the run list and card. The SQL preview on the mapping card comes with W4 (#126), which also adds "allows
+NULL" to Write Mapping Field.
 Table IDs: 73741261 Write Mapping, 73741262 Write Mapping Field, 73741263 Write Run, 73741264 Write Batch and
 73741265 Write Batch Record.
 
@@ -192,16 +193,37 @@ Values are always parameters.
 
 ```sql
 MERGE INTO [dbo].[Customer] WITH (HOLDLOCK) AS t
-USING (SELECT v.*, CAST(? AS uniqueidentifier) AS [r], CAST(? AS int) AS [b]
-       FROM (VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(100))), (...)) AS v ([No], [Name])) AS s
-ON t.[No] = s.[No]
-WHEN MATCHED THEN UPDATE SET [Name] = s.[Name], [BifrostRunId] = s.[r], [BifrostBatchNo] = s.[b]
-WHEN NOT MATCHED THEN INSERT ([No], [Name], [BifrostRunId], [BifrostBatchNo]) VALUES (s.[No], s.[Name], s.[r], s.[b]);
+USING (SELECT v.*, CAST(? AS uniqueidentifier) AS [c3], CAST(? AS int) AS [c4]
+       FROM (VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(100))), (...)) AS v ([c1], [c2])) AS s
+ON t.[No] = s.[c1]
+WHEN MATCHED THEN UPDATE SET [Name] = s.[c2], [BifrostRunId] = s.[c3], [BifrostBatchNo] = s.[c4]
+WHEN NOT MATCHED THEN INSERT ([No], [Name], [BifrostRunId], [BifrostBatchNo]) VALUES (s.[c1], s.[c2], s.[c3], s.[c4]);
 ```
+
+The app writes it on one line. Source columns have generated aliases (`c1`, `c2`, ...), so an external column can have any
+name.
 
 The casts are needed because dates, GUIDs and NULL travel as JSON text or NULL. The form follows the rules in both agent
 policies as read: one statement, no comments, and a single `;` at the end. The build must prove it against the real
 agent for both providers.
+
+Built in W4 (#126, clarifications of 23.12.2026):
+
+- **Quoting.** Names are written in `[ ]`, and a `]` in a name is doubled. A data type is written from its parsed parts.
+- **char and varchar.** Values are cast to nvarchar of the same length, or nvarchar(max) above 4,000. A cast to varchar uses
+  the code page of the database, not of the column. The cost: SQL Server may scan for a key on a varchar column. W8
+  (#130) looks at that.
+- **Values.** Integer, BigInteger, Option (its number) and Decimal travel as JSON numbers, Boolean as true or false. Date,
+  Time, DateTime and Guid travel as text in the XML format, which does not depend on regional settings. A DateTime is
+  always UTC, also in a datetime2 column.
+- **Empty values.** An undefined Date, Time or DateTime is NULL. If the column does not allow NULL, the row is refused.
+  Empty text, 0, false and the all-zero Guid are sent as they are.
+- **Refused, never changed:** a number with more digits or decimals than its column, more fractions of a second than the
+  column holds, text longer than its column, and a closing date.
+- **Keys.** An empty Code, Text or Guid and an undefined Date, Time or DateTime are blank keys. Text of spaces only counts
+  as empty. Duplicates are looked for in the whole run, without regard to case or trailing spaces.
+- **All or nothing before the first batch.** Every record is checked first. One refused record refuses the run, and the
+  answer names the record and the reason.
 
 ## 3. A separate write source
 
@@ -245,7 +267,8 @@ before the first batch, and later attempts use that list.
 
 **Batch size.** The agent allows 1,024 parameters per statement and by default a 1 MiB request
 (`OperationRequest.cs`, `ConfigModels.cs`). Two parameters carry the run ID and batch number, so ten columns give at most 102 rows
-per batch. The app also splits a batch that would pass the size limit after encryption.
+per batch. The app also splits a batch before the sealed request passes 1 MiB. Both limits are fixed in this version. A mapping with
+more than 1,022 fields, or one record that is too large alone, is refused.
 
 **Audit.** The run table shows who ran what, when, with which filter, and what happened to each batch. It holds no field
 values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL. A

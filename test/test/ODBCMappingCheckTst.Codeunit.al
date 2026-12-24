@@ -545,10 +545,11 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
     var
         Mapping: Record "ODBC Write Mapping ori";
         MappingCheck: Codeunit "ODBC Mapping Check ori";
+        NullFields: List of [Integer];
         Findings: List of [Text];
     begin
         Mapping.Get(Lib.MappingCode());
-        MappingCheck.Check(Mapping, Findings, Notes, DataTypes);
+        MappingCheck.Check(Mapping, Findings, Notes, DataTypes, NullFields);
         exit(MappingCheck.ToLines(Findings));
     end;
 

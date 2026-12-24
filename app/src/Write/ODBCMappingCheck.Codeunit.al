@@ -18,7 +18,8 @@ codeunit 73741268 "ODBC Mapping Check ori"
     /// <param name="Findings">What stops a release. Empty when the check passed.</param>
     /// <param name="Notes">What the administrator should know; a note does not stop a release.</param>
     /// <param name="DataTypes">The external data type of each mapped column, by field number.</param>
-    internal procedure Check(Mapping: Record "ODBC Write Mapping ori"; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text])
+    /// <param name="NullFields">The numbers of the fields whose external column allows NULL.</param>
+    internal procedure Check(Mapping: Record "ODBC Write Mapping ori"; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text]; var NullFields: List of [Integer])
     var
         SetupMode: Codeunit "Bifrost Setup Mode ori";
         SourceTableOk: Boolean;
@@ -27,6 +28,7 @@ codeunit 73741268 "ODBC Mapping Check ori"
         Clear(Findings);
         Clear(Notes);
         Clear(DataTypes);
+        Clear(NullFields);
         // In setup mode Foundation answers "not restricted" for setup tables, so the read rules below would prove nothing.
         if SetupMode.IsActive() then
             Error(SetupModeErr);
@@ -36,21 +38,23 @@ codeunit 73741268 "ODBC Mapping Check ori"
         TargetOk := CheckTarget(Mapping, Findings);
         CheckBatchColumnNames(Mapping, Findings);
         if TargetOk then
-            CheckExternalTable(Mapping, SourceTableOk, Findings, Notes, DataTypes);
+            CheckExternalTable(Mapping, SourceTableOk, Findings, Notes, DataTypes, NullFields);
     end;
 
-    /// <summary>Saves the data types that a check read, on the field lines.</summary>
+    /// <summary>Saves the data types that a check read, and whether the columns allow NULL, on the field lines.</summary>
     /// <param name="MappingCode">The checked mapping.</param>
     /// <param name="DataTypes">Data type by field number.</param>
-    internal procedure StoreDataTypes(MappingCode: Code[20]; DataTypes: Dictionary of [Integer, Text])
+    /// <param name="NullFields">The numbers of the fields whose external column allows NULL.</param>
+    internal procedure StoreDataTypes(MappingCode: Code[20]; DataTypes: Dictionary of [Integer, Text]; NullFields: List of [Integer])
     var
         MappingField: Record "ODBC Write Mapping Field ori";
         FieldNo: Integer;
     begin
         foreach FieldNo in DataTypes.Keys() do
             if MappingField.Get(MappingCode, FieldNo) then
-                if MappingField."External Data Type" <> DataTypes.Get(FieldNo) then begin
+                if (MappingField."External Data Type" <> DataTypes.Get(FieldNo)) or (MappingField."Allows NULL" <> NullFields.Contains(FieldNo)) then begin
                     MappingField."External Data Type" := CopyStr(DataTypes.Get(FieldNo), 1, MaxStrLen(MappingField."External Data Type"));
+                    MappingField."Allows NULL" := NullFields.Contains(FieldNo);
                     MappingField.Modify();
                 end;
     end;
@@ -277,7 +281,7 @@ codeunit 73741268 "ODBC Mapping Check ori"
             until MappingField.Next() = 0;
     end;
 
-    local procedure CheckExternalTable(Mapping: Record "ODBC Write Mapping ori"; SourceTableOk: Boolean; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text])
+    local procedure CheckExternalTable(Mapping: Record "ODBC Write Mapping ori"; SourceTableOk: Boolean; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text]; var NullFields: List of [Integer])
     var
         Catalogue: Codeunit "ODBC Write Catalogue ori";
         Reason: Text;
@@ -293,7 +297,7 @@ codeunit 73741268 "ODBC Mapping Check ori"
         end;
         CheckBatchColumn(Catalogue, Mapping."Run ID Column", 'uniqueidentifier', RunIdMissingErr, RunIdTypeErr, Findings);
         CheckBatchColumn(Catalogue, Mapping."Batch No. Column", 'int', BatchMissingErr, BatchTypeErr, Findings);
-        CheckMappedColumns(Mapping, SourceTableOk, Catalogue, Findings, Notes, DataTypes);
+        CheckMappedColumns(Mapping, SourceTableOk, Catalogue, Findings, Notes, DataTypes, NullFields);
         CheckRequiredColumns(Mapping, Catalogue, Findings);
         CheckKey(Mapping, Catalogue, Findings);
     end;
@@ -312,7 +316,7 @@ codeunit 73741268 "ODBC Mapping Check ori"
             Findings.Add(StrSubstNo(ColumnGeneratedErr, ColumnName));
     end;
 
-    local procedure CheckMappedColumns(Mapping: Record "ODBC Write Mapping ori"; SourceTableOk: Boolean; Catalogue: Codeunit "ODBC Write Catalogue ori"; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text])
+    local procedure CheckMappedColumns(Mapping: Record "ODBC Write Mapping ori"; SourceTableOk: Boolean; Catalogue: Codeunit "ODBC Write Catalogue ori"; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text]; var NullFields: List of [Integer])
     var
         MappingField: Record "ODBC Write Mapping Field ori";
         SourceField: Record Field;
@@ -327,6 +331,8 @@ codeunit 73741268 "ODBC Mapping Check ori"
                     Findings.Add(StrSubstNo(ColumnMissingErr, ColumnName))
                 else begin
                     DataTypes.Add(MappingField."Field No.", Catalogue.TypeText(ColumnName));
+                    if Catalogue.AllowsNull(ColumnName) then
+                        NullFields.Add(MappingField."Field No.");
                     if Catalogue.IsFilledByServer(ColumnName) then
                         Findings.Add(StrSubstNo(ColumnGeneratedErr, ColumnName))
                     else

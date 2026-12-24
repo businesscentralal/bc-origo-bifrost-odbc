@@ -399,6 +399,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Reitur í ODBC-skrifvörpun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Mapping Field ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2702201319 - Field 3349424659 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the external column allows NULL, as Check mapping last read it.</source>
+          <target>Tilgreinir hvort ytri dálkurinn leyfir NULL eins og Athuga vörpun las það síðast.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort ytri dálkurinn leyfir NULL eins og Athuga vörpun las það síðast.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Mapping Field ori - Field Allows NULL - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2702201319 - Field 3349424659 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Allows NULL</source>
+          <target>Leyfir NULL</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leyfir NULL</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Mapping Field ori - Field Allows NULL - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2702201319 - Field 1239823125 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the external column that receives the value.</source>
           <target>Tilgreinir ytri dálkinn sem fær gildið.</target>
@@ -2031,6 +2043,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=prófa ODBC-tengingu, prófa gagnauppsprettu, gagnagrunnsrekill, auðkenni gagnagrunns</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Src Test Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 3278689230" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The record is listed more than once.</source>
+          <target>Færslan er talin upp oftar en einu sinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslan er talin upp oftar en einu sinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType ListedTwiceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 3030627301" size-unit="char" translate="yes" xml:space="preserve">
+          <source>and %1 more</source>
+          <target>og %1 til viðbótar</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of records; is-IS=og %1 til viðbótar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType MoreRefusedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 1092935412" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A run needs a run ID.</source>
+          <target>Keyrsla þarf keyrslukenni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsla þarf keyrslukenni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType NoRunIdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 3209585963" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping %1 is not complete or no longer fits its source table. Run Check mapping again.</source>
+          <target>Vörpunin %1 er ófullgerð eða passar ekki lengur við upprunatöfluna. Keyrðu Athuga vörpun aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code; is-IS=Vörpunin %1 er ófullgerð eða passar ekki lengur við upprunatöfluna. Keyrðu Athuga vörpun aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType NotCompleteErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 3073245991" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping %1 is not released.</source>
+          <target>Vörpunin %1 hefur ekki verið gefin út.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code; is-IS=Vörpunin %1 hefur ekki verið gefin út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType NotReleasedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 942433904" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The record no longer exists.</source>
+          <target>Færslan er ekki lengur til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslan er ekki lengur til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType RecordMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 1603624325" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 of %2 records cannot be sent, so nothing is sent:%3</source>
+          <target>Ekki er hægt að senda %1 af %2 færslum og því er ekkert sent:%3</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of refused records, %2 = number of records, %3 = list of records and reasons; is-IS=Ekki er hægt að senda %1 af %2 færslum og því er ekkert sent:%3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType RefusedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 355189804" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another record in the run has the same key.</source>
+          <target>Önnur færsla í keyrslunni er með sama lykil.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Önnur færsla í keyrslunni er með sama lykil.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType SameKeyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 2296006256" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The record is too large for one request to the Local SQL Agent.</source>
+          <target>Færslan er of stór fyrir eina beiðni til Local SQL Agent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslan er of stór fyrir eina beiðni til Local SQL Agent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType TooLargeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1664513443 - NamedType 3671675633" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping %1 has %2 fields. One row can have at most %3.</source>
+          <target>Vörpunin %1 er með %2 reiti. Ein lína getur í mesta lagi haft %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, %2 = number of fields, %3 = largest number of fields; is-IS=Vörpunin %1 er með %2 reiti. Ein lína getur í mesta lagi haft %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Batches ori - NamedType TooManyColumnsErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3962683068 - NamedType 2879025060" size-unit="char" translate="yes" xml:space="preserve">
           <source>The answer from the catalogue was cut off. Raise the row cap of the ODBC source.</source>
           <target>Svar kerfisskrárinnar var stytt. Hækkaðu hámark lína á ODBC-uppsprettunni.</target>
@@ -2108,6 +2180,48 @@
           <target>Skrif eru ekki virk fyrir ODBC-uppsprettuna %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrif eru ekki virk fyrir ODBC-uppsprettuna %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Guard ori - NamedType WritesNotEnabledErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 653682852 - NamedType 2565456324" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The key field %1 is empty.</source>
+          <target>Lykilreiturinn %1 er tómur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption; is-IS=Lykilreiturinn %1 er tómur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Value ori - NamedType BlankKeyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 653682852 - NamedType 3575736934" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 holds a closing date, which the column %2 cannot hold.</source>
+          <target>Reiturinn %1 geymir lokunardagsetningu sem dálkurinn %2 getur ekki geymt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = column name; is-IS=Reiturinn %1 geymir lokunardagsetningu sem dálkurinn %2 getur ekki geymt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Value ori - NamedType ClosingDateErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 653682852 - NamedType 1800706746" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The number in the field %1 has more digits or decimals than the column %2 (%3).</source>
+          <target>Talan í reitnum %1 er með fleiri tölustafi eða aukastafi en dálkurinn %2 (%3).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = column name, %3 = data type; is-IS=Talan í reitnum %1 er með fleiri tölustafi eða aukastafi en dálkurinn %2 (%3).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Value ori - NamedType DecimalErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 653682852 - NamedType 2460234969" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The time in the field %1 has more fractions of a second than the column %2 (%3).</source>
+          <target>Tíminn í reitnum %1 er með fleiri sekúndubrot en dálkurinn %2 (%3).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = column name, %3 = data type; is-IS=Tíminn í reitnum %1 er með fleiri sekúndubrot en dálkurinn %2 (%3).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Value ori - NamedType FractionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 653682852 - NamedType 3383771341" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 is empty and the column %2 does not allow NULL.</source>
+          <target>Reiturinn %1 er tómur og dálkurinn %2 leyfir ekki NULL.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = column name; is-IS=Reiturinn %1 er tómur og dálkurinn %2 leyfir ekki NULL.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Value ori - NamedType NotNullErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 653682852 - NamedType 3255873965" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The text in the field %1 is longer than the column %2 (%3).</source>
+          <target>Textinn í reitnum %1 er lengri en dálkurinn %2 (%3).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = column name, %3 = data type; is-IS=Textinn í reitnum %1 er lengri en dálkurinn %2 (%3).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Value ori - NamedType TooLongErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 653682852 - NamedType 856751175" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 cannot be written to the column %2 (%3). Run Check mapping again.</source>
+          <target>Ekki er hægt að skrifa reitinn %1 í dálkinn %2 (%3). Keyrðu Athuga vörpun aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = column name, %3 = data type; is-IS=Ekki er hægt að skrifa reitinn %1 í dálkinn %2 (%3). Keyrðu Athuga vörpun aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Value ori - NamedType TypeErr</note>
         </trans-unit>
         <trans-unit id="Page 1957606202 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>ODBC Blob Container</source>
@@ -2594,6 +2708,24 @@
           <target>Reitir</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Reitir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Mapping Card ori - Control MappingFields - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3824185645 - Control 4266201246 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SQL preview</source>
+          <target>SQL-forskoðun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=SQL-forskoðun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Mapping Card ori - Control Preview - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3824185645 - Control 4256951107 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the statement that the mapping gives for one row. Each ? stands for one value that is sent as a parameter. It is shown when Check mapping has read the data types of all fields.</source>
+          <target>Tilgreinir setninguna sem vörpunin gefur fyrir eina línu. Hvert ? stendur fyrir eitt gildi sem er sent sem færibreyta. Hún birtist þegar Athuga vörpun hefur lesið gagnagerðir allra reita.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir setninguna sem vörpunin gefur fyrir eina línu. Hvert ? stendur fyrir eitt gildi sem er sent sem færibreyta. Hún birtist þegar Athuga vörpun hefur lesið gagnagerðir allra reita.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Mapping Card ori - Control SqlPreviewText - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3824185645 - Control 4256951107 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SQL preview</source>
+          <target>SQL-forskoðun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=SQL-forskoðun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Mapping Card ori - Control SqlPreviewText - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3824185645 - Control 1125457875 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>External table</source>

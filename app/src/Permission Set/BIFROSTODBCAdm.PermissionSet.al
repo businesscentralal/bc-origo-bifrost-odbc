@@ -26,5 +26,6 @@ permissionset 73741260 "BIFROST ODBCAdm ori"
         codeunit "ODBC Mapping Check ori" = X,
         codeunit "ODBC Mapping Release ori" = X,
         codeunit "ODBC Mapping Lookup ori" = X,
-        codeunit "ODBC Write Catalogue ori" = X;
+        codeunit "ODBC Write Catalogue ori" = X,
+        codeunit "ODBC Write Statement ori" = X;
 }

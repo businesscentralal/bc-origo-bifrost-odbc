@@ -76,8 +76,9 @@ codeunit 98179 "ODBC Setup Mode Probe ori"
         Findings: List of [Text];
         Notes: List of [Text];
         DataTypes: Dictionary of [Integer, Text];
+        NullFields: List of [Integer];
     begin
         Mapping.Get(MappingToCheck);
-        MappingCheck.Check(Mapping, Findings, Notes, DataTypes);
+        MappingCheck.Check(Mapping, Findings, Notes, DataTypes, NullFields);
     end;
 }
