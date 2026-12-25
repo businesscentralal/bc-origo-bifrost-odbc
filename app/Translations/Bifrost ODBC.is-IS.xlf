@@ -2451,6 +2451,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.WriteRun.Get. Bunkar sem mistókust eða stangast á þurfa aðkomu manneskju.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType FailedNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 2966969521" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Do not repeat the call. Ask a person to check the error, or make a new preview.</source>
+          <target>Ekki endurtaka kallið. Biddu einhvern um að yfirfara villuna eða gerðu nýja forskoðun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki endurtaka kallið. Biddu einhvern um að yfirfara villuna eða gerðu nýja forskoðun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType FailureNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3263739460 - NamedType 535877491" size-unit="char" translate="yes" xml:space="preserve">
           <source>Use ODBC.Write.Preview to make a new preview.</source>
           <target>Notaðu ODBC.Write.Preview til að gera nýja forskoðun.</target>
@@ -2534,6 +2540,12 @@
           <target>Tilgreindu runId sem kenni skrifkeyrslu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreindu runId sem kenni skrifkeyrslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RunIdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 837157437" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send as runId the previewId that was run with ODBC.Write.Run.</source>
+          <target>Sendu sem runId það previewId sem var keyrt með ODBC.Write.Run.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sem runId það previewId sem var keyrt með ODBC.Write.Run.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RunIdNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3263739460 - NamedType 4098578764" size-unit="char" translate="yes" xml:space="preserve">
           <source>The write run does not exist.</source>
@@ -3789,6 +3801,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Óþekkt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum ODBC Write Run Status ori - EnumValue Unknown - Property Caption</note>
         </trans-unit>
+        <trans-unit id="EnumExtension 1906754891 - EnumValue 3470255310 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 3690615169">
+          <source>Finished ODBC write runs and unused previews only</source>
+          <target>Aðeins loknar ODBC-skrifkeyrslur og ónotaðar forskoðanir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins loknar ODBC-skrifkeyrslur og ónotaðar forskoðanir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension ODBC Reten. Pol. Deleting ori - EnumValue ODBC Write Run ori - Property Caption</note>
+        </trans-unit>
         <trans-unit id="PermissionSet 3039526947 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost ODBC</source>
           <target>Bifröst - ODBC</target>
@@ -3818,18 +3836,6 @@
           <target>Bifröst - ODBC (skrif)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (skrif)</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCWrt ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3263739460 - NamedType 2966969521" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Do not repeat the call. Ask a person to check the error, or make a new preview.</source>
-          <target state="translated">Ekki endurtaka kallið. Biddu einhvern um að yfirfara villuna eða gerðu nýja forskoðun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki endurtaka kallið. Biddu einhvern um að yfirfara villuna eða gerðu nýja forskoðun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType FailureNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3263739460 - NamedType 837157437" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send as runId the previewId that was run with ODBC.Write.Run.</source>
-          <target state="translated">Sendu sem runId það previewId sem var keyrt með ODBC.Write.Run.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sem runId það previewId sem var keyrt með ODBC.Write.Run.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RunIdNextTxt</note>
         </trans-unit>
       </group>
     </body>
