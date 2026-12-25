@@ -171,31 +171,33 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
     /// Why the current user may not resume this run: setup mode, or a mapped or filtered field that the user may not read.
     /// </summary>
     /// <param name="WriteRun">The run.</param>
-    /// <param name="IsPermission">True when the reason is the read access of the user.</param>
+    /// <param name="CodeName">The error code of a refused selection. Empty for setup mode.</param>
+    /// <param name="NextStep">The next step of a refused selection.</param>
     /// <returns>Empty when the user may resume.</returns>
-    internal procedure GetResumeRefusal(WriteRun: Record "ODBC Write Run ori"; var IsPermission: Boolean): Text
+    internal procedure GetResumeRefusal(WriteRun: Record "ODBC Write Run ori"; var CodeName: Text; var NextStep: Text): Text
     var
         Mapping: Record "ODBC Write Mapping ori";
         SetupMode: Codeunit "Bifrost Setup Mode ori";
         Preview: Codeunit "ODBC Write Preview ori";
     begin
-        IsPermission := false;
+        CodeName := '';
+        NextStep := '';
         // In setup mode Foundation opens some data for reading, so its read check would prove nothing.
         if SetupMode.IsActive() then
             exit(SetupModeErr);
         // A mapping that is gone sends nothing: the batch cannot be made ready.
         if not Mapping.Get(WriteRun."Mapping Code") then
             exit('');
-        IsPermission := true;
-        exit(Preview.GetReadRefusal(Mapping, WriteRun."Caller Filter"));
+        exit(Preview.GetReadRefusal(Mapping, WriteRun."Caller Filter", CodeName, NextStep));
     end;
 
     local procedure AssertMayResume(WriteRun: Record "ODBC Write Run ori")
     var
-        IsPermission: Boolean;
+        CodeName: Text;
+        NextStep: Text;
         Refusal: Text;
     begin
-        Refusal := GetResumeRefusal(WriteRun, IsPermission);
+        Refusal := GetResumeRefusal(WriteRun, CodeName, NextStep);
         if Refusal <> '' then
             Error(Refusal);
     end;

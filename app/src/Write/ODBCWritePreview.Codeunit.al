@@ -136,8 +136,10 @@ codeunit 73741295 "ODBC Write Preview ori"
     /// <summary>Why the current user may not read all that a mapping and a stored filter use.</summary>
     /// <param name="Mapping">The mapping.</param>
     /// <param name="CallerFilter">The stored filter of a run.</param>
+    /// <param name="CodeName">The error code of the refusal.</param>
+    /// <param name="NextStep">The next step of the refusal.</param>
     /// <returns>Empty when the user may read all of it.</returns>
-    internal procedure GetReadRefusal(Mapping: Record "ODBC Write Mapping ori"; CallerFilter: Text): Text
+    internal procedure GetReadRefusal(Mapping: Record "ODBC Write Mapping ori"; CallerFilter: Text; var CodeName: Text; var NextStep: Text): Text
     var
         TempArgument: Record "Message Argument ori" temporary;
         SourceRef: RecordRef;
@@ -153,6 +155,10 @@ codeunit 73741295 "ODBC Write Preview ori"
         if OpenSelection(TempArgument, Request, Mapping, SourceRef, AppliedFilter) then
             exit('');
         Response := TempArgument.GetResponseJson();
+        if Response.Get('code', Token) then
+            CodeName := Token.AsValue().AsText();
+        if Response.Get('nextStep', Token) then
+            NextStep := Token.AsValue().AsText();
         if Response.Get('error', Token) then
             exit(Token.AsValue().AsText());
         exit(NotCompleteErr);

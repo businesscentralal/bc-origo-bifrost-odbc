@@ -21,7 +21,9 @@ codeunit 73741294 "ODBC Write Contract ori"
         ResumeExampleTok: Label '{"type":"ODBC.WriteRun.Resume","data":{"runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","expectedCount":2}}', Locked = true;
         RunAnswerTok: Label '{"status":"Success","runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","runStatus":"Completed","remainingCount":0,"needsAttentionCount":0}', Locked = true;
         GetAnswerTok: Label '{"status":"Success","runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","runStatus":"Completed","remainingCount":0,"needsAttentionCount":0,"mapping":"XDEMO","mappingVersion":1,"expectedCount":2,"confirmedRows":2,"batchCount":1,"batches":[{"batchNo":1,"status":"Confirmed","rowCount":2,"attempts":1,"affectedRows":2,"failureStage":"","stopReason":""}]}', Locked = true;
-        WriteNotesTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Writes only through a released mapping; no parameter holds SQL, a table or a column, and nothing is deleted. A playbook step needs Commit After Step and the Success condition status Equals Success. Without expectedCount nothing is sent.', Locked = true;
+        WriteNotesTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Writes only through a released mapping; no parameter holds SQL, a table or a column, and nothing is deleted. A playbook step needs Commit After Step and the Success condition status Equals Success.', Locked = true;
+        SendNoteTxt: Label ' Without expectedCount nothing is sent.', Locked = true;
+        GetNoteTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Reads the run and its batches; nothing is sent.', Locked = true;
         NotesTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Nothing is sent to the external database. Unknown parameters are refused, so sql, table and columns are never accepted.', Locked = true;
 
     /// <summary>Declares the queue envelope.</summary>
@@ -202,7 +204,13 @@ codeunit 73741294 "ODBC Write Contract ori"
     /// <summary>Returns the notes of the run types.</summary>
     procedure WriteNotes(): Text
     begin
-        exit(WriteNotesTxt);
+        exit(WriteNotesTxt + SendNoteTxt);
+    end;
+
+    /// <summary>The notes of WriteRun.Get, which sends nothing.</summary>
+    procedure GetNotes(): Text
+    begin
+        exit(GetNoteTxt);
     end;
 
     /// <summary>Returns the notes.</summary>

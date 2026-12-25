@@ -135,7 +135,7 @@ codeunit 73741257 "ODBC Write Get Impl ori" implements "Msg Interface ori", "Msg
     /// <summary>Returns the notes contract chapter.</summary>
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := Contracts.WriteNotes();
+        Notes := Contracts.GetNotes();
         exit(true);
     end;
 }

@@ -28,6 +28,8 @@ codeunit 73741259 "ODBC Write Exec ori"
         PreviewMissingErr: Label 'The preview does not exist.', Comment = 'is-IS=Forskoðunin er ekki til.';
         RunMissingErr: Label 'The write run does not exist.', Comment = 'is-IS=Skrifkeyrslan er ekki til.';
         NewPreviewNextTxt: Label 'Use ODBC.Write.Preview to make a new preview.', Comment = 'is-IS=Notaðu ODBC.Write.Preview til að gera nýja forskoðun.';
+        RunIdNextTxt: Label 'Send as runId the previewId that was run with ODBC.Write.Run.', Comment = 'is-IS=Sendu sem runId það previewId sem var keyrt með ODBC.Write.Run.';
+        FailureNextTxt: Label 'Do not repeat the call. Ask a person to check the error, or make a new preview.', Comment = 'is-IS=Ekki endurtaka kallið. Biddu einhvern um að yfirfara villuna eða gerðu nýja forskoðun.';
         OtherUserErr: Label 'The preview was made by another user.', Comment = 'is-IS=Annar notandi gerði forskoðunina.';
         StartedErr: Label 'The preview has already been used.', Comment = 'is-IS=Forskoðunin hefur þegar verið notuð.';
         StartedNextTxt: Label 'Use ODBC.WriteRun.Get with the same ID, or make a new preview.', Comment = 'is-IS=Notaðu ODBC.WriteRun.Get með sama kenni eða gerðu nýja forskoðun.';
@@ -151,7 +153,7 @@ codeunit 73741259 "ODBC Write Exec ori"
         if not ReadId(Request, 'runId', Argument, RunIdErr, RunId) then
             exit;
         if not WriteRun.Get(RunId) then begin
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::RecordNotFound, 'runId', RunMissingErr, NewPreviewNextTxt);
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::RecordNotFound, 'runId', RunMissingErr, RunIdNextTxt);
             exit;
         end;
         Response.Add('status', 'Success');
@@ -193,21 +195,26 @@ codeunit 73741259 "ODBC Write Exec ori"
         RunId: Guid;
         ExpectedCount: Integer;
         Remaining: Integer;
-        IsPermission: Boolean;
+        CodeName: Text;
+        RefusalNextStep: Text;
         Refusal: Text;
     begin
         if not ReadRequest(Argument, 'runId', RunIdErr, Request, RunId, ExpectedCount) then
             exit;
         if not WriteRun.Get(RunId) then begin
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::RecordNotFound, 'runId', RunMissingErr, NewPreviewNextTxt);
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::RecordNotFound, 'runId', RunMissingErr, RunIdNextTxt);
             exit;
         end;
-        Refusal := RunMgt.GetResumeRefusal(WriteRun, IsPermission);
+        Refusal := RunMgt.GetResumeRefusal(WriteRun, CodeName, RefusalNextStep);
         if Refusal <> '' then begin
-            if IsPermission then
-                Refuse(Argument, Enum::"Bifrost Error Code ori"::PermissionDenied, '', Refusal, ReadNextTxt)
-            else
-                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', Refusal, SetupModeNextTxt);
+            case CodeName of
+                '':
+                    Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, '', Refusal, SetupModeNextTxt);
+                'PermissionDenied':
+                    Refuse(Argument, Enum::"Bifrost Error Code ori"::PermissionDenied, '', Refusal, ReadNextTxt);
+                else
+                    Refuse(Argument, ToErrorCode(CodeName), '', Refusal, RefusalNextStep);
+            end;
             exit;
         end;
         if WriteRun.Status = WriteRun.Status::Previewed then begin
@@ -226,6 +233,16 @@ codeunit 73741259 "ODBC Write Exec ori"
             Answer(Argument, RunId, '', Response)
         else
             Answer(Argument, RunId, GetLastErrorText(), Response);
+    end;
+
+    local procedure ToErrorCode(CodeName: Text): Enum "Bifrost Error Code ori"
+    var
+        Names: List of [Text];
+    begin
+        Names := Enum::"Bifrost Error Code ori".Names();
+        if not Names.Contains(CodeName) then
+            exit(Enum::"Bifrost Error Code ori"::PreconditionFailed);
+        exit(Enum::"Bifrost Error Code ori".FromInteger(Enum::"Bifrost Error Code ori".Ordinals().Get(Names.IndexOf(CodeName))));
     end;
 
     local procedure Send(var WriteRun: Record "ODBC Write Run ori"): Boolean
@@ -276,15 +293,22 @@ codeunit 73741259 "ODBC Write Exec ori"
         Token: JsonToken;
     begin
         if not Request.Get(IdName, Token) then begin
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::MissingParameter, IdName, IdError, NewPreviewNextTxt);
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::MissingParameter, IdName, IdError, IdNextStep(IdName));
             exit(false);
         end;
         if Token.IsValue() then
             if Evaluate(Id, Token.AsValue().AsText()) then
                 if not IsNullGuid(Id) then
                     exit(true);
-        Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameterFormat, IdName, IdError, NewPreviewNextTxt);
+        Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameterFormat, IdName, IdError, IdNextStep(IdName));
         exit(false);
+    end;
+
+    local procedure IdNextStep(IdName: Text): Text
+    begin
+        if IdName = 'runId' then
+            exit(RunIdNextTxt);
+        exit(NewPreviewNextTxt);
     end;
 
     local procedure CheckSource(var Argument: Record "Message Argument ori"; WriteRun: Record "ODBC Write Run ori"): Boolean
@@ -396,6 +420,7 @@ codeunit 73741259 "ODBC Write Exec ori"
         if Failure <> '' then begin
             ErrorCode := ErrorCode::PreconditionFailed;
             ErrorText := Failure;
+            NextStep := FailureNextTxt;
         end;
         Argument.RespondWithError(ErrorCode, ErrorText, '', '', '', NextStep);
         Response := Argument.GetResponseJson();

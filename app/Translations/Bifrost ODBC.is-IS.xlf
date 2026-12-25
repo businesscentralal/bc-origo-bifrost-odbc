@@ -1421,8 +1421,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
           <source>Submit to POST /queues. Foundation meters every call. ODBC.Query.Run never writes. Writes use a released mapping. Use positional ? parameters; never concatenate values into SQL. Responses redact stored connection secrets. Source.Test caches public identity. Licence-path checks are performed before release.</source>
-          <target>Sendu á POST /queues. Foundation mælir hvert kall. ODBC-uppsprettur eru eingöngu til lestrar fyrir miðlara, einnig þær sem leyfa AL-skrif. Notaðu stika í röð með ?; aldrei skeyta gildum inn í SQL. Svör fela geymd tengileyndarmál. Source.Test vistar opinbert auðkenni. Leyfisleiðir eru prófaðar fyrir útgáfu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu á POST /queues. Foundation mælir hvert kall. ODBC-uppsprettur eru eingöngu til lestrar fyrir miðlara, einnig þær sem leyfa AL-skrif. Notaðu stika í röð með ?; aldrei skeyta gildum inn í SQL. Svör fela geymd tengileyndarmál. Source.Test vistar opinbert auðkenni. Leyfisleiðir eru prófaðar fyrir útgáfu.</note>
+          <target>Sendu á POST /queues. Foundation mælir hvert kall. ODBC.Query.Run skrifar aldrei. Skrif fara um útgefna skrifvörpun. Notaðu stika í röð með ?; aldrei skeyta gildum inn í SQL. Svör fela geymd tengileyndarmál. Source.Test vistar opinbert auðkenni. Leyfisleiðir eru prófaðar fyrir útgáfu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu á POST /queues. Foundation mælir hvert kall. ODBC.Query.Run skrifar aldrei. Skrif fara um útgefna skrifvörpun. Notaðu stika í röð með ?; aldrei skeyta gildum inn í SQL. Svör fela geymd tengileyndarmál. Source.Test vistar opinbert auðkenni. Leyfisleiðir eru prófaðar fyrir útgáfu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 28450734" size-unit="char" translate="yes" xml:space="preserve">
@@ -3262,9 +3262,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Inline Result Limit (KB) - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 865398282 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies that the AL API refuses statements that change data. Writes through released mappings are controlled by Purpose and Writes enabled.</source>
-          <target>Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Skrifum um útgefnar varpanir er stýrt með Tilgangi og Skrif virk.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Skrifum um útgefnar varpanir er stýrt með Tilgangi og Skrif virk.</note>
+          <source>Specifies that the AL API refuses statements that change data. On a write source it also stops writes through released mappings. Those need this field off, Purpose set to Write and Writes enabled on.</source>
+          <target>Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Á skrifuppsprettu stöðvar reiturinn einnig skrif um útgefnar varpanir. Þau krefjast þess að slökkt sé á honum, að Tilgangur sé Skrif og að kveikt sé á Skrif virk.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Á skrifuppsprettu stöðvar reiturinn einnig skrif um útgefnar varpanir. Þau krefjast þess að slökkt sé á honum, að Tilgangur sé Skrif og að kveikt sé á Skrif virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Read Only - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 3942966084 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -3818,6 +3818,18 @@
           <target>Bifröst - ODBC (skrif)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - ODBC (skrif)</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ODBCWrt ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 2966969521" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Do not repeat the call. Ask a person to check the error, or make a new preview.</source>
+          <target state="translated">Ekki endurtaka kallið. Biddu einhvern um að yfirfara villuna eða gerðu nýja forskoðun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki endurtaka kallið. Biddu einhvern um að yfirfara villuna eða gerðu nýja forskoðun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType FailureNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 837157437" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send as runId the previewId that was run with ODBC.Write.Run.</source>
+          <target state="translated">Sendu sem runId það previewId sem var keyrt með ODBC.Write.Run.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sem runId það previewId sem var keyrt með ODBC.Write.Run.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RunIdNextTxt</note>
         </trans-unit>
       </group>
     </body>
