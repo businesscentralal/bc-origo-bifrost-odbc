@@ -13,7 +13,7 @@ Central never opens a database connection itself, and agents read by default. Th
 The transport uses the JSON wire contract below; the matching agent must implement it.
 
 The local Windows service lives in `agent/`. Installation: [English](agent/docs/install.en-US.md) /
-[Íslenska](agent/docs/install.is-IS.md). Read-only database credentials are mandatory; a statement filter alone is insufficient.
+[Íslenska](agent/docs/install.is-IS.md). The read connection must use read-only database credentials; a statement filter alone is insufficient. Writes through released mappings use a separate write connection.
 
 Foundation discovers this app on **Bifrost Setup** through its application registry. Assign `BIFROST ODBC ori`,
 `BIFROST ODBCFull ori` or `BIFROST ODBCRead ori` alongside the appropriate Foundation role. The object allocation is
