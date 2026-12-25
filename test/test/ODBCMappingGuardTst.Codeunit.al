@@ -396,6 +396,8 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Assert.AreEqual(0, NotRestricted.Count(), 'All five tables stay closed');
         Assert.AreNotEqual('', CheckError, 'Check mapping refused');
         Assert.IsFalse(CheckError.Contains('XM125'), CheckError);
+        // Issue 128: Preview refuses in setup mode too.
+        Assert.AreEqual('PreconditionFailed', Probe.GetPreviewAnswer().GetText('code'), 'Preview refused');
         Cleanup();
     end;
 

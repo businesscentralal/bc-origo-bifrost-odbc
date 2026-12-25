@@ -18,6 +18,7 @@ codeunit 98179 "ODBC Setup Mode Probe ori"
         Seen: Boolean;
         OpenTables: List of [Integer];
         CheckError: Text;
+        PreviewAnswer: JsonObject;
 
     /// <summary>Sets the mapping that Check mapping is tried on.</summary>
     /// <param name="MappingCode">The mapping.</param>
@@ -37,6 +38,13 @@ codeunit 98179 "ODBC Setup Mode Probe ori"
         NotRestricted := OpenTables;
         ErrorText := CheckError;
         exit(Seen);
+    end;
+
+    /// <summary>The answer of ODBC.Write.Preview for the same mapping from inside the same message.</summary>
+    /// <returns>The response.</returns>
+    procedure GetPreviewAnswer(): JsonObject
+    begin
+        exit(PreviewAnswer);
     end;
 
     /// <summary>The tables that must stay closed for Data.Records.Set.</summary>
@@ -66,6 +74,21 @@ codeunit 98179 "ODBC Setup Mode Probe ori"
                 OpenTables.Add(TableNo);
         if not TryCheck() then
             CheckError := GetLastErrorText();
+        Preview();
+    end;
+
+    local procedure Preview()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        WritePreview: Codeunit "ODBC Write Preview ori";
+        Request: JsonObject;
+    begin
+        Request.Add('mapping', MappingToCheck);
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        WritePreview.Preview(TempArgument);
+        PreviewAnswer := TempArgument.GetResponseJson();
     end;
 
     [TryFunction]

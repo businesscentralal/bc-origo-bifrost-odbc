@@ -2,7 +2,7 @@ namespace Origo.Bifrost.ODBC;
 
 using Origo.Bifrost;
 
-/// <summary>Registers the four read-only ODBC message contracts.</summary>
+/// <summary>Registers the ODBC message contracts. None of them writes to the external database.</summary>
 enumextension 73741286 "ODBC Message Type ori" extends "Message Type ori"
 {
     /// <summary>Lists configured ODBC sources without connection details.</summary>
@@ -28,5 +28,17 @@ enumextension 73741286 "ODBC Message Type ori" extends "Message Type ori"
     {
         Caption = 'ODBC.Query.Run', Locked = true;
         Implementation = "Msg Interface ori" = "ODBC Query Run Impl ori", "Msg Discovery ori" = "ODBC Query Run Impl ori", "Msg Contract ori" = "ODBC Query Run Impl ori";
+    }
+    /// <summary>Lists released write mappings without SQL or connection details.</summary>
+    value(73741291; "ODBC.WriteMapping.List")
+    {
+        Caption = 'ODBC.WriteMapping.List', Locked = true;
+        Implementation = "Msg Interface ori" = "ODBC Map List Impl ori", "Msg Discovery ori" = "ODBC Map List Impl ori", "Msg Contract ori" = "ODBC Map List Impl ori";
+    }
+    /// <summary>Counts what a released write mapping would send. It sends nothing.</summary>
+    value(73741292; "ODBC.Write.Preview")
+    {
+        Caption = 'ODBC.Write.Preview', Locked = true;
+        Implementation = "Msg Interface ori" = "ODBC Write Prev Impl ori", "Msg Discovery ori" = "ODBC Write Prev Impl ori", "Msg Contract ori" = "ODBC Write Prev Impl ori";
     }
 }

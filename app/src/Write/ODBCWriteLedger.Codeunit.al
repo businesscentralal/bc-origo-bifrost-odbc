@@ -29,13 +29,50 @@ codeunit 73741278 "ODBC Write Ledger ori"
         Batches.Build(MappingCode, WriteRun."Run ID", SystemIds);
         Mapping.Get(MappingCode);
         Source.Get(Mapping."ODBC Source Code");
+        SetRunFields(WriteRun, Mapping, Source, CallerFilter, SystemIds.Count());
+        WriteRun."Batch Count" := Batches.Count();
+        WriteRun.Insert(true);
+        for BatchNo := 1 to Batches.Count() do
+            InsertBatch(WriteRun."Run ID", BatchNo, Batches);
+        exit(WriteRun."Run ID");
+    end;
+
+    /// <summary>
+    /// Stores a preview: one run row with status Previewed and the IDs of the records, in batch 0, which means selected
+    /// and not yet in a batch. No batch row exists until a run makes them.
+    /// </summary>
+    /// <param name="PreviewId">The ID of the preview, which is also the run ID.</param>
+    /// <param name="Mapping">The released mapping.</param>
+    /// <param name="Source">Its write source.</param>
+    /// <param name="CallerFilter">The filter that the caller chose the records with.</param>
+    /// <param name="SystemIds">The records a run would send.</param>
+    internal procedure CreatePreview(PreviewId: Guid; Mapping: Record "ODBC Write Mapping ori"; Source: Record "ODBC Source ori"; CallerFilter: Text[2048]; SystemIds: List of [Guid])
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        BatchRecord: Record "ODBC Write Batch Record ori";
+        Index: Integer;
+    begin
+        WriteRun."Run ID" := PreviewId;
+        SetRunFields(WriteRun, Mapping, Source, CallerFilter, SystemIds.Count());
+        WriteRun.Insert(true);
+        for Index := 1 to SystemIds.Count() do begin
+            BatchRecord."Run ID" := PreviewId;
+            // Assigned directly: the table relation points to a batch row that a run makes later.
+            BatchRecord."Batch No." := 0;
+            BatchRecord."Line No." := Index;
+            BatchRecord."Record SystemId" := SystemIds.Get(Index);
+            BatchRecord.Insert(true);
+        end;
+    end;
+
+    local procedure SetRunFields(var WriteRun: Record "ODBC Write Run ori"; Mapping: Record "ODBC Write Mapping ori"; Source: Record "ODBC Source ori"; CallerFilter: Text[2048]; ExpectedCount: Integer)
+    begin
         WriteRun."Mapping Code" := Mapping.Code;
         WriteRun."Mapping Version" := Mapping.Version;
         WriteRun."User ID" := CopyStr(UserId(), 1, MaxStrLen(WriteRun."User ID"));
         WriteRun."Caller Filter" := CallerFilter;
         WriteRun."Previewed At" := CurrentDateTime();
-        WriteRun."Expected Count" := SystemIds.Count();
-        WriteRun."Batch Count" := Batches.Count();
+        WriteRun."Expected Count" := ExpectedCount;
         WriteRun."ODBC Source Code" := Source.Code;
         WriteRun."Database Alias" := Source."Database Alias";
         WriteRun."Relay Connection Code" := Source."Relay Connection Code";
@@ -44,10 +81,6 @@ codeunit 73741278 "ODBC Write Ledger ori"
         WriteRun."External Table" := Mapping."External Table";
         WriteRun."Run ID Column" := Mapping."Run ID Column";
         WriteRun."Batch No. Column" := Mapping."Batch No. Column";
-        WriteRun.Insert(true);
-        for BatchNo := 1 to Batches.Count() do
-            InsertBatch(WriteRun."Run ID", BatchNo, Batches);
-        exit(WriteRun."Run ID");
     end;
 
     local procedure InsertBatch(RunId: Guid; BatchNo: Integer; var Batches: Codeunit "ODBC Write Batches ori")
