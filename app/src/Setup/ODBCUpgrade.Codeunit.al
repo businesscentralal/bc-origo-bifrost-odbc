@@ -3,7 +3,8 @@ namespace Origo.Bifrost.ODBC;
 using System.Upgrade;
 
 /// <summary>
-/// Removes the stored AES key secrets (secret kind 3, removed with story #76) of every ODBC source.
+/// Removes the stored AES key secrets (secret kind 3, removed with story #76) of every ODBC source, and makes write runs
+/// available for a retention policy (#136).
 /// </summary>
 codeunit 73741299 "ODBC Upgrade ori"
 {
@@ -13,6 +14,12 @@ codeunit 73741299 "ODBC Upgrade ori"
     InherentEntitlements = X;
 
     trigger OnUpgradePerCompany()
+    begin
+        UpgradeAesSecrets();
+        UpgradeRetention();
+    end;
+
+    local procedure UpgradeAesSecrets()
     var
         UpgradeTag: Codeunit "Upgrade Tag";
     begin
@@ -20,6 +27,17 @@ codeunit 73741299 "ODBC Upgrade ori"
             exit;
         RemoveAesSecrets();
         UpgradeTag.SetUpgradeTag(RemoveAesKeyTagTok);
+    end;
+
+    local procedure UpgradeRetention()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Retention: Codeunit "ODBC Retention ori";
+    begin
+        if UpgradeTag.HasUpgradeTag(RetentionTagTok) then
+            exit;
+        Retention.Register();
+        UpgradeTag.SetUpgradeTag(RetentionTagTok);
     end;
 
     /// <summary>The upgrade tag set after the AES secrets were removed.</summary>
@@ -82,6 +100,7 @@ codeunit 73741299 "ODBC Upgrade ori"
     end;
 
     var
+        RetentionTagTok: Label 'ORI-ODBC-136-WRITE-RUN-RETENTION-20261225', Locked = true;
         RemoveAesKeyTagTok: Label 'ORI-ODBC-76-REMOVE-AES-KEY-20261215', Locked = true;
         KeyTok: Label 'ODBC-%1-%2', Locked = true;
 }

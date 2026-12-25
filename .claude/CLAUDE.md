@@ -109,6 +109,11 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741258 | ODBC Write Resume Impl ori (#129) |
 | Codeunit | 73741259 | ODBC Write Exec ori (#129) |
 | Test codeunit | 98184 | ODBC Write Message Tst ori (#129) |
+| Codeunit | 73741220 | ODBC Retention ori (#136, registers write runs for Retention Policies) |
+| Codeunit | 73741221 | ODBC Retention Delete ori (#136, the only code that deletes run records) |
+| Codeunit | 73741222 | ODBC Install ori (#136) |
+| Enum extension | 73741220 | ODBC Reten. Pol. Deleting ori (#136) |
+| Test codeunit | 98190 | ODBC Retention Tst ori (#136) |
 | Test codeunit | 98185 | ODBC Write Exec Probe ori (#129) |
 | Test codeunit | 98186 | ODBC Lost Answer ori (#141) |
 | Test enum extension | 98187 | ODBC Lost Answer ori (#141, values 98186 and 98187) |

@@ -40,6 +40,8 @@ Settu upp Bifrost Foundation og Bifrost ODBC. Ljúktu uppsetningu Foundation og 
 
 Kerfisstjóri með `BIFROST ODBCAdm ori` getur undirbúið og athugað [skrifvarpanir](../../Help/is-IS/odbc-write-mappings.md) fyrir skrifuppsprettu. ODBC-kerfisstjóri gefur vörpun út á spjaldi hennar í vefbiðlaranum. Notendur með `BIFROST ODBCWrt ori` geta þá forskoðað og keyrt hana með [skrifskeytategundunum](message-types.md#skrif). Ekkert er skrifað fyrr en við keyrslu.
 
+Forskoðanir og loknar keyrslur eru geymdar þar til kerfisstjóri setur upp [varðveislureglu fyrir skrifkeyrslur](../../Help/is-IS/odbc-write-runs.md#eyða-gömlum-keyrslum).
+
 ## Athuga niðurstöðuna
 
 Tengiprófun sem tekst skilar auðkenni rekils og gagnagrunnskerfis. Greining getur einnig fundið NAV/BC, röðun, stafasett, útgáfu kerfis, hlutverk gagnagrunns og fyrirtæki. Breyting á vistuðum tengistreng ógildir þessi vistuðu gögn; keyrðu tengiprófun aftur til að endurnýja þau. Óþekkt greining ein og sér þýðir ekki að tenging hafi mistekist.

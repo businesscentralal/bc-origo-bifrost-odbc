@@ -119,7 +119,8 @@ Pages: a list and a card for mappings, and a read-only list and card for runs. T
 | `BIFROST ODBCAdm ori` (new) | Create, change and release mappings, and switch a write source on. |
 
 W3 creates `BIFROST ODBCWrt ori` with the mapping and run tables; W6 and W7 add the message types. It can insert and
-change run records and never delete them. `BIFROST ODBCAdm ori` only reads them.
+change run records and never delete them. `BIFROST ODBCAdm ori` only reads them. Old runs are deleted only by a retention
+policy (section 4).
 
 Neither set goes into `BIFROST ODBCFull ori` or the Foundation roles. `ODBC Full Role ori` puts ODBCFull into Foundation's
 Full role, so including them would give existing users write access by an upgrade.
@@ -279,8 +280,23 @@ per batch. The app also splits a batch before the sealed request passes 1 MiB. B
 more than 1,022 fields, or one record that is too large alone, is refused.
 
 **Audit.** The run table shows who ran what, when, with which filter, and what happened to each batch. It holds no field
-values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL. A
-retention policy covers finished runs. Runs with an open outcome are never deleted by it. (Not built yet: #136.)
+values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL.
+
+**Retention (built in #136).** The write run table is registered with the standard retention policies, on install and once on
+upgrade. The app creates and enables no policy: an administrator does that on the page Retention Policies.
+
+- **Default lines**, both 1 month, enabled and open for changes: status Previewed by `Previewed At`, and status Completed or
+  Failed by `SystemModifiedAt`. The change to its last status starts the clock of a run, so a long run is not old when it ends.
+- **What may go:** a Completed or Failed run whose batches are all Confirmed, Failed or Conflict, and a preview without batches
+  or with only Pending batches and no attempt.
+- **What never goes:** every other run. That covers a batch that is Sent or Unknown, and a started run with Pending or Not
+  written batches, also when its mapping has changed and it can no longer be resumed.
+- The protection is in the deletion (`ODBC Retention Delete ori`), not in the filters, because an administrator can change the
+  filters or choose "Apply to all records". It locks the run first, as the ledger does, and skips it when it has changed since
+  it was selected. A skipped run does not stop the policy. Each run is one transaction with its batches and record IDs.
+- Only that codeunit has the right to delete. Who applies the policy needs `Retention Pol. Admin` and read access to the runs.
+- The deletion does not touch the external table. A later, intended send of the same records updates their rows by key
+  (section 5, "Why a resend is safe").
 
 **Playbooks.** A playbook runs this path as message steps. It does not own the mapping. How a list, a calculation,
 confirmation and a resend fit, and why Run and Resume refuse Omit Commit, is section 9.

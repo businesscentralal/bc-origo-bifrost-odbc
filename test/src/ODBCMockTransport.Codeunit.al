@@ -14,6 +14,8 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Clear(LastRequest);
         Clear(Reply);
         Clear(RepliesByRequest);
+        Clear(KeptRows);
+        KeepRows := false;
         Clear(LastOperation);
         Clear(LastDimensions);
         Calls := 0;
@@ -53,6 +55,37 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     procedure SetReplyFor(Match: Text; Body: Text)
     begin
         RepliesByRequest.Set(Match, Body);
+    end;
+
+    /// <summary>
+    /// Issue 136: plays an external table with two mapped columns, the key first. A MERGE adds the rows whose key is new
+    /// and changes the others. It shows what the app sends, not how SQL Server behaves.
+    /// </summary>
+    procedure StartKeepingRows()
+    begin
+        KeepRows := true;
+    end;
+
+    /// <summary>The rows of the external table that StartKeepingRows plays.</summary>
+    /// <returns>The value of the second column by key.</returns>
+    procedure GetKeptRows(): Dictionary of [Integer, Text]
+    begin
+        exit(KeptRows);
+    end;
+
+    // The run ID and the batch number come first, then the two values of each row.
+    local procedure MergeRows(Parameters: JsonArray; var Response: JsonObject)
+    var
+        Index: Integer;
+        AffectedRows: Integer;
+    begin
+        Index := 2;
+        while Index < Parameters.Count() do begin
+            KeptRows.Set(Parameters.GetInteger(Index), Parameters.GetText(Index + 1));
+            AffectedRows += 1;
+            Index += 2;
+        end;
+        Response.Add('affectedRows', AffectedRows);
     end;
 
     local procedure FindReplyFor(Operation: Text; SqlText: Text; var Response: JsonObject): Boolean
@@ -164,6 +197,10 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                 Response.ReadFrom('{"rows":[{"row_count":3}]}');
                 exit;
             end;
+        end;
+        if KeepRows and Request.GetText('query').StartsWith('MERGE INTO ') then begin
+            MergeRows(Request.GetArray('parameters'), Response);
+            exit;
         end;
         if RepliesByRequest.Count() > 0 then
             if FindReplyFor(Operation, Request.GetText('query'), Response) then
@@ -358,6 +395,8 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         RelayTransport: Codeunit "ODBC Relay Transport ori";
         LastRequest: JsonObject;
         Reply: JsonObject;
+        KeptRows: Dictionary of [Integer, Text];
+        KeepRows: Boolean;
         RepliesByRequest: Dictionary of [Text, Text];
         UseRelayReply: Boolean;
         RelayReplyBody: Text;
