@@ -41,4 +41,4 @@ Ef textinn segir að ekki hafi verið hægt að athuga ytri töfluna var kerfiss
 - Tóm dagsetning eða tómur tími verður NULL. Tómur texti helst tómur texti.
 - Gildi sem dálkurinn myndi námunda eða stytta er hafnað og sömuleiðis lokunardagsetningu. Engu er breytt á leiðinni.
 
-Ekki er hægt að gefa út vörpun í þessari útgáfu.
+Veldu **Gefa út** þegar Athuga vörpun finnur ekkert sem þarf að laga. Aðeins ODBC-kerfisstjóri getur gefið út, í vefbiðlaranum. Notendur með `BIFROST ODBCWrt ori` keyra þá vörpunina með `ODBC.Write.Preview` og `ODBC.Write.Run`.

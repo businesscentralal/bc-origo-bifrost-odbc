@@ -87,7 +87,7 @@ enforce the confirmation itself (section 4).
 | Run | `previewId` | yes | The preview to carry out. Usable once, by the same user, for 30 minutes. |
 | Run | `expectedCount` | yes | Must equal the number of rows counted again when the run starts. |
 | Get, Resume | `runId` | yes | The run. |
-| Resume | `expectedCount` | yes | Number of rows still to be sent. |
+| Resume | `expectedCount` | yes | `remainingCount` of the run: rows in batches that are Pending, Sent, Unknown or Not written. |
 
 Unknown parameters are refused. A parameter named `sql`, `table` or `columns` therefore gives an error and is not ignored.
 
@@ -109,7 +109,7 @@ Table IDs: 73741261 Write Mapping, 73741262 Write Mapping Field, 73741263 Write 
 
 Pages: a list and a card for mappings, and a read-only list and card for runs. The run card has **Check outcome** and
 **Resume**. The existing ODBC source card gets the fields in section 3. Object IDs are assigned at build time from
-73741260..73741299. IDs count per object type, so there is room for these tables and pages.
+73741220..73741299. IDs count per object type, so there is room for these tables and pages.
 
 ### 1.4 Permissions
 
@@ -280,7 +280,7 @@ more than 1,022 fields, or one record that is too large alone, is refused.
 
 **Audit.** The run table shows who ran what, when, with which filter, and what happened to each batch. It holds no field
 values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL. A
-retention policy covers finished runs. Runs with an open outcome are never deleted by it.
+retention policy covers finished runs. Runs with an open outcome are never deleted by it. (Not built yet: #136.)
 
 **Playbooks.** A playbook runs this path as message steps. It does not own the mapping. How a list, a calculation,
 confirmation and a resend fit, and why Run and Resume refuse Omit Commit, is section 9.
@@ -515,9 +515,9 @@ design and is not hidden work in W6 or W7. With this limit, no Orchestrator obje
 
 **Do not put `"expectedCount": "@preview"` on the write call.** `Playbook Preview Count ori` removes that marker and calls the same message type once without `expectedCount`. It repeats the call only when the answer is `ConfirmationRequired`, which Foundation raises for an irreversible effect. This write declares `write`, not `irreversible`, so that first call would be the run. Run without `expectedCount` must answer with an error and write nothing. The mistaken shortcut then fails closed.
 
-**Confirmation for a person** is unchanged: preview, then run with `expectedCount`. The Web Client mapping card does the same.
+**Confirmation for a person** is unchanged: preview, then run with `expectedCount`. The mapping card has no Preview or Run action in this version.
 
-**Resend after a failed step.** Run always answers with JSON, including when the run is failed or still unknown. The answer carries `runId`, `status` and `remainingCount`. The runner stores the result log paths from that JSON even when the step fails (`ExecuteSingleStep`), then follows Next Step No. (Failure). That step is `ODBC.WriteRun.Resume` with `runId` from `@20.runId` and `expectedCount` from `@20.remainingCount`. Resume settles first. Batches already confirmed are not sent again. If the waiting time has not passed, Resume answers `Waiting` and sends nothing; the playbook stops, and a person or a later run calls Resume again. There is no loop in the first version. If Business Central dies before any JSON is returned, the run card is the way back: Check outcome, then Resume.
+**Resend after a failed step.** Run always answers with JSON, including when the run is failed or still unknown. `status` is Success only when every batch is confirmed, otherwise Error with `code`, `error` and `nextStep`; the playbook step therefore needs the Success condition `status` Equals Success. `runStatus` holds the state of the run (Previewed, Running, Completed, Unknown or Failed). The answer carries `runId`, `runStatus`, `remainingCount` and `needsAttentionCount`. The runner stores the result log paths from that JSON even when the step fails (`ExecuteSingleStep`), then follows Next Step No. (Failure). That step is `ODBC.WriteRun.Resume` with `runId` from `@20.runId` and `expectedCount` from `@20.remainingCount`. Resume compares the count, settles first and then sends. Batches already confirmed are not sent again. If the waiting time has not passed, Resume answers Error with `runStatus` Unknown, `waiting` true and `retryAfter`, and sends nothing; the playbook stops, and a person or a later run calls Resume again. There is no loop in the first version. If Business Central dies before any JSON is returned, the run card is the way back: Check outcome, then Resume.
 
 Run and Resume commit the ledger before each batch, and the other database commits on its own. They cannot sit in a Commit After Step group. `Playbook Effect Guard ori.CommitsOnExecute` is a fixed list of Orchestrator types and does not know these two, so the guard would allow Omit Commit. The two message types refuse the call themselves when Omit Commit is set, and they write nothing in that case. No Orchestrator change is required for that refusal.
 

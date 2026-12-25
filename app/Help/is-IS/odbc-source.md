@@ -13,8 +13,8 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Blob-gámur | Valkvæður [Azure-gámur](odbc-blob-container.md) fyrir stór gögn í flutningi; stilltu sama gám í þjónustunni. |
 | Heiti rekils / gagnagrunnskerfis | Skrifvarið auðkenni úr síðustu tengiprófun. |
 | Greining gagnagrunns | Skrifvarin tegund gagnagrunns, röðun, stafasett, útgáfa kerfis, hlutverk, fyrirtæki og greiningartími. Breytt tenging ógildir vistuð gildi; endurnýjaðu með tengiprófun. |
-| Eingöngu lestur | Sjálfgefið virkt. Hafnar AL-skrifum; afmerking heimilar aðstoðarmönnum ekki að skrifa. |
-| Skrif virk | Sjálfgefið óvirkt. Aðeins fyrir skrifuppsprettu: aðeins notandi með `BIFROST ODBCAdm ori` getur virkjað það, í vefbiðlaranum. Skrifuppsprettan þarf gagnagrunnsalias og getur ekki notað tengistreng sem er geymdur í Business Central. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því. Engin skilaboðategund skrifar í uppsprettu í þessari útgáfu. |
+| Eingöngu lestur | Virkt sjálfgefið. Hafnar AL-skrifum. Á uppsprettu með tilganginn lestur leyfir það ekki skrif gervigreindar þótt hakið sé tekið af; skrif fara aðeins um útgefna vörpun á skrifuppsprettu. |
+| Skrif virk | Sjálfgefið óvirkt. Aðeins fyrir skrifuppsprettu: aðeins notandi með `BIFROST ODBCAdm ori` getur virkjað það, í vefbiðlaranum. Skrifuppsprettan þarf gagnagrunnsalias og getur ekki notað tengistreng sem er geymdur í Business Central. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því. Aðstoðarmenn skrifa þá aðeins í uppsprettuna um útgefna skrifvörpun. |
 | Bið eftir útkomu (mín.) | Jákvætt gildi, sjálfgefið 15. Aðeins fyrir skrifuppsprettu. Eftir að svar tapast sanna engar línur í ytri töflunni að bunki hafi ekki verið skrifaður fyrr en þessar mínútur eru liðnar frá sendingu. Biðin þarf að ná yfir hæsta aldur beiðni sem miðlarinn tekur við auk tímamarka. Hækkaðu gildið ef `MaxRequestAgeMinutes` er hækkað á miðlaranum. |
 | Læst | Hindrar notkun uppsprettunnar. |
 | Hámark lína | Jákvætt gildi, sjálfgefið 10.000. Meðfylgjandi miðlari skilar einnig mest 10.000 línum. |

@@ -73,7 +73,6 @@ codeunit 73741295 "ODBC Write Preview ori"
         Mapping: Record "ODBC Write Mapping ori";
         Source: Record "ODBC Source ori";
         SetupMode: Codeunit "Bifrost Setup Mode ori";
-        MappingCheck: Codeunit "ODBC Mapping Check ori";
         SourceRef: RecordRef;
         Request: JsonObject;
         Allowed: List of [Text];
@@ -93,29 +92,84 @@ codeunit 73741295 "ODBC Write Preview ori"
         end;
         if not FindMapping(Argument, Request, Mapping, Source) then
             exit;
+        if not OpenSelection(Argument, Request, Mapping, SourceRef, CallerFilter) then
+            exit;
+        if not SelectRecords(Argument, Request, Mapping, SourceRef, SelectedIds) then
+            exit;
+        Store(Argument, Mapping, Source, CallerFilter, SelectedIds);
+    end;
+
+    /// <summary>
+    /// Opens the source table of a mapping with the mapping filter and the caller's filter, after checking that the current
+    /// user may read all they use. It answers the refusal itself.
+    /// </summary>
+    /// <param name="Argument">Request and response envelope.</param>
+    /// <param name="Request">May hold filter.</param>
+    /// <param name="Mapping">The released mapping.</param>
+    /// <param name="SourceRef">The filtered source table.</param>
+    /// <param name="CallerFilter">The filter as the caller wrote it.</param>
+    /// <returns>False when the call is refused.</returns>
+    internal procedure OpenSelection(var Argument: Record "Message Argument ori"; Request: JsonObject; Mapping: Record "ODBC Write Mapping ori"; var SourceRef: RecordRef; var CallerFilter: Text): Boolean
+    var
+        MappingCheck: Codeunit "ODBC Mapping Check ori";
+    begin
         SourceRef.Open(Mapping."Source Table ID");
         // The mapping filter and the caller's filter sit in separate filter groups, so the caller can only narrow.
         SourceRef.FilterGroup(10);
         if Mapping."Table Filter" <> '' then
             if not MappingCheck.IsUsableFilter(SourceRef, Mapping."Table Filter") then begin
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, MappingKeyTok, NotCompleteErr, NotReleasedNextTxt);
-                exit;
+                exit(false);
             end;
         SourceRef.FilterGroup(0);
         if not ApplyCallerFilter(Argument, Request, Mapping, SourceRef, CallerFilter) then
-            exit;
+            exit(false);
         // Before any record is counted or read.
         if not CheckReadAccess(Argument, Mapping, SourceRef) then
-            exit;
+            exit(false);
         SourceRef.FilterGroup(11);
         SourceRef.SetPermissionFilter();
         SourceRef.FilterGroup(0);
-        if not SelectRecords(Argument, Request, Mapping, SourceRef, SelectedIds) then
-            exit;
-        Store(Argument, Mapping, Source, CallerFilter, SelectedIds);
+        exit(true);
     end;
 
-    local procedure CheckRequest(var Argument: Record "Message Argument ori"; Allowed: List of [Text]; Request: JsonObject): Boolean
+    /// <summary>Why the current user may not read all that a mapping and a stored filter use.</summary>
+    /// <param name="Mapping">The mapping.</param>
+    /// <param name="CallerFilter">The stored filter of a run.</param>
+    /// <param name="CodeName">The error code of the refusal.</param>
+    /// <param name="NextStep">The next step of the refusal.</param>
+    /// <returns>Empty when the user may read all of it.</returns>
+    internal procedure GetReadRefusal(Mapping: Record "ODBC Write Mapping ori"; CallerFilter: Text; var CodeName: Text; var NextStep: Text): Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        SourceRef: RecordRef;
+        Request: JsonObject;
+        Response: JsonObject;
+        AppliedFilter: Text;
+        Token: JsonToken;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        if CallerFilter <> '' then
+            Request.Add(FilterKeyTok, CallerFilter);
+        if OpenSelection(TempArgument, Request, Mapping, SourceRef, AppliedFilter) then
+            exit('');
+        Response := TempArgument.GetResponseJson();
+        if Response.Get('code', Token) then
+            CodeName := Token.AsValue().AsText();
+        if Response.Get('nextStep', Token) then
+            NextStep := Token.AsValue().AsText();
+        if Response.Get('error', Token) then
+            exit(Token.AsValue().AsText());
+        exit(NotCompleteErr);
+    end;
+
+    /// <summary>Refuses a user without the write set and every parameter that is not accepted.</summary>
+    /// <param name="Argument">Request and response envelope.</param>
+    /// <param name="Allowed">The accepted parameter names.</param>
+    /// <param name="Request">The request.</param>
+    /// <returns>False when the call is refused.</returns>
+    internal procedure CheckRequest(var Argument: Record "Message Argument ori"; Allowed: List of [Text]; Request: JsonObject): Boolean
     var
         WriteMapping: Record "ODBC Write Mapping ori";
         WriteRun: Record "ODBC Write Run ori";
@@ -452,7 +506,10 @@ codeunit 73741295 "ODBC Write Preview ori"
         exit(false);
     end;
 
-    local procedure RowCap(Mapping: Record "ODBC Write Mapping ori"): Integer
+    /// <summary>The row cap of a mapping.</summary>
+    /// <param name="Mapping">The mapping.</param>
+    /// <returns>1 to 1,000.</returns>
+    internal procedure RowCap(Mapping: Record "ODBC Write Mapping ori"): Integer
     begin
         if (Mapping."Row Cap" < 1) or (Mapping."Row Cap" > 1000) then
             exit(1000);

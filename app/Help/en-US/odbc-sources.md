@@ -4,7 +4,7 @@ Administrators find configured ODBC sources here. Open **ODBC Sources** with Alt
 
 The list shows **Code**, **Description**, **Relay connection**, **Read only** and **Blocked**. A blocked source stays visible but cannot be used. The list itself is read-only.
 
-Choose **New** or open a record to complete the [source card](odbc-source.md). Keep read-only access enabled for assistants; their operations always read only. Next: validate setup on the card before testing connectivity.
+Choose **New** or open a record to complete the [source card](odbc-source.md). Keep read-only access enabled for assistants; on a read source their operations always read only. They write only through a released mapping on a write source. Next: validate setup on the card before testing connectivity.
 
 **Write mappings** opens the [write mappings](odbc-write-mappings.md). Only a user with `BIFROST ODBCAdm ori` or `BIFROST ODBCWrt ori` sees it.
 

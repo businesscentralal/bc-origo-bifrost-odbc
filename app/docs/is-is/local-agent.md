@@ -27,7 +27,7 @@ Lágmarksútgáfa miðlara er Local SQL Agent 1.0.53. Eldri miðlarar eru ekki l
 | Setja dulkóðunarlykil miðlara | `Encryption:Key` miðlarans: 16, 24 eða 32 stafir. Hver beiðni er innsigluð með honum. |
 | Blob-gámur | Valkvæðar stillingar `BIFROST_ODBC_BLOB_CONNECTION` og `BIFROST_ODBC_BLOB_CONTAINER` fyrir sama geymsluáfangastað. |
 
-Ekki stilla `BIFROST_ODBC_WRITE_CONNECTION` þegar uppsetningin er eingöngu til lestrar. Hún er ætluð fyrir aðskilin AL Execute-forritaskil, ekki aðgerðir aðstoðarmanna. Ekki er hægt að skipta inn annarri gagnagrunnstengingu eingöngu vegna þess að hægt sé að afkóða gögnin.
+Ekki stilla `BIFROST_ODBC_WRITE_CONNECTION` þegar uppsetningin er eingöngu til lestrar. Hún er nauðsynleg fyrir AL Execute-forritaskilin og fyrir skrif um útgefnar skrifvarpanir; `ODBC.Query.Run` notar hana aldrei. Ekki er hægt að skipta inn annarri gagnagrunnstengingu eingöngu vegna þess að hægt sé að afkóða gögnin.
 
 ## Sannreyna og viðhalda
 

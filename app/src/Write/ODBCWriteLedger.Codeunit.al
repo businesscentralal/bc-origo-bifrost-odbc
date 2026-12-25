@@ -37,6 +37,53 @@ codeunit 73741278 "ODBC Write Ledger ori"
         exit(WriteRun."Run ID");
     end;
 
+    /// <summary>Makes the batches of a stored preview. The batch 0 rows stay as the frozen set.</summary>
+    /// <param name="RunId">The preview.</param>
+    /// <param name="SystemIds">The records of the run, in the order they are sent.</param>
+    internal procedure AddBatches(RunId: Guid; SystemIds: List of [Guid])
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        Batches: Codeunit "ODBC Write Batches ori";
+        BatchNo: Integer;
+    begin
+        WriteRun.ReadIsolation := IsolationLevel::UpdLock;
+        WriteRun.Get(RunId);
+        Batches.Build(WriteRun."Mapping Code", RunId, SystemIds);
+        WriteRun."Batch Count" := Batches.Count();
+        WriteRun."Expected Count" := SystemIds.Count();
+        WriteRun.Modify(true);
+        for BatchNo := 1 to Batches.Count() do
+            InsertBatch(RunId, BatchNo, Batches);
+    end;
+
+    /// <summary>Stores that the run is being started or resumed now, so that another run on the same target waits.</summary>
+    /// <param name="RunId">The run.</param>
+    internal procedure Claim(RunId: Guid)
+    var
+        WriteRun: Record "ODBC Write Run ori";
+    begin
+        WriteRun.ReadIsolation := IsolationLevel::UpdLock;
+        WriteRun.Get(RunId);
+        if WriteRun."Batch Count" = 0 then
+            WriteRun.Status := WriteRun.Status::Completed
+        else
+            WriteRun.Status := WriteRun.Status::Running;
+        WriteRun."Started At" := CurrentDateTime();
+        WriteRun.Modify(true);
+    end;
+
+    /// <summary>Sets the status of the run from its batches again.</summary>
+    /// <param name="RunId">The run.</param>
+    internal procedure Refresh(RunId: Guid)
+    var
+        WriteRun: Record "ODBC Write Run ori";
+    begin
+        WriteRun.ReadIsolation := IsolationLevel::UpdLock;
+        WriteRun.Get(RunId);
+        if WriteRun."Batch Count" > 0 then
+            UpdateRun(RunId);
+    end;
+
     /// <summary>
     /// Stores a preview: one run row with status Previewed and the IDs of the records, in batch 0, which means selected
     /// and not yet in a batch. No batch row exists until a run makes them.

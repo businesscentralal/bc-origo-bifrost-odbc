@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.ODBC;
 
+using Origo.Bifrost;
+
 /// <summary>
 /// Carries out a write run and finds out what happened to it, as described in docs/design/odbc-write-path.md, section 5.
 /// It commits after every batch, so it cannot take part in a transaction of the caller.
@@ -12,6 +14,8 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
     var
         Ledger: Codeunit "ODBC Write Ledger ori";
         StartedErr: Label 'The run has already been started. Use Resume.', Comment = 'is-IS=Keyrslan hefur þegar verið ræst. Notaðu Halda áfram.';
+        BlockedErr: Label 'The run %1 on the same external table is still being sent or has a batch without a known outcome. Check its outcome or resume it first.', Comment = '%1 = run ID; is-IS=Keyrslan %1 á sömu ytri töflu er enn í sendingu eða á bunka án þekktrar útkomu. Athugaðu útkomu hennar eða haltu henni áfram fyrst.';
+        SetupModeErr: Label 'Nothing can be sent while Bifrost setup mode is active.', Comment = 'is-IS=Ekkert er hægt að senda meðan uppsetningarhamur Bifröst er virkur.';
         NotStartedErr: Label 'The run has not been started, so there is nothing to resume.', Comment = 'is-IS=Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.';
 
     /// <summary>Sends the batches of a run that has not been started. Stops at the first batch that is not confirmed.</summary>
@@ -24,12 +28,103 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
         WriteRun.Get(RunId);
         if WriteRun.Status <> WriteRun.Status::Previewed then
             Error(StartedErr);
-        if WriteRun."Batch Count" = 0 then
-            WriteRun.Status := WriteRun.Status::Completed
-        else
-            WriteRun.Status := WriteRun.Status::Running;
-        WriteRun.Modify(true);
+        AssertNotBlocked(RunId);
+        Ledger.Claim(RunId);
         SendOpenBatches(RunId);
+    end;
+
+    /// <summary>Makes the batches of a stored preview and sends them. Stops at the first batch that is not confirmed.</summary>
+    /// <param name="RunId">The preview.</param>
+    /// <param name="SystemIds">The records of the preview that are sent.</param>
+    internal procedure StartPreview(RunId: Guid; SystemIds: List of [Guid])
+    var
+        WriteRun: Record "ODBC Write Run ori";
+    begin
+        WriteRun.ReadIsolation := IsolationLevel::UpdLock;
+        WriteRun.Get(RunId);
+        if WriteRun.Status <> WriteRun.Status::Previewed then
+            Error(StartedErr);
+        AssertNotBlocked(RunId);
+        Ledger.AddBatches(RunId, SystemIds);
+        Ledger.Claim(RunId);
+        SendOpenBatches(RunId);
+    end;
+
+    /// <summary>
+    /// Finds another run that may still write to the same external table: one with a batch without a known outcome, or one
+    /// that was started or sent a batch within its outcome wait. The lock on the relay connection lasts until the next
+    /// commit, so two calls at the same moment cannot both start.
+    /// </summary>
+    /// <param name="RunId">The run that is about to send.</param>
+    /// <param name="BlockingRunId">The other run.</param>
+    /// <returns>True when nothing may be sent.</returns>
+    internal procedure IsBlocked(RunId: Guid; var BlockingRunId: Guid): Boolean
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        Other: Record "ODBC Write Run ori";
+        Relay: Record "ODBC Relay Connection ori";
+    begin
+        WriteRun.Get(RunId);
+        Relay.ReadIsolation := IsolationLevel::UpdLock;
+        if Relay.Get(WriteRun."Relay Connection Code") then;
+        Other.ReadIsolation := IsolationLevel::UpdLock;
+        Other.SetRange("Relay Connection Code", WriteRun."Relay Connection Code");
+        Other.SetFilter(Status, '%1|%2|%3', Other.Status::Running, Other.Status::Unknown, Other.Status::Failed);
+        if Other.FindSet() then
+            repeat
+                if (Other."Run ID" <> RunId) and SameTarget(WriteRun, Other) then
+                    if IsActiveRun(Other) then begin
+                        BlockingRunId := Other."Run ID";
+                        exit(true);
+                    end;
+            until Other.Next() = 0;
+        exit(false);
+    end;
+
+    /// <summary>The refusal text of IsBlocked.</summary>
+    /// <param name="BlockingRunId">The other run.</param>
+    /// <returns>The text.</returns>
+    internal procedure BlockedText(BlockingRunId: Guid): Text
+    begin
+        exit(StrSubstNo(BlockedErr, LowerCase(DelChr(Format(BlockingRunId, 0, 4), '=', '{}'))));
+    end;
+
+    local procedure AssertNotBlocked(RunId: Guid)
+    var
+        BlockingRunId: Guid;
+    begin
+        if IsBlocked(RunId, BlockingRunId) then
+            Error(BlockedText(BlockingRunId));
+    end;
+
+    local procedure SameTarget(WriteRun: Record "ODBC Write Run ori"; Other: Record "ODBC Write Run ori"): Boolean
+    begin
+        exit((UpperCase(Other."Database Alias") = UpperCase(WriteRun."Database Alias")) and
+            (UpperCase(Other."External Schema") = UpperCase(WriteRun."External Schema")) and
+            (UpperCase(Other."External Table") = UpperCase(WriteRun."External Table")));
+    end;
+
+    local procedure IsActiveRun(Other: Record "ODBC Write Run ori"): Boolean
+    var
+        Batch: Record "ODBC Write Batch ori";
+        LastActivity: DateTime;
+    begin
+        Batch.SetRange("Run ID", Other."Run ID");
+        Batch.SetFilter(Status, '%1|%2', Batch.Status::Sent, Batch.Status::Unknown);
+        if not Batch.IsEmpty() then
+            exit(true);
+        if Other.Status <> Other.Status::Running then
+            exit(false);
+        LastActivity := Other."Started At";
+        Batch.SetRange(Status);
+        if Batch.FindSet() then
+            repeat
+                if Batch."Sent At" > LastActivity then
+                    LastActivity := Batch."Sent At";
+            until Batch.Next() = 0;
+        if LastActivity = 0DT then
+            exit(false);
+        exit(CurrentDateTime() - LastActivity < OutcomeWait(Other));
     end;
 
     /// <summary>Counts the rows of every batch without a known outcome in the external table. It never sends a batch.</summary>
@@ -61,9 +156,50 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
         WriteRun.Get(RunId);
         if WriteRun.Status = WriteRun.Status::Previewed then
             Error(NotStartedErr);
+        AssertMayResume(WriteRun);
         CheckOutcome(RunId);
-        if not MayStillArrive(RunId) then
-            SendOpenBatches(RunId);
+        if MayStillArrive(RunId) or (RowsToSend(RunId) = 0) then
+            exit;
+        AssertNotBlocked(RunId);
+        Ledger.Claim(RunId);
+        SendOpenBatches(RunId);
+        Ledger.Refresh(RunId);
+        Commit();
+    end;
+
+    /// <summary>
+    /// Why the current user may not resume this run: setup mode, or a mapped or filtered field that the user may not read.
+    /// </summary>
+    /// <param name="WriteRun">The run.</param>
+    /// <param name="CodeName">The error code of a refused selection. Empty for setup mode.</param>
+    /// <param name="NextStep">The next step of a refused selection.</param>
+    /// <returns>Empty when the user may resume.</returns>
+    internal procedure GetResumeRefusal(WriteRun: Record "ODBC Write Run ori"; var CodeName: Text; var NextStep: Text): Text
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+        Preview: Codeunit "ODBC Write Preview ori";
+    begin
+        CodeName := '';
+        NextStep := '';
+        // In setup mode Foundation opens some data for reading, so its read check would prove nothing.
+        if SetupMode.IsActive() then
+            exit(SetupModeErr);
+        // A mapping that is gone sends nothing: the batch cannot be made ready.
+        if not Mapping.Get(WriteRun."Mapping Code") then
+            exit('');
+        exit(Preview.GetReadRefusal(Mapping, WriteRun."Caller Filter", CodeName, NextStep));
+    end;
+
+    local procedure AssertMayResume(WriteRun: Record "ODBC Write Run ori")
+    var
+        CodeName: Text;
+        NextStep: Text;
+        Refusal: Text;
+    begin
+        Refusal := GetResumeRefusal(WriteRun, CodeName, NextStep);
+        if Refusal <> '' then
+            Error(Refusal);
     end;
 
     /// <summary>The number of rows in batches that Resume may send as they stand now.</summary>
@@ -126,6 +262,7 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
         Reason := GetLastErrorText();
         if not IsSent and not WriteSend.IsCommitted() then begin
             Ledger.NoteNotSent(Batch, Reason);
+            Ledger.Refresh(Batch."Run ID");
             Commit();
             Error(Reason);
         end;
@@ -197,17 +334,22 @@ codeunit 73741279 "ODBC Write Run Mgt ori"
     end;
 
     local procedure IsWaitOver(WriteRun: Record "ODBC Write Run ori"; Batch: Record "ODBC Write Batch ori"): Boolean
+    begin
+        exit(CurrentDateTime() - Batch."Sent At" >= OutcomeWait(WriteRun));
+    end;
+
+    /// <summary>The outcome wait of the source that the run was sent to.</summary>
+    /// <param name="WriteRun">The run.</param>
+    /// <returns>The wait.</returns>
+    internal procedure OutcomeWait(WriteRun: Record "ODBC Write Run ori"): Duration
     var
         Source: Record "ODBC Source ori";
-        Elapsed: Duration;
         Wait: Duration;
     begin
         if not Source.Get(WriteRun."ODBC Source Code") then
             Source.Init();
-        Elapsed := CurrentDateTime() - Batch."Sent At";
         Wait := Source.GetOutcomeWait();
-        Wait := Wait * 60000;
-        exit(Elapsed >= Wait);
+        exit(Wait * 60000);
     end;
 
     local procedure FilterOpen(var Batch: Record "ODBC Write Batch ori"; RunId: Guid)

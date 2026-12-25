@@ -27,7 +27,7 @@ The minimum supported agent is Local SQL Agent 1.0.53. Older agents are no longe
 | Set agent encryption key | The agent's `Encryption:Key`: 16, 24 or 32 characters. Every request is sealed with it. |
 | Blob container | Optional `BIFROST_ODBC_BLOB_CONNECTION` and `BIFROST_ODBC_BLOB_CONTAINER` for the same storage destination. |
 
-Leave `BIFROST_ODBC_WRITE_CONNECTION` unset for a read-only deployment. It exists for the separate AL Execute API, not for assistant operations. A different database connection cannot be substituted merely because a payload decrypts successfully.
+Leave `BIFROST_ODBC_WRITE_CONNECTION` unset for a read-only deployment. It is needed for the AL Execute API and for writes through released write mappings; `ODBC.Query.Run` never uses it. A different database connection cannot be substituted merely because a payload decrypts successfully.
 
 ## Verify and maintain
 

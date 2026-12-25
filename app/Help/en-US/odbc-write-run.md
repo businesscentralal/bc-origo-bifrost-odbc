@@ -26,3 +26,5 @@ Resume refuses when the mapping has a new version. If a record has been deleted 
 A run is not all or nothing: confirmed batches stay when a later batch fails.
 
 [Setup guide](../../docs/en-us/setup.md).
+
+**Resume** sends nothing while Bifrost setup mode is active, to a person who may not read a mapped or filtered field, or while another run on the same external table is being sent or has a batch without a known outcome.

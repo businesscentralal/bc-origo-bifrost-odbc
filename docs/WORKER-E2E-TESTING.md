@@ -107,7 +107,7 @@ In the Web Client of your own tenant:
 3. **ODBC Source**: a dedicated code and description for this test, the relay connection, the optional blob container, and either **Database alias** or **Set connection string** (section 3). Then **Set agent encryption key** with `encryption.key`. Keep **Read only** = Yes and **Blocked** = No; keep the default row cap and timeout unless the test needs other values.
 4. **Validate setup**. It runs the local checks and then `ODBC.Source.Test` through the Foundation Dispatcher. On success the Database detection fields on the card are filled (kind, collation, code page, platform version, database role, company names). On failure it shows only the safe diagnostic.
 
-Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. There is no write message type; `Execute` is AL only, on a source that is not read only.
+Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. Writes through message types need a released write mapping (`ODBC.Write.Preview`, `ODBC.Write.Run`); test them only against a disposable test table with its own run ID and batch number columns. `Execute` is AL only, on a source that is not read only.
 
 ## 6. SQL login for the agent's service identity
 

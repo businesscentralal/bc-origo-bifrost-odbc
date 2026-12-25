@@ -26,3 +26,5 @@ Halda áfram er hafnað þegar vörpunin er komin með nýja útgáfu. Ef færsl
 Keyrsla er ekki allt eða ekkert: staðfestir bunkar standa þó að síðari bunki mistakist.
 
 [Uppsetningarleiðbeining](../../docs/is-is/setup.md).
+
+**Halda áfram** sendir ekkert meðan uppsetningarhamur Bifröst er virkur, fyrir notanda sem má ekki lesa varpaðan eða afmarkaðan reit, eða meðan önnur keyrsla á sömu ytri töflu er í sendingu eða á bunka án þekktrar útkomu.

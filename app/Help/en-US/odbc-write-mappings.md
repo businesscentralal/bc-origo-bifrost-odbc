@@ -4,6 +4,6 @@ A write mapping says which Business Central table may be written to which table 
 
 The list shows the source table, the external table, the status and the version. Choose **New** or open a line to work on the [mapping card](odbc-write-mapping.md).
 
-Nothing is written to an external database in this version. Mappings can be prepared and checked, but not released.
+An ODBC administrator releases a checked mapping on its card in the Web Client. A released mapping is written to the external database only when it is run with `ODBC.Write.Preview` and `ODBC.Write.Run`.
 
 [Setup guide](../../docs/en-us/setup.md).
