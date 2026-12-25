@@ -84,7 +84,7 @@ page 73741273 "ODBC Source Card ori"
                 Caption = 'Access and limits', Comment = 'is-IS=Aðgangur og takmarkanir';
                 field("Read Only"; Rec."Read Only")
                 {
-                    ToolTip = 'Specifies that the source can only be read. Statements that change data are refused.', Comment = 'is-IS=Tilgreinir að aðeins sé hægt að lesa uppsprettuna. Skipunum sem breyta gögnum er hafnað.';
+                    ToolTip = 'Specifies that the AL API refuses statements that change data. Writes through released mappings are controlled by Purpose and Writes enabled.', Comment = 'is-IS=Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Skrifum um útgefnar varpanir er stýrt með Tilgangi og Skrif virk.';
                 }
                 field("Writes Enabled"; Rec."Writes Enabled")
                 {

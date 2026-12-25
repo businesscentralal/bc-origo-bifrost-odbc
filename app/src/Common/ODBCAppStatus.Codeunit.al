@@ -21,6 +21,7 @@ codeunit 73741297 "ODBC App Status ori"
         NextSourceLbl: Label 'Open ODBC Sources and create a source that uses the relay connection, with its connection details and secrets.', Comment = 'is-IS=Opnaðu ODBC-uppsprettur og stofnaðu uppsprettu sem notar relay-tenginguna, með tengiupplýsingum og leyndarmálum.';
         NextReadyLbl: Label 'Call ODBC.Source.List to see the ODBC sources you can read.', Comment = 'is-IS=Kallaðu á ODBC.Source.List til að sjá ODBC-uppsprettur sem þú getur lesið.';
         ReadOnlyNoteLbl: Label 'ODBC access is read only: agents can read data but never change it.', Comment = 'is-IS=ODBC-aðgangur er skrifvarinn: umboðsmenn geta lesið gögn en aldrei breytt þeim.';
+        WriteNoteLbl: Label 'Agents read ODBC data, and write only through a released write mapping.', Comment = 'is-IS=Umboðsmenn lesa ODBC-gögn og skrifa aðeins í gegnum útgefna skrifvörpun.';
         SourceCountNoteLbl: Label '%1 ODBC source(s) are ready to read.', Comment = '%1 = number of ready sources; is-IS=%1 ODBC-uppspretta/-uppsprettur eru tilbúnar til lestrar.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Help Apps Events ori", OnGetAppStatus, '', false, false)]
@@ -51,9 +52,23 @@ codeunit 73741297 "ODBC App Status ori"
             else
                 AppStatus.SetNextStep(NextSourceLbl, '', Page::"ODBC Sources ori");
 
-        AppStatus.AddNote(ReadOnlyNoteLbl);
+        if HasWriteEnabledSource() then
+            AppStatus.AddNote(WriteNoteLbl)
+        else
+            AppStatus.AddNote(ReadOnlyNoteLbl);
         if Detail and (ReadySources > 0) then
             AppStatus.AddNote(StrSubstNo(SourceCountNoteLbl, ReadySources));
+    end;
+
+    local procedure HasWriteEnabledSource(): Boolean
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        if not Source.ReadPermission() then
+            exit(false);
+        Source.SetRange(Purpose, Source.Purpose::Write);
+        Source.SetRange("Writes Enabled", true);
+        exit(not Source.IsEmpty());
     end;
 
     local procedure HasCompleteRelay(): Boolean

@@ -41,4 +41,4 @@ When **Check mapping** has read the data types of all fields, the card shows the
 - An empty date or time becomes NULL. Empty text stays empty text.
 - A value that its column would round or cut is refused, and so is a closing date. Nothing is changed on the way.
 
-Releasing a mapping is not available in this version.
+Choose **Release** when Check mapping finds nothing to correct. Only an ODBC administrator can release, in the Web Client. Users with `BIFROST ODBCWrt ori` then run the mapping with `ODBC.Write.Preview` and `ODBC.Write.Run`.

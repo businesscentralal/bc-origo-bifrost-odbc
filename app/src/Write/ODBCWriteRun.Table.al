@@ -99,6 +99,11 @@ table 73741263 "ODBC Write Run ori"
         {
             Caption = 'Batch no. column', Comment = 'is-IS=Dálkur fyrir bunkanúmer';
         }
+        field(19; "Started At"; DateTime)
+        {
+            Caption = 'Started at', Comment = 'is-IS=Ræst þann';
+            ToolTip = 'Specifies when the run was last started or resumed.', Comment = 'is-IS=Tilgreinir hvenær keyrslan var síðast ræst eða henni haldið áfram.';
+        }
     }
 
     keys

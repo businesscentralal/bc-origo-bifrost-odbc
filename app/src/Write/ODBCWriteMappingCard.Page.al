@@ -152,13 +152,11 @@ page 73741262 "ODBC Write Mapping Card ori"
                     RunCheck();
                 end;
             }
-            // Hidden until ODBC.Write.Run exists (issue 129): a released mapping has no use before that.
             action(ReleaseMapping)
             {
                 Caption = 'Release', Comment = 'is-IS=Gefa út';
                 ToolTip = 'Runs Check mapping and releases the mapping when nothing must be corrected. Only a user with BIFROST ODBCAdm ori can do this, in the Web Client.', Comment = 'is-IS=Keyrir Athuga vörpun og gefur vörpunina út ef ekkert þarf að laga. Aðeins notandi með BIFROST ODBCAdm ori getur gert þetta, í vefbiðlaranum.';
                 Image = ReleaseDoc;
-                Visible = false;
 
                 trigger OnAction()
                 var

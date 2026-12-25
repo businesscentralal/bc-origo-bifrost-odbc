@@ -2,7 +2,7 @@ namespace Origo.Bifrost.ODBC;
 
 using Origo.Bifrost;
 
-/// <summary>Contract chapters of ODBC.WriteMapping.List and ODBC.Write.Preview. Help chapters are English-only.</summary>
+/// <summary>Contract chapters of the five ODBC write types. Help chapters are English-only.</summary>
 codeunit 73741294 "ODBC Write Contract ori"
 {
     Access = Internal;
@@ -13,6 +13,15 @@ codeunit 73741294 "ODBC Write Contract ori"
         ListAnswerTok: Label '{"status":"Success","mappings":[{"code":"XDEMO","description":"Customers","sourceTableId":18,"sourceTableName":"Customer","hasFilter":false,"externalSchema":"dbo","externalTable":"Customer","columns":[{"fieldNo":1,"fieldName":"No.","column":"No","key":true,"filterable":true}],"rowCap":1000,"rowsPerBatch":100,"version":1,"writesEnabled":true}]}', Locked = true;
         ListTitleTxt: Label 'List released write mappings', Comment = 'is-IS=Sýna útgefnar skrifvarpanir';
         PreviewTitleTxt: Label 'Preview a write. XDEMO is a placeholder: use a code from ODBC.WriteMapping.List', Comment = 'is-IS=Forskoða skrif. XDEMO er staðgengill: notaðu kóða úr ODBC.WriteMapping.List';
+        RunTitleTxt: Label 'Send the previewed rows. Use previewId and rowCount of your own preview', Comment = 'is-IS=Senda forskoðuðu línurnar. Notaðu previewId og rowCount úr eigin forskoðun';
+        GetTitleTxt: Label 'Read the status of a write run', Comment = 'is-IS=Lesa stöðu skrifkeyrslu';
+        ResumeTitleTxt: Label 'Resume a run. expectedCount is remainingCount of the run', Comment = 'is-IS=Halda áfram með keyrslu. expectedCount er remainingCount keyrslunnar';
+        RunExampleTok: Label '{"type":"ODBC.Write.Run","data":{"previewId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","expectedCount":2}}', Locked = true;
+        GetExampleTok: Label '{"type":"ODBC.WriteRun.Get","data":{"runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c"}}', Locked = true;
+        ResumeExampleTok: Label '{"type":"ODBC.WriteRun.Resume","data":{"runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","expectedCount":2}}', Locked = true;
+        RunAnswerTok: Label '{"status":"Success","runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","runStatus":"Completed","remainingCount":0,"needsAttentionCount":0}', Locked = true;
+        GetAnswerTok: Label '{"status":"Success","runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","runStatus":"Completed","remainingCount":0,"needsAttentionCount":0,"mapping":"XDEMO","mappingVersion":1,"expectedCount":2,"confirmedRows":2,"batchCount":1,"batches":[{"batchNo":1,"status":"Confirmed","rowCount":2,"attempts":1,"affectedRows":2,"failureStage":"","stopReason":""}]}', Locked = true;
+        WriteNotesTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Writes only through a released mapping; no parameter holds SQL, a table or a column, and nothing is deleted. A playbook step needs Commit After Step and the Success condition status Equals Success. Without expectedCount nothing is sent.', Locked = true;
         NotesTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Nothing is sent to the external database. Unknown parameters are refused, so sql, table and columns are never accepted.', Locked = true;
 
     /// <summary>Declares the queue envelope.</summary>
@@ -24,7 +33,7 @@ codeunit 73741294 "ODBC Write Contract ori"
         Subject.Add('use', 'notUsed');
         Subject.Add('forms', Forms);
         Result.Add('subject', Subject);
-        Result.Add('dataRequired', MessageType = MessageType::"ODBC.Write.Preview");
+        Result.Add('dataRequired', MessageType <> MessageType::"ODBC.WriteMapping.List");
         Result.Add('version', '1.0');
         Result.Add('contentType', 'text/json');
         Result.Add('endpoint', 'POST /queues');
@@ -40,12 +49,64 @@ codeunit 73741294 "ODBC Write Contract ori"
         Result.Add(Contracts.Parameter('systemIds', 'array', false, 'Record SystemId strings. They can only narrow; at most the row cap of the mapping. An empty array selects nothing. Objects, invalid IDs, duplicates and IDs outside the filters refuse the call.'));
     end;
 
+    /// <summary>Declares the input values of Write.Run.</summary>
+    procedure RunParameters() Result: JsonArray
+    var
+        Contracts: Codeunit "Msg Contract Mgt ori";
+    begin
+        Result.Add(Contracts.Parameter('previewId', 'string', true, 'previewId of your own ODBC.Write.Preview, at most 30 minutes old and not used before.'));
+        Result.Add(Contracts.Parameter('expectedCount', 'integer', true, 'rowCount of the preview. Always required. Nothing is sent when the count taken now differs.'));
+    end;
+
+    /// <summary>Declares the input values of WriteRun.Get.</summary>
+    procedure GetRunParameters() Result: JsonArray
+    var
+        Contracts: Codeunit "Msg Contract Mgt ori";
+    begin
+        Result.Add(Contracts.Parameter('runId', 'string', true, 'ID of the run. It is the previewId of the preview that was run.'));
+    end;
+
+    /// <summary>Declares the input values of WriteRun.Resume.</summary>
+    procedure ResumeParameters() Result: JsonArray
+    var
+        Contracts: Codeunit "Msg Contract Mgt ori";
+    begin
+        Result := GetRunParameters();
+        Result.Add(Contracts.Parameter('expectedCount', 'integer', true, 'remainingCount of the run. Resume never sends more rows than this.'));
+    end;
+
+    local procedure RunResponse(MessageType: Enum "Message Type ori") Result: JsonObject
+    var
+        Contracts: Codeunit "Msg Contract Mgt ori";
+        Fields: JsonArray;
+    begin
+        if MessageType = MessageType::"ODBC.WriteRun.Get" then
+            Fields.Add(Contracts.ResponseField('status', 'string', 'Success whenever the run is found, else Error.'))
+        else
+            Fields.Add(Contracts.ResponseField('status', 'string', 'Success only when every batch is confirmed. Otherwise Error with code, error and nextStep.'));
+        Fields.Add(Contracts.ResponseField('runId', 'string', 'ID of the run, the same as previewId.'));
+        Fields.Add(Contracts.ResponseField('runStatus', 'string', 'Previewed, Running, Completed, Unknown or Failed.'));
+        Fields.Add(Contracts.ResponseField('remainingCount', 'integer', 'Rows in batches that are Pending, Sent, Unknown or Not written.'));
+        Fields.Add(Contracts.ResponseField('needsAttentionCount', 'integer', 'Rows in batches that are Failed or Conflict. They need a person.'));
+        if MessageType = MessageType::"ODBC.WriteRun.Get" then
+            Fields.Add(Contracts.ResponseField('batches', 'array', 'batchNo, status, rowCount, attempts, sentAt, settledAt, affectedRows, failureStage and stopReason. The answer also has mapping, mappingVersion, expectedCount, confirmedRows, batchCount, previewedAt and startedAt. The filter is not returned.'))
+        else begin
+            Fields.Add(Contracts.ResponseField('waiting', 'boolean', 'Present and true when a batch without a known outcome may still arrive.'));
+            Fields.Add(Contracts.ResponseField('retryAfter', 'string', 'UTC time after which Resume can settle that batch.'));
+        end;
+        Result.Add('contentType', 'text/json');
+        Result.Add('fields', Fields);
+        Result.Add('whenEmpty', 'A run without rows is Completed with remainingCount 0.');
+    end;
+
     /// <summary>Declares the response.</summary>
     procedure Response(MessageType: Enum "Message Type ori") Result: JsonObject
     var
         Contracts: Codeunit "Msg Contract Mgt ori";
         Fields: JsonArray;
     begin
+        if not (MessageType in [MessageType::"ODBC.Write.Preview", MessageType::"ODBC.WriteMapping.List"]) then
+            exit(RunResponse(MessageType));
         Fields.Add(Contracts.ResponseField('status', 'string', 'Success or Error.'));
         if MessageType = MessageType::"ODBC.Write.Preview" then begin
             Fields.Add(Contracts.ResponseField('previewId', 'string', 'Identifies the stored preview.'));
@@ -75,6 +136,20 @@ codeunit 73741294 "ODBC Write Contract ori"
     begin
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PermissionDenied, 'The user may not use write mappings, or may not read the table or a field that the mapping or filter uses.', 'Assign BIFROST ODBCWrt ori and read access.'));
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameter, 'A parameter is not accepted or its value is invalid.', 'Follow the parameters chapter.'));
+        if MessageType in [MessageType::"ODBC.Write.Run", MessageType::"ODBC.WriteRun.Get", MessageType::"ODBC.WriteRun.Resume"] then begin
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::MissingParameter, 'A required parameter is missing, also expectedCount.', 'Follow the parameters chapter.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameterFormat, 'An ID or expectedCount has the wrong form.', 'Follow the parameters chapter.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, 'The preview or run does not exist.', 'Make a new preview.'));
+            if MessageType = MessageType::"ODBC.WriteRun.Get" then
+                exit;
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Omit Commit, setup mode, a used or old preview, a changed mapping, a source that may not write, another run on the same table, or a batch that cannot be made ready.', 'Follow nextStep.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::ConfirmationMismatch, 'expectedCount does not match. Nothing was sent.', 'Run: make a new preview. Resume: send remainingCount.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::Retryable, 'The run stopped with unsent rows or an unknown outcome. The answer has the run fields.', 'Call ODBC.WriteRun.Resume.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::BusinessCentralError, 'A batch failed or conflicts with the external table.', 'Use ODBC.WriteRun.Get.'));
+            if MessageType = MessageType::"ODBC.Write.Run" then
+                Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, 'The preview holds more records than the row cap.', 'Make a narrower preview.'));
+            exit;
+        end;
         if MessageType <> MessageType::"ODBC.Write.Preview" then
             exit;
         Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::MissingParameter, 'mapping is missing.', 'Send data.mapping from ODBC.WriteMapping.List.'));
@@ -87,6 +162,13 @@ codeunit 73741294 "ODBC Write Contract ori"
     /// <summary>Declares what the call changes.</summary>
     procedure Effect(MessageType: Enum "Message Type ori") Result: JsonObject
     begin
+        if MessageType in [MessageType::"ODBC.Write.Run", MessageType::"ODBC.WriteRun.Resume"] then begin
+            Result.Add('effect', 'write');
+            Result.Add('changes', 'Adds or updates rows in the external table of the released mapping and records the run in Business Central. It commits after every batch and deletes nothing.');
+            Result.Add('idempotent', false);
+            Result.Add('permissionSet', 'BIFROST ODBCWrt ori');
+            exit;
+        end;
         Result.Add('effect', 'read');
         if MessageType = MessageType::"ODBC.Write.Preview" then begin
             Result.Add('changes', 'Stores the preview in Business Central: one write run with status Previewed and the IDs of its records. No business data, mapping or setup changes and nothing is sent to the external database. A refused call stores nothing.');
@@ -103,10 +185,24 @@ codeunit 73741294 "ODBC Write Contract ori"
     var
         Contracts: Codeunit "Msg Contract Mgt ori";
     begin
-        if MessageType = MessageType::"ODBC.Write.Preview" then
-            Result.Add(Contracts.Example(PreviewTitleTxt, PreviewExampleTok, PreviewAnswerTok))
-        else
-            Result.Add(Contracts.Example(ListTitleTxt, '{"type":"ODBC.WriteMapping.List","data":{}}', ListAnswerTok));
+        case MessageType of
+            MessageType::"ODBC.Write.Preview":
+                Result.Add(Contracts.Example(PreviewTitleTxt, PreviewExampleTok, PreviewAnswerTok));
+            MessageType::"ODBC.Write.Run":
+                Result.Add(Contracts.Example(RunTitleTxt, RunExampleTok, RunAnswerTok));
+            MessageType::"ODBC.WriteRun.Get":
+                Result.Add(Contracts.Example(GetTitleTxt, GetExampleTok, GetAnswerTok));
+            MessageType::"ODBC.WriteRun.Resume":
+                Result.Add(Contracts.Example(ResumeTitleTxt, ResumeExampleTok, RunAnswerTok));
+            else
+                Result.Add(Contracts.Example(ListTitleTxt, '{"type":"ODBC.WriteMapping.List","data":{}}', ListAnswerTok));
+        end;
+    end;
+
+    /// <summary>Returns the notes of the run types.</summary>
+    procedure WriteNotes(): Text
+    begin
+        exit(WriteNotesTxt);
     end;
 
     /// <summary>Returns the notes.</summary>

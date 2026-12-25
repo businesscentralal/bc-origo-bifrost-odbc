@@ -945,6 +945,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dálkur fyrir keyrslukenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Run ID Column - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 2014922888 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the run was last started or resumed.</source>
+          <target>Tilgreinir hvenær keyrslan var síðast ræst eða henni haldið áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær keyrslan var síðast ræst eða henni haldið áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Started At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3470255310 - Field 2014922888 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Started at</source>
+          <target>Ræst þann</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræst þann</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table ODBC Write Run ori - Field Started At - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3470255310 - Field 513339096 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies what is known about the run as a whole. Unknown means that at least one batch has no known outcome.</source>
           <target>Tilgreinir hvað er vitað um keyrsluna í heild. Óþekkt þýðir að útkoma að minnsta kosti eins bunka er ekki þekkt.</target>
@@ -1016,6 +1028,12 @@
           <target>Stofna ODBC-uppsprettu</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stofna ODBC-uppsprettu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType SourceStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3206491269 - NamedType 1183083465" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Agents read ODBC data, and write only through a released write mapping.</source>
+          <target>Umboðsmenn lesa ODBC-gögn og skrifa aðeins í gegnum útgefna skrifvörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Umboðsmenn lesa ODBC-gögn og skrifa aðeins í gegnum útgefna skrifvörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC App Status ori - NamedType WriteNoteLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3195034303 - NamedType 496090827" size-unit="char" translate="yes" xml:space="preserve">
           <source>Access to the ODBC blob service was refused.</source>
@@ -1402,7 +1420,7 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType LimitErrorWhenLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1453069156 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Submit to POST /queues. Foundation meters every call. ODBC sources are read-only for agents, including sources that allow AL writes. Use positional ? parameters; never concatenate values into SQL. Responses redact stored connection secrets. Source.Test caches public identity. Licence-path checks are performed before release.</source>
+          <source>Submit to POST /queues. Foundation meters every call. ODBC.Query.Run never writes. Writes use a released mapping. Use positional ? parameters; never concatenate values into SQL. Responses redact stored connection secrets. Source.Test caches public identity. Licence-path checks are performed before release.</source>
           <target>Sendu á POST /queues. Foundation mælir hvert kall. ODBC-uppsprettur eru eingöngu til lestrar fyrir miðlara, einnig þær sem leyfa AL-skrif. Notaðu stika í röð með ?; aldrei skeyta gildum inn í SQL. Svör fela geymd tengileyndarmál. Source.Test vistar opinbert auðkenni. Leyfisleiðir eru prófaðar fyrir útgáfu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu á POST /queues. Foundation mælir hvert kall. ODBC-uppsprettur eru eingöngu til lestrar fyrir miðlara, einnig þær sem leyfa AL-skrif. Notaðu stika í röð með ?; aldrei skeyta gildum inn í SQL. Svör fela geymd tengileyndarmál. Source.Test vistar opinbert auðkenni. Leyfisleiðir eru prófaðar fyrir útgáfu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Contract Parts ori - NamedType NotesLbl</note>
@@ -2343,6 +2361,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = database system name; is-IS=Gagnagrunnurinn er %1. Skrifvarpanir styðja aðeins SQL Server.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Catalogue ori - NamedType NotSqlServerErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 941268995 - NamedType 101031138" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the status of a write run</source>
+          <target>Lesa stöðu skrifkeyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa stöðu skrifkeyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Contract ori - NamedType GetTitleTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 941268995 - NamedType 3584962958" size-unit="char" translate="yes" xml:space="preserve">
           <source>List released write mappings</source>
           <target>Sýna útgefnar skrifvarpanir</target>
@@ -2354,6 +2378,234 @@
           <target>Forskoða skrif. XDEMO er staðgengill: notaðu kóða úr ODBC.WriteMapping.List</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoða skrif. XDEMO er staðgengill: notaðu kóða úr ODBC.WriteMapping.List</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Contract ori - NamedType PreviewTitleTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 941268995 - NamedType 3278657619" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Resume a run. expectedCount is remainingCount of the run</source>
+          <target>Halda áfram með keyrslu. expectedCount er remainingCount keyrslunnar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Halda áfram með keyrslu. expectedCount er remainingCount keyrslunnar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Contract ori - NamedType ResumeTitleTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 941268995 - NamedType 4251293955" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the previewed rows. Use previewId and rowCount of your own preview</source>
+          <target>Senda forskoðuðu línurnar. Notaðu previewId og rowCount úr eigin forskoðun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Senda forskoðuðu línurnar. Notaðu previewId og rowCount úr eigin forskoðun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Contract ori - NamedType RunTitleTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 171727281" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.WriteRun.Get for that run, then ODBC.WriteRun.Resume or Check outcome on the run card.</source>
+          <target>Notaðu ODBC.WriteRun.Get fyrir þá keyrslu og síðan ODBC.WriteRun.Resume eða Athuga útkomu á keyrsluspjaldinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.WriteRun.Get fyrir þá keyrslu og síðan ODBC.WriteRun.Resume eða Athuga útkomu á keyrsluspjaldinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType BlockedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 2059381265" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The preview has %1 records and the row cap of the mapping is %2.</source>
+          <target>Forskoðunin er með %1 færslur og línuhámark vörpunarinnar er %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of records, %2 = row cap; is-IS=Forskoðunin er með %1 færslur og línuhámark vörpunarinnar er %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType CapErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3387894607" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Make a new preview with a narrower selection.</source>
+          <target>Gerðu nýja forskoðun með þrengra vali.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gerðu nýja forskoðun með þrengra vali.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType CapNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is no longer released in the version of the preview.</source>
+          <target>Vörpunin er ekki lengur útgefin í útgáfu forskoðunarinnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er ekki lengur útgefin í útgáfu forskoðunarinnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType ChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 1405325736" size-unit="char" translate="yes" xml:space="preserve">
+          <source>expectedCount is %1, but %2 rows would be sent. Nothing was sent.</source>
+          <target>expectedCount er %1 en %2 línur yrðu sendar. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = sent count, %2 = actual count; is-IS=expectedCount er %1 en %2 línur yrðu sendar. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType CountChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 1912196118" size-unit="char" translate="yes" xml:space="preserve">
+          <source>expectedCount is required for a write, also when Bifrost Setup does not require confirmation.</source>
+          <target>expectedCount er nauðsynlegt fyrir skrif, líka þegar Bifröst-uppsetningin krefst ekki staðfestingar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=expectedCount er nauðsynlegt fyrir skrif, líka þegar Bifröst-uppsetningin krefst ekki staðfestingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType CountMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 2465029968" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send expectedCount: rowCount from the preview, or remainingCount of the run.</source>
+          <target>Sendu expectedCount: rowCount úr forskoðuninni eða remainingCount keyrslunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu expectedCount: rowCount úr forskoðuninni eða remainingCount keyrslunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType CountNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 1559042574" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The preview is older than 30 minutes.</source>
+          <target>Forskoðunin er eldri en 30 mínútna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðunin er eldri en 30 mínútna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType ExpiredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3352172482" size-unit="char" translate="yes" xml:space="preserve">
+          <source>At least one batch failed or does not match the external table.</source>
+          <target>Að minnsta kosti einn bunki mistókst eða stemmir ekki við ytri töfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Að minnsta kosti einn bunki mistókst eða stemmir ekki við ytri töfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType FailedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 378471120" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.WriteRun.Get. Batches that failed or are in conflict need a person.</source>
+          <target>Notaðu ODBC.WriteRun.Get. Bunkar sem mistókust eða stangast á þurfa aðkomu manneskju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.WriteRun.Get. Bunkar sem mistókust eða stangast á þurfa aðkomu manneskju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType FailedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 535877491" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.Write.Preview to make a new preview.</source>
+          <target>Notaðu ODBC.Write.Preview til að gera nýja forskoðun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.Write.Preview til að gera nýja forskoðun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType NewPreviewNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 1869810331" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run has not been started, so there is nothing to resume.</source>
+          <target>Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType NotStartedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 812953645" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.Write.Run with previewId and expectedCount.</source>
+          <target>Notaðu ODBC.Write.Run með previewId og expectedCount.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.Write.Run með previewId og expectedCount.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType NotStartedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3553618805" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A write commits after every batch, so it cannot run with Omit Commit.</source>
+          <target>Skrif staðfesta eftir hvern bunka og því er ekki hægt að keyra þau með Omit Commit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrif staðfesta eftir hvern bunka og því er ekki hægt að keyra þau með Omit Commit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType OmitCommitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3948962227" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the call without Omit Commit. In a playbook, switch Commit After Step on.</source>
+          <target>Sendu kallið án Omit Commit. Í leikbók skaltu kveikja á Staðfesta eftir skref.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kallið án Omit Commit. Í leikbók skaltu kveikja á Staðfesta eftir skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType OmitCommitNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3446742484" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The preview was made by another user.</source>
+          <target>Annar notandi gerði forskoðunina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Annar notandi gerði forskoðunina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType OtherUserErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3587290894" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specify previewId as the ID from ODBC.Write.Preview.</source>
+          <target>Tilgreindu previewId sem kennið úr ODBC.Write.Preview.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreindu previewId sem kennið úr ODBC.Write.Preview.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType PreviewIdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 2259380741" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The preview does not exist.</source>
+          <target>Forskoðunin er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðunin er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType PreviewMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 2406043511" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator for read access, or let a user with that access do this.</source>
+          <target>Biddu kerfisstjóra um lesaðgang eða láttu notanda með þann aðgang gera þetta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um lesaðgang eða láttu notanda með þann aðgang gera þetta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType ReadNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 534126485" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write source %1 is set to Read only.</source>
+          <target>Skrifuppsprettan %1 er stillt á Eingöngu lestur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source code; is-IS=Skrifuppsprettan %1 er stillt á Eingöngu lestur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType ReadOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 953571733" size-unit="char" translate="yes" xml:space="preserve">
+          <source>expectedCount is %1, but %2 rows remain. Nothing was sent.</source>
+          <target>expectedCount er %1 en %2 línur eru eftir. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = sent count, %2 = remaining rows; is-IS=expectedCount er %1 en %2 línur eru eftir. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RemainingChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3150390933" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.WriteRun.Get and send expectedCount as remainingCount.</source>
+          <target>Notaðu ODBC.WriteRun.Get og sendu remainingCount sem expectedCount.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.WriteRun.Get og sendu remainingCount sem expectedCount.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RemainingNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3007363866" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call ODBC.WriteRun.Resume with expectedCount set to remainingCount.</source>
+          <target>Kallaðu á ODBC.WriteRun.Resume með expectedCount stillt á remainingCount.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu á ODBC.WriteRun.Resume með expectedCount stillt á remainingCount.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType ResumeNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3257608395" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specify runId as the ID of a write run.</source>
+          <target>Tilgreindu runId sem kenni skrifkeyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreindu runId sem kenni skrifkeyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RunIdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 4098578764" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write run does not exist.</source>
+          <target>Skrifkeyrslan er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrifkeyrslan er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType RunMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 2482555171" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A write cannot run while Bifrost setup mode is active.</source>
+          <target>Ekki er hægt að keyra skrif meðan uppsetningarhamur Bifröst er virkur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að keyra skrif meðan uppsetningarhamur Bifröst er virkur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType SetupModeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 4242502789" size-unit="char" translate="yes" xml:space="preserve">
+          <source>End setup mode and try again.</source>
+          <target>Ljúktu uppsetningarham og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ljúktu uppsetningarham og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType SetupModeNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 4281848628" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The write source of the preview is missing, blocked or not a write source.</source>
+          <target>Skrifuppsprettu forskoðunarinnar vantar, hún er lokuð eða er ekki skrifuppspretta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrifuppsprettu forskoðunarinnar vantar, hún er lokuð eða er ekki skrifuppspretta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType SourceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 301468710" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an ODBC administrator to check the write source.</source>
+          <target>Biddu ODBC-kerfisstjóra um að yfirfara skrifuppsprettuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu ODBC-kerfisstjóra um að yfirfara skrifuppsprettuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType SourceNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 205566512" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The preview has already been used.</source>
+          <target>Forskoðunin hefur þegar verið notuð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðunin hefur þegar verið notuð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType StartedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 4039269474" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use ODBC.WriteRun.Get with the same ID, or make a new preview.</source>
+          <target>Notaðu ODBC.WriteRun.Get með sama kenni eða gerðu nýja forskoðun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu ODBC.WriteRun.Get með sama kenni eða gerðu nýja forskoðun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType StartedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 734500968" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run stopped before all batches were confirmed.</source>
+          <target>Keyrslan stöðvaðist áður en allir bunkar voru staðfestir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan stöðvaðist áður en allir bunkar voru staðfestir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType StoppedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The outcome of at least one batch is not known.</source>
+          <target>Útkoma að minnsta kosti eins bunka er ekki þekkt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útkoma að minnsta kosti eins bunka er ekki þekkt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType UnknownErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3263739460 - NamedType 3507162328" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call ODBC.WriteRun.Resume after retryAfter, with expectedCount set to remainingCount.</source>
+          <target>Kallaðu á ODBC.WriteRun.Resume eftir retryAfter með expectedCount stillt á remainingCount.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu á ODBC.WriteRun.Resume eftir retryAfter með expectedCount stillt á remainingCount.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Exec ori - NamedType WaitingNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1011102359 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Returns the status of an ODBC write run and its batches.</source>
+          <target>Skilar stöðu ODBC-skrifkeyrslu og bunka hennar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skilar stöðu ODBC-skrifkeyrslu og bunka hennar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Get Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1011102359 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ODBC write run status, export status</source>
+          <target>staða ODBC-skrifkeyrslu, staða útflutnings</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=staða ODBC-skrifkeyrslu, staða útflutnings</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Get Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3447389554 - NamedType 2664078662" size-unit="char" translate="yes" xml:space="preserve">
           <source>The write source %1 needs a database alias.</source>
@@ -2595,11 +2847,47 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægðu færibreytuna. Sjá færibreyturnar í hjálp þessarar skeytategundar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Preview ori - NamedType UnknownParameterNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1190309950 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Settles the unknown batches of an ODBC write run and sends the rows that are missing.</source>
+          <target>Gerir upp óþekkta bunka ODBC-skrifkeyrslu og sendir þær línur sem vantar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gerir upp óþekkta bunka ODBC-skrifkeyrslu og sendir þær línur sem vantar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Resume Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1190309950 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>resume ODBC write, retry export</source>
+          <target>halda áfram með ODBC-skrif, reyna útflutning aftur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=halda áfram með ODBC-skrif, reyna útflutning aftur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Resume Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2790271350 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sends the rows of a preview to the external table of a released ODBC write mapping.</source>
+          <target>Sendir línur forskoðunar í ytri töflu útgefinnar ODBC-skrifvörpunar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendir línur forskoðunar í ytri töflu útgefinnar ODBC-skrifvörpunar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Run Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2790271350 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>run ODBC write, export rows, send preview</source>
+          <target>keyra ODBC-skrif, flytja út línur, senda forskoðun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keyra ODBC-skrif, flytja út línur, senda forskoðun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Run Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3279972856 - NamedType 3621259247" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run %1 on the same external table is still being sent or has a batch without a known outcome. Check its outcome or resume it first.</source>
+          <target>Keyrslan %1 á sömu ytri töflu er enn í sendingu eða á bunka án þekktrar útkomu. Athugaðu útkomu hennar eða haltu henni áfram fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = run ID; is-IS=Keyrslan %1 á sömu ytri töflu er enn í sendingu eða á bunka án þekktrar útkomu. Athugaðu útkomu hennar eða haltu henni áfram fyrst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Run Mgt ori - NamedType BlockedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3279972856 - NamedType 1869810331" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run has not been started, so there is nothing to resume.</source>
           <target>Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Run Mgt ori - NamedType NotStartedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3279972856 - NamedType 2482555171" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing can be sent while Bifrost setup mode is active.</source>
+          <target>Ekkert er hægt að senda meðan uppsetningarhamur Bifröst er virkur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert er hægt að senda meðan uppsetningarhamur Bifröst er virkur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Write Run Mgt ori - NamedType SetupModeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3279972856 - NamedType 205566512" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run has already been started. Use Resume.</source>
@@ -2974,9 +3262,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Inline Result Limit (KB) - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 865398282 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies that the source can only be read. Statements that change data are refused.</source>
-          <target>Tilgreinir að aðeins sé hægt að lesa uppsprettuna. Skipunum sem breyta gögnum er hafnað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að aðeins sé hægt að lesa uppsprettuna. Skipunum sem breyta gögnum er hafnað.</note>
+          <source>Specifies that the AL API refuses statements that change data. Writes through released mappings are controlled by Purpose and Writes enabled.</source>
+          <target>Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Skrifum um útgefnar varpanir er stýrt með Tilgangi og Skrif virk.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Skrifum um útgefnar varpanir er stýrt með Tilgangi og Skrif virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Source Card ori - Control Read Only - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 4203541481 - Control 3942966084 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">

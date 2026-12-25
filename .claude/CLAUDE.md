@@ -10,7 +10,7 @@ Origo / AppSource
 Origo.Bifrost.ODBC (tests: Origo.Bifrost.ODBC.Test)
 
 ## Object ID Range
-App:   73741260-73741299 (top of Public 6, ranges artifact, Gunnar 03.12.2026, moved to the top of the block 04.12.2026; moved from 10035485-10035534, which now belongs to Orchestrator)
+App:   73741220-73741299 (one range of 80 IDs, Architect 24.12.2026, #129; before that 73741260-73741299, top of Public 6, ranges artifact, Gunnar 03.12.2026, moved to the top of the block 04.12.2026; moved from 10035485-10035534, which now belongs to Orchestrator)
 Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 
 | Type | ID | Name |
@@ -81,7 +81,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Table | 73741264 | ODBC Write Batch ori (filled by ODBC Write Ledger ori, #127) |
 | Table | 73741265 | ODBC Write Batch Record ori (filled by ODBC Write Ledger ori, #127) |
 | Page | 73741261 | ODBC Write Mappings ori |
-| Page | 73741262 | ODBC Write Mapping Card ori (Release is hidden until #129) |
+| Page | 73741262 | ODBC Write Mapping Card ori |
 | Page | 73741263 | ODBC Write Mapping Fields ori |
 | Permission set | 73741266 | BIFROST ODBCWrt ori |
 | Codeunit | 73741267 | ODBC Mapping Guard ori (back to Draft; closes the tables for Data.Records.Set) |
@@ -104,6 +104,12 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741294 | ODBC Write Contract ori (#128) |
 | Codeunit | 73741295 | ODBC Write Preview ori (#128) |
 | Test codeunit | 98183 | ODBC Write Preview Tst ori (#128) |
+| Codeunit | 73741256 | ODBC Write Run Impl ori (#129) |
+| Codeunit | 73741257 | ODBC Write Get Impl ori (#129) |
+| Codeunit | 73741258 | ODBC Write Resume Impl ori (#129) |
+| Codeunit | 73741259 | ODBC Write Exec ori (#129) |
+| Test codeunit | 98184 | ODBC Write Message Tst ori (#129) |
+| Test codeunit | 98185 | ODBC Write Exec Probe ori (#129) |
 | Test page | 98180 | ODBC Write Fixture Setup ori (#128) |
 | Test codeunit | 98181 | ODBC Write Batches Tst ori (#126) |
 | Test table | 98180 | ODBC Write Fixture ori (#126) |
@@ -140,8 +146,10 @@ Every new object is added to this table in the same PR.
   Windows service using the ODBC driver manager) over **Azure Relay** hybrid connections; large results through Azure Blob.
 - BC never opens a database connection itself. Connection strings / DSNs are stored in IsolatedStorage and sent
   AES-encrypted end to end; they never appear in a response, log or help text.
-- **Read-only for agents.** Message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get`, `ODBC.Query.Run`.
-  There is **no write message type**. `Execute` exists only as an AL API for PTEs and migration code, refused on sources
+- Agents read freely within the source limits. They write only through a released write mapping. Never add a message type that accepts SQL, a table or a column for a write, or one that deletes.
+  Read types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get`, `ODBC.Query.Run`. Write path types:
+  `ODBC.WriteMapping.List`, `ODBC.Write.Preview`, `ODBC.Write.Run`, `ODBC.WriteRun.Get`, `ODBC.WriteRun.Resume`.
+  `Execute` exists only as an AL API for PTEs and migration code, refused on sources
   marked Read Only (the default).
 - Reference implementation of the relay/AES/blob transport: Origo Data Migration (ADO BC-PTE-DataMigration,
   `app/src/General/SQL Sync`). Rewrite to Bifröst standards; never copy-paste.

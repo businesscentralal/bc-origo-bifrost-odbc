@@ -457,7 +457,7 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Mapping.Get(Lib.MappingCode());
         Card.OpenEdit();
         Card.GoToRecord(Mapping);
-        Assert.IsFalse(Card.ReleaseMapping.Visible(), 'Release is hidden');
+        Assert.IsTrue(Card.ReleaseMapping.Visible(), 'Release is shown');
         Assert.IsTrue(Card.CheckMapping.Visible(), 'Check mapping is shown');
         Card.CheckMapping.Invoke();
         Assert.IsFalse(LastMessage.Contains('BifrostRunId'), LastMessage);

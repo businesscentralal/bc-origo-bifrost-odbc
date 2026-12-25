@@ -14,7 +14,7 @@ before pushing; do not disable the guard or exclude generated workflows from fut
 ## Product scope
 
 Read the epic businesscentralal/bifrost-support#36 and `.claude/CLAUDE.md` before designing anything.
-Agents get read-only access only: never add a message type that writes to an ODBC source.
+Agents read freely within the source limits. They write only through a released write mapping. Never add a message type that accepts SQL, a table or a column for a write, or one that deletes.
 
 ## Worker end-to-end SQL tests
 

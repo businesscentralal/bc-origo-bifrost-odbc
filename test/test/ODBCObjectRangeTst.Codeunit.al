@@ -5,7 +5,7 @@ using System.TestLibraries.Utilities;
 
 /// <summary>
 /// Guards the Bifrost ODBC object ID range (issue #26, AC1): every object that the installed
-/// Bifrost ODBC app declares must lie inside 73741260–73741299, the block allocated on the object
+/// Bifrost ODBC app declares must lie inside 73741220–73741299, the block allocated on the object
 /// ID ranges artifact (Gunnar 03.12.2026, moved to the top of Public 6 on 04.12.2026). The check reads
 /// the runtime object catalogue for every numbered object type (the same types as tools/check-object-ids.sh), and it runs in the
 /// normal CI test suite without a separate workflow step.
@@ -31,7 +31,7 @@ codeunit 98105 "ODBC Object Range Tst ori"
         LastId: Integer;
     begin
         // [GIVEN] The installed Bifrost ODBC app and its allocated range
-        FirstId := 73741260;
+        FirstId := 73741220;
         LastId := 73741299;
         AppObject.SetRange("App ID", GetAppUnderTestId());
         // Interfaces and profiles carry no declared ID; the runtime gives interfaces a name hash.
