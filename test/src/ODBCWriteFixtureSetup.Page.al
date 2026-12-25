@@ -39,8 +39,20 @@ page 98180 "ODBC Write Fixture Setup ori"
 
                 trigger OnAction()
                 begin
-                    Create();
+                    Create('mcp-write');
                     ResultText := 'Released XM125';
+                end;
+            }
+            action(CreateLostMapping)
+            {
+                Caption = 'Create mapping with lost answers', Locked = true;
+                Image = New;
+                ToolTip = 'Creates the same mapping on a source whose writes get no answer back.', Locked = true;
+
+                trigger OnAction()
+                begin
+                    Create('mcp-lost');
+                    ResultText := 'Released XM125 with lost answers';
                 end;
             }
             action(RemoveMapping)
@@ -59,6 +71,7 @@ page 98180 "ODBC Write Fixture Setup ori"
         area(Promoted)
         {
             actionref(CreateMapping_Promoted; CreateMapping) { }
+            actionref(CreateLostMapping_Promoted; CreateLostMapping) { }
             actionref(RemoveMapping_Promoted; RemoveMapping) { }
         }
     }
@@ -68,8 +81,9 @@ page 98180 "ODBC Write Fixture Setup ori"
         ResultText: Text;
         PrefixTok: Label 'XB128', Locked = true;
 
-    local procedure Create()
+    local procedure Create(Alias: Text[100])
     var
+        Source: Record "ODBC Source ori";
         Customer: Record Customer;
         Filtered: Record Customer;
         Mapping: Record "ODBC Write Mapping ori";
@@ -79,6 +93,12 @@ page 98180 "ODBC Write Fixture Setup ori"
     begin
         Remove();
         Lib.CreateFixture();
+        Source.Get(Lib.SourceCode());
+        Source."Database Alias" := Alias;
+        Source."Read Only" := false;
+        Source.Modify(true);
+        Source.Validate("Writes Enabled", true);
+        Source.Modify(true);
         for Index := 1 to 3 do begin
             Customer.Init();
             Customer."No." := PrefixTok + '-' + Format(Index);
@@ -101,12 +121,15 @@ page 98180 "ODBC Write Fixture Setup ori"
         Customer: Record Customer;
         WriteRun: Record "ODBC Write Run ori";
         BatchRecord: Record "ODBC Write Batch Record ori";
+        Batch: Record "ODBC Write Batch ori";
     begin
         WriteRun.SetRange("Mapping Code", Lib.MappingCode());
         if WriteRun.FindSet() then
             repeat
                 BatchRecord.SetRange("Run ID", WriteRun."Run ID");
                 BatchRecord.DeleteAll();
+                Batch.SetRange("Run ID", WriteRun."Run ID");
+                Batch.DeleteAll();
             until WriteRun.Next() = 0;
         WriteRun.DeleteAll();
         Customer.SetFilter("No.", PrefixTok + '*');

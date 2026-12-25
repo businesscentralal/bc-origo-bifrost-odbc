@@ -151,6 +151,20 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                         Response.Add('blobDecoding', 'disabled for non-NAV/BC database');
             exit;
         end;
+        // Issue 129, MCP and playbook checks: each call is a session of its own, so the replies of a write cannot be set.
+        // The alias of the fixture source chooses them: every batch holds three rows, and mcp-lost gets no answer back.
+        if Source."Database Alias" in ['mcp-write', 'mcp-lost'] then begin
+            if Operation = 'Execute' then begin
+                if Source."Database Alias" = 'mcp-lost' then
+                    Error('Simulated lost answer');
+                Response.ReadFrom('{"affectedRows":3}');
+                exit;
+            end;
+            if Request.GetText('query').Contains('COUNT(*)') then begin
+                Response.ReadFrom('{"rows":[{"row_count":3}]}');
+                exit;
+            end;
+        end;
         if RepliesByRequest.Count() > 0 then
             if FindReplyFor(Operation, Request.GetText('query'), Response) then
                 exit;
