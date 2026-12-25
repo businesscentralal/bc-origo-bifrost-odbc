@@ -782,8 +782,18 @@ codeunit 73741291 "ODBC Message Handler ori"
         exit(Quote + Value.Replace(Quote, Quote + Quote) + Quote);
     end;
 
+    // Issue 137: one exit for every answer and refusal, so a held ODBC-0001 is always sent once and the hold never outlives the call.
+    // An error leaves before this line; the failure branch in Execute closes the hold for it.
     [TryFunction]
     local procedure TryExecute(MessageType: Enum "Message Type ori"; Source: Record "ODBC Source ori"; Request: JsonObject; var Response: JsonObject; var StageRequested: Boolean)
+    var
+        Client: Codeunit "ODBC Client ori";
+    begin
+        BuildResponse(MessageType, Source, Request, Response, StageRequested);
+        Client.EmitDeferredCall();
+    end;
+
+    local procedure BuildResponse(MessageType: Enum "Message Type ori"; Source: Record "ODBC Source ori"; Request: JsonObject; var Response: JsonObject; var StageRequested: Boolean)
     var
         Client: Codeunit "ODBC Client ori";
         DatabaseInfo: Codeunit "ODBC Database Info ori";
@@ -875,7 +885,6 @@ codeunit 73741291 "ODBC Message Handler ori"
                     // Issue 70: check the scan-work budget before any redaction work.
                     Secrets.EnsureFingerprints(Source);
                     if QueryOverLimit(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) then begin
-                        Client.EmitDeferredCall();
                         Response.Add(ScanBudgetMarkerTok, ScanWorkExceeded);
                         exit;
                     end;
@@ -910,7 +919,6 @@ codeunit 73741291 "ODBC Message Handler ori"
         end;
         if Response.Contains('databaseInfo') then
             DatabaseInfo.Validate(Response.GetObject('databaseInfo'));
-        Client.EmitDeferredCall();
     end;
 
     local procedure Refuse(var Argument: Record "Message Argument ori"; ErrorCode: Enum "Bifrost Error Code ori"; Parameter: Text; Message: Text; NextStep: Text)
