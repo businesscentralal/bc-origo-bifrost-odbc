@@ -165,3 +165,57 @@ The PR **Current state** comment records:
 - Web Client screenshots of the setup in English and Icelandic if the UI changed, with no secret, connection string or key visible.
 
 Never include a secret, a connection string, a SAS token or the contents of the settings file in the evidence.
+
+## 9. Live test of the write path (#130)
+
+The test app holds the harness: page **ODBC Live Harness** (search for it in the Web Client). It needs the test app of
+the same version as the product app. A **mock** run (**Live run** off) answers every external call itself. It proves the
+harness, not the design. No test codeunit makes a live call.
+
+### Before the start (database administrator)
+
+Create three tables. Table B is the one that the write login may not write to.
+
+```sql
+CREATE TABLE dbo.w8_a  (KeyNo nvarchar(20) NOT NULL PRIMARY KEY, Name nvarchar(100) NULL, IntValue int NULL,
+    DecValue decimal(38,20) NULL, DateValue date NULL, GuidValue uniqueidentifier NULL, EmptyValue datetime2(7) NULL,
+    BifrostRunId uniqueidentifier NULL, BifrostBatchNo int NULL);
+SELECT * INTO dbo.w8_a2 FROM dbo.w8_a WHERE 1 = 0;
+ALTER TABLE dbo.w8_a2 ADD PRIMARY KEY (KeyNo);
+SELECT * INTO dbo.w8_b FROM dbo.w8_a WHERE 1 = 0;
+ALTER TABLE dbo.w8_b ADD PRIMARY KEY (KeyNo);
+```
+
+| Alias (planned name) | Login rights |
+|---|---|
+| `w8-write` and `w8-write-odbc` | `SELECT`, `INSERT`, `UPDATE` on `w8_a` and `w8_a2`; `SELECT` on `w8_b`; no write on `w8_b` |
+| `w8-read` | `SELECT` only, on all three tables. The harness cannot prove this; the administrator confirms it |
+
+For case 5, make two sources by hand on version 28.0.0, one with **Read only** set and one with it cleared, and then
+upgrade. Their codes are inputs.
+
+### Run
+
+1. Fill in the inputs: **Live run**, the standing relay connection (its code must not start with `XW8`; the harness never
+   changes it), the three aliases, the schema, the three tables, the two old sources, the ODBC commit and the agent
+   version. None has a default in a live run.
+2. **Prepare** creates 1,000 synthetic customers, the sources and the results. All test records start with `XW8`. It
+   refuses to run while such records exist.
+3. Set the agent encryption key on each of the sources `XW8W`, `XW8O`, `XW8L` and `XW8R` with **Set agent encryption
+   key** on the source card. The harness never reads or copies a key.
+4. **Start** checks the inputs, the keys, the connections and the mappings before it sends test data. It then runs
+   cases 1, 3, 4, 5 and checks a and b.
+5. Stop the agent, choose **Send case 2**, then start the agent again.
+6. After the outcome wait of the source (15 minutes by default), choose **Continue**. This settles cases 2 and 4. You can
+   close the page and do this in a later session.
+7. **Export results** downloads the table for #130 and section 8 of `docs/design/odbc-write-path.md`.
+
+In case 3 the harness sets its own Confirmed batch back to Not Written and sends it again, because the send code refuses a
+Confirmed batch. The result says so.
+
+### Clean up
+
+When all seven results are Pass or Fail, the harness removes its test records by itself. After a failure choose
+**Clean up**. It shows one count for each type, and each must be 0. Removing a source also removes its key. Results stay
+until **Clear results**. The harness deletes nothing in the external database: drop the three tables after the results
+have been read.

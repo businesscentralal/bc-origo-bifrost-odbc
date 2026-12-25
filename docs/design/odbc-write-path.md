@@ -452,6 +452,20 @@ The playbook behaviour in section 9 is part of W6 and W7, limited to existing ID
 story and it is not an Orchestrator change. Projecting collected objects into an ID array is outside this first version.
 A sample playbook asset waits until W8 has shown that the ledger holds.
 
+### Live test results (W8, #130)
+
+Filled in from **Export results** of the harness (#141, `docs/WORKER-E2E-TESTING.md` section 9).
+
+| Case | Outcome | Date | Mock or live | ODBC commit | Agent version | Alias | Run ID | Batch states | Rows selected | Total before / after | Run and batch rows before / after | Keys and values |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1: answer lost after the commit | | | | | | | | | | | | |
+| 2: agent stopped before the commit | | | | | | | | | | | | |
+| 3: same batch sent twice | | | | | | | | | | | | |
+| 4: write login refused on table B | | | | | | | | | | | | |
+| 5: source from 28.0.0 cannot write | | | | | | | | | | | | |
+| a: all value types through the second alias | | | | | | | | | | | | |
+| b: 1,000 rows to table A2 | | | | | | | | | | | | |
+
 ## 9. Orchestrator, playbooks and Copy Table
 
 Read on 22.12.2026 from Orchestrator `5d7ea8e` and from the two app manifests (`app/app.json` in each repository).

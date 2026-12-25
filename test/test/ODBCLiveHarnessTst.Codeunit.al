@@ -1,0 +1,243 @@
+namespace Origo.Bifrost.ODBC.Test;
+
+using Microsoft.Sales.Customer;
+using Origo.Bifrost.ODBC;
+using System.TestLibraries.Security.AccessControl;
+using System.TestLibraries.Utilities;
+
+/// <summary>Issue 141: the live test harness on the mock transport. No test makes a live call.</summary>
+codeunit 98193 "ODBC Live Harness Tst ori"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Harness: Codeunit "ODBC Live Harness ori";
+        Mock: Codeunit "ODBC Mock Transport ori";
+        ClientTypeStub: Codeunit "ODBC Client Type Stub ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Assert: Codeunit "Library Assert";
+
+    [Test]
+    procedure AC3_AC5_SevenCasesPassAndCleanupLeavesZero()
+    var
+        Result: Record "ODBC Live Result ori";
+        CaseNo: Integer;
+    begin
+        Initialize();
+        Harness.Prepare();
+        ClientTypeStub.SetClientType(ClientType::Web);
+        BindSubscription(ClientTypeStub);
+        Harness.RunAll();
+        Harness.RunCase(2);
+        Assert.AreEqual(2, CountOutcome(Result.Outcome::Waiting), 'Cases 2 and 4 wait');
+        Harness.ContinueWaiting();
+        UnbindSubscription(ClientTypeStub);
+        for CaseNo := 1 to 7 do begin
+            Result.Get(CaseNo);
+            Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Description + ': ' + Result.Note + ' ' + Result."Batch States" + ' ' + Result.Comparison);
+            Assert.AreEqual('mock', Result.Mode, 'Mode');
+            Assert.AreEqual('not applicable (mock)', Result."Agent Version", 'Agent version');
+        end;
+        AssertClean();
+        Assert.IsTrue(Harness.ExportText().Contains('| b: 1,000 rows to table A2 | Pass |'), 'Export');
+    end;
+
+    [Test]
+    procedure AC1_LostAnswerStatesAndOneSend()
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Initialize();
+        StartHarness();
+        Harness.RunCase(1);
+        Result.Get(1);
+        Assert.AreEqual('Unknown -> Confirmed, sends 1', Result."Batch States", Result.Note);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC2_SameBatchTwiceIsResetByTheHarness()
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Initialize();
+        StartHarness();
+        Harness.RunCase(3);
+        Result.Get(3);
+        Assert.AreEqual('Confirmed -> Not Written (reset by the harness) -> Confirmed, sends 2', Result."Batch States", Result.Note);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC4_Case2NotWrittenThenConfirmed()
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Initialize();
+        StartHarness();
+        Harness.RunCase(2);
+        Result.Get(2);
+        Assert.AreEqual(Format(Result.Outcome::Waiting), Format(Result.Outcome), Result.Note);
+        Harness.ContinueWaiting();
+        Result.Get(2);
+        Assert.AreEqual('Unknown -> Not Written -> Confirmed, sends 2', Result."Batch States", Result.Note);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC4_Case4NeverConfirmed()
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Initialize();
+        StartHarness();
+        Harness.RunCase(4);
+        Harness.ContinueWaiting();
+        Result.Get(4);
+        Assert.AreEqual('Unknown -> Not Written', Result."Batch States", Result.Note);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC4_Case5OldSourcesRefused()
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Initialize();
+        StartHarness();
+        Harness.RunCase(5);
+        Result.Get(5);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        Assert.IsTrue(Result.Note.Contains('XW8P: refused. XW8Q: refused.'), Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC3_FailedCaseKeepsDataUntilCleanup()
+    var
+        Result: Record "ODBC Live Result ori";
+        Customer: Record Customer;
+    begin
+        Initialize();
+        StartHarness();
+        // The records of case 1 are gone, so the case fails with an error.
+        Customer.Get('XW810001');
+        Customer.Delete(false);
+        Harness.RunCase(1);
+        Result.Get(1);
+        Assert.AreEqual(Format(Result.Outcome::Fail), Format(Result.Outcome), Result.Note);
+        asserterror Harness.Prepare();
+        Assert.ExpectedError('exist from an earlier run');
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC5_InputsAndKeysAreRequired()
+    var
+        Setup: Record "ODBC Live Setup ori";
+        Source: Record "ODBC Source ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+    begin
+        Initialize();
+        Harness.GetSetup();
+        Commit();
+        Setup.Get('');
+        Setup."Live Run" := true;
+        Setup.Modify();
+        asserterror Harness.Prepare();
+        Assert.ExpectedError('Fill in the field Relay connection code.');
+        Setup.Get('');
+        Setup."Live Run" := false;
+        Setup."Read Alias" := 'W8-WRITE';
+        Setup."Write Alias" := 'w8-write';
+        Setup.Modify();
+        asserterror Harness.Prepare();
+        Assert.ExpectedError('The read alias must differ');
+        asserterror Harness.RunCase(1);
+        Assert.ExpectedError('Choose Start first.');
+        Initialize();
+        Harness.Prepare();
+        Source.Get('XW8O');
+        SecretMgt.DeleteSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::EnvelopeKey);
+        Commit();
+        asserterror Harness.Start();
+        Assert.ExpectedError('XW8O has no agent encryption key');
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC1_TransportRefusesOtherSourcesAndRunsRestricted()
+    var
+        Source: Record "ODBC Source ori";
+        Client: Codeunit "ODBC Client ori";
+        LostAnswer: Codeunit "ODBC Lost Answer ori";
+        Parameters: JsonArray;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        Mock.Reset();
+        Source.Code := 'OTHER';
+        Source.Transport := Source.Transport::"Harness Lost Mock";
+        asserterror LostAnswer.Send(Source, 'Execute', Request, Response);
+        Assert.ExpectedError('serves only sources of the live test harness');
+        Assert.AreEqual(0, Mock.GetRequest(Request), 'Nothing sent');
+        StartHarness();
+        Mock.Reset();
+        Mock.SetReplyFor('MERGE INTO', '{"affectedRows":1}');
+        Commit();
+        LowerPermissions.SetExactPermissionSet('BIFROST ODBCWrt ori');
+        LowerPermissions.AddPermissionSet('ODBC Write Test ori');
+        asserterror Client.Execute('XW8L', 'MERGE INTO [dbo].[w8_a] AS t', Parameters);
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(LostAnswer.WasDropped(), 'The answer arrived and was thrown away: ' + GetLastErrorText());
+        AssertCleanAfterCleanup();
+    end;
+
+    local procedure Initialize()
+    var
+        Setup: Record "ODBC Live Setup ori";
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        // A failed test leaves the stub bound.
+        if UnbindSubscription(ClientTypeStub) then;
+        Mock.Reset();
+        Harness.Cleanup();
+        Harness.ClearResults();
+        Setup.DeleteAll();
+        Commit();
+    end;
+
+    local procedure StartHarness()
+    begin
+        Harness.Prepare();
+        ClientTypeStub.SetClientType(ClientType::Web);
+        BindSubscription(ClientTypeStub);
+        Harness.Start();
+        UnbindSubscription(ClientTypeStub);
+    end;
+
+    local procedure CountOutcome(Outcome: Option): Integer
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Result.SetRange(Outcome, Outcome);
+        exit(Result.Count());
+    end;
+
+    local procedure AssertCleanAfterCleanup()
+    begin
+        Harness.Cleanup();
+        AssertClean();
+    end;
+
+    local procedure AssertClean()
+    begin
+        Assert.AreEqual('customers 0, sources 0, mappings 0, mapping fields 0, runs 0, batches 0, batch records 0, relay connections 0', Harness.CountText(), 'Test records');
+    end;
+}

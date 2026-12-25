@@ -110,6 +110,14 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741259 | ODBC Write Exec ori (#129) |
 | Test codeunit | 98184 | ODBC Write Message Tst ori (#129) |
 | Test codeunit | 98185 | ODBC Write Exec Probe ori (#129) |
+| Test codeunit | 98186 | ODBC Lost Answer ori (#141) |
+| Test enum extension | 98187 | ODBC Lost Answer ori (#141, values 98186 and 98187) |
+| Test table | 98188 | ODBC Live Setup ori (#141) |
+| Test table | 98189 | ODBC Live Result ori (#141) |
+| Test codeunit | 98191 | ODBC Live Harness ori (#141) |
+| Test page | 98192 | ODBC Live Harness ori (#141) |
+| Test codeunit | 98193 | ODBC Live Harness Tst ori (#141) |
+| Test page | 98195 | ODBC Live Results ori (#141) |
 | Test page | 98180 | ODBC Write Fixture Setup ori (#128) |
 | Test codeunit | 98181 | ODBC Write Batches Tst ori (#126) |
 | Test table | 98180 | ODBC Write Fixture ori (#126) |
