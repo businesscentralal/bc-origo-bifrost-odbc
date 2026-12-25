@@ -456,15 +456,15 @@ A sample playbook asset waits until W8 has shown that the ledger holds.
 
 Filled in from **Export results** of the harness (#141, `docs/WORKER-E2E-TESTING.md` section 9).
 
-| Case | Outcome | Date | Mock or live | ODBC commit | Agent version | Alias | Run ID | Batch states | Rows selected | Total before / after | Run and batch rows before / after | Keys and values |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1: answer lost after the commit | | | | | | | | | | | | |
-| 2: agent stopped before the commit | | | | | | | | | | | | |
-| 3: same batch sent twice | | | | | | | | | | | | |
-| 4: write login refused on table B | | | | | | | | | | | | |
-| 5: source from 28.0.0 cannot write | | | | | | | | | | | | |
-| a: all value types through the second alias | | | | | | | | | | | | |
-| b: 1,000 rows to table A2 | | | | | | | | | | | | |
+| Case | Outcome | Date | Mock or live | ODBC commit | App version | Agent version | Alias | Run ID | Batch states | Rows selected | Total before | Total after | Run rows before | Run rows after | Keys and values | Duration | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1: answer lost after the commit | | | | | | | | | | | | | | | | | |
+| 2: agent stopped before the commit | | | | | | | | | | | | | | | | | |
+| 3: same batch sent twice | | | | | | | | | | | | | | | | | |
+| 4: write login refused on table B | | | | | | | | | | | | | | | | | |
+| 5: source from 28.0.0 cannot write | | | | | | | | | | | | | | | | | |
+| a: all value types through the second alias | | | | | | | | | | | | | | | | | |
+| b: 1,000 rows to table A2 | | | | | | | | | | | | | | | | | |
 
 ## 9. Orchestrator, playbooks and Copy Table
 

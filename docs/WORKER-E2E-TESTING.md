@@ -205,7 +205,9 @@ upgrade. Their codes are inputs.
    key** on the source card. The harness never reads or copies a key.
 4. **Start** checks the inputs, the keys, the connections and the mappings before it sends test data. It then runs
    cases 1, 3, 4, 5 and checks a and b.
-5. Stop the agent, choose **Send case 2**, then start the agent again.
+5. With the agent running, choose **Send case 2**. The harness creates the run, counts the external rows and then asks you
+   to stop the agent. Stop it, answer **Yes**, and start the agent again after the send. **No** sends nothing; choose
+   **Send case 2** again later.
 6. After the outcome wait of the source (15 minutes by default), choose **Continue**. This settles cases 2 and 4. You can
    close the page and do this in a later session.
 7. **Export results** downloads the table for #130 and section 8 of `docs/design/odbc-write-path.md`.
@@ -215,7 +217,8 @@ Confirmed batch. The result says so.
 
 ### Clean up
 
-When all seven results are Pass or Fail, the harness removes its test records by itself. After a failure choose
+When all seven results are Pass, the harness removes its test records by itself. After a failure choose
 **Clean up**. It shows one count for each type, and each must be 0. Removing a source also removes its key. Results stay
-until **Clear results**. The harness deletes nothing in the external database: drop the three tables after the results
+until **Clear results**, and
+**Prepare** refuses while tested results exist. The harness deletes nothing in the external database: drop the three tables after the results
 have been read.

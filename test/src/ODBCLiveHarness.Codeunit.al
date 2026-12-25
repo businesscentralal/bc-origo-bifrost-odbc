@@ -45,6 +45,10 @@ codeunit 98191 "ODBC Live Harness ori"
         AliasErr: Label 'The read alias must differ from both write aliases.', Locked = true;
         KeyErr: Label 'The source %1 has no agent encryption key. Set it on the source card.', Comment = '%1 = source code', Locked = true;
         WaitingTok: Label 'Wait until the outcome wait of the source has passed, then choose Continue.', Locked = true;
+        StopAgentQst: Label 'The run and the counts before it are stored. Stop the agent now, then choose Yes to send. Has the agent stopped?', Locked = true;
+        NotSentTok: Label 'Not sent. Choose Send case 2 again.', Locked = true;
+        NoOutcomeTok: Label 'The outcome check gave no answer. Choose Continue again.', Locked = true;
+        ResultsExistErr: Label 'Results of an earlier run exist. Export them and choose Clear results first.', Locked = true;
 
     trigger OnRun()
     begin
@@ -81,6 +85,7 @@ codeunit 98191 "ODBC Live Harness ori"
         GetSetup();
         if HasTestRecords() then
             Error(LeftoverErr, CountText());
+        AssertNoTestedResults();
         if not Setup."Live Run" then
             SetMockInputs();
         CheckInputs();
@@ -196,7 +201,9 @@ codeunit 98191 "ODBC Live Harness ori"
         Commit();
         if not Codeunit.Run(Codeunit::"ODBC Live Harness ori", Result) then begin
             Result.Get(CaseNo);
-            Result.Outcome := Result.Outcome::Fail;
+            // A waiting case whose batch is still without an outcome can be continued again.
+            if not StillUnknown(Result) then
+                Result.Outcome := Result.Outcome::Fail;
             Result.Note := CopyStr(GetLastErrorText(), 1, MaxStrLen(Result.Note));
             Result."Tested At" := CurrentDateTime();
             Result.Modify();
@@ -204,11 +211,23 @@ codeunit 98191 "ODBC Live Harness ori"
         Commit();
     end;
 
+    local procedure StillUnknown(Result: Record "ODBC Live Result ori"): Boolean
+    var
+        Batch: Record "ODBC Write Batch ori";
+    begin
+        if Result.Outcome <> Result.Outcome::Waiting then
+            exit(false);
+        if not Batch.Get(Result."Run ID", 1) then
+            exit(false);
+        exit(Batch.Status = Batch.Status::Unknown);
+    end;
+
+    // A failed case keeps the test records, so that it can be looked at before Clean up.
     local procedure CleanupWhenDone()
     var
         Result: Record "ODBC Live Result ori";
     begin
-        Result.SetFilter(Outcome, '%1|%2', Result.Outcome::"Not run", Result.Outcome::Waiting);
+        Result.SetFilter(Outcome, '%1|%2|%3', Result.Outcome::"Not run", Result.Outcome::Waiting, Result.Outcome::Fail);
         if Result.IsEmpty() then
             Cleanup();
     end;
@@ -247,7 +266,16 @@ codeunit 98191 "ODBC Live Harness ori"
         SystemIds: List of [Guid];
         RunId: Guid;
     begin
-        RunId := PrepareRun(Result, MappingCode, FirstCustomer, 3, SystemIds);
+        // The run and the counts before it need the agent. A run that was not sent is used again.
+        RunId := Result."Run ID";
+        if IsNullGuid(RunId) then
+            RunId := PrepareRun(Result, MappingCode, FirstCustomer, 3, SystemIds);
+        // Case 2 only: the operator stops the agent now, after the counts and before the send.
+        if Setup."Live Run" and not Denied then
+            if not Confirm(StopAgentQst, false) then begin
+                Result.Note := NotSentTok;
+                exit;
+            end;
         if not Setup."Live Run" then
             if Denied then
                 Mock.FailRelay(true, 500)
@@ -295,12 +323,19 @@ codeunit 98191 "ODBC Live Harness ori"
         RunMgt.CheckOutcome(Result."Run ID");
         Batch.Get(Result."Run ID", 1);
         Checked := Batch.Status;
+        if Checked = Checked::Unknown then begin
+            Result.Note := NoOutcomeTok;
+            exit;
+        end;
         Result."Batch States" := CopyStr(Result."Batch States" + ' -> ' + StateName(Checked), 1, MaxStrLen(Result."Batch States"));
         if Result."Case No." = 4 then begin
             Rows := CountAfter(Result, TableName, Result."Run ID", 0, 0);
             Result.Comparison := 'no rows to compare';
             SetOutcome(Result, (Checked = Checked::"Not Written") and (Rows = 0));
-            Result.Note := 'The write login is refused: never Confirmed.';
+            if Result.Outcome = Result.Outcome::Pass then
+                Result.Note := 'The write login is refused: never Confirmed.'
+            else
+                Result.Note := '';
             exit;
         end;
         // Case 2: the agent is running again, and Resume sends the batch once.
@@ -916,6 +951,16 @@ codeunit 98191 "ODBC Live Harness ori"
     begin
         if Value = '' then
             Error(InputErr, Caption);
+    end;
+
+    // Results are kept until Clear results.
+    local procedure AssertNoTestedResults()
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Result.SetFilter(Outcome, '%1|%2', Result.Outcome::Pass, Result.Outcome::Fail);
+        if not Result.IsEmpty() then
+            Error(ResultsExistErr);
     end;
 
     local procedure ResetResults()

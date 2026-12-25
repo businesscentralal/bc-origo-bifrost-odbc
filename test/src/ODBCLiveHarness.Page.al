@@ -81,7 +81,7 @@ page 98192 "ODBC Live Harness ori"
             {
                 Caption = 'Send case 2', Locked = true;
                 Image = SendTo;
-                ToolTip = 'In a live run, stop the agent first. Start it again before you choose Continue.', Locked = true;
+                ToolTip = 'In a live run, asks you to stop the agent before the batch is sent. Start it again before you choose Continue.', Locked = true;
 
                 trigger OnAction()
                 begin

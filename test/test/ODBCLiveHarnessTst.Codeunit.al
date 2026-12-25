@@ -17,6 +17,7 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         ClientTypeStub: Codeunit "ODBC Client Type Stub ori";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         Assert: Codeunit "Library Assert";
+        AgentStopped: Boolean;
 
     [Test]
     procedure AC3_AC5_SevenCasesPassAndCleanupLeavesZero()
@@ -134,6 +135,69 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         asserterror Harness.Prepare();
         Assert.ExpectedError('exist from an earlier run');
         AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC3_TestedResultsAreKeptUntilCleared()
+    var
+        Result: Record "ODBC Live Result ori";
+    begin
+        Initialize();
+        StartHarness();
+        Harness.RunCase(1);
+        AssertCleanAfterCleanup();
+
+        asserterror Harness.Prepare();
+        Assert.ExpectedError('choose Clear results first');
+        Result.Get(1);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        Harness.ClearResults();
+        Harness.Prepare();
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    [HandlerFunctions('AgentStopHandler')]
+    procedure AC4_Case2LiveCountsBeforeTheAgentStops()
+    var
+        Setup: Record "ODBC Live Setup ori";
+        Result: Record "ODBC Live Result ori";
+        Batch: Record "ODBC Write Batch ori";
+    begin
+        Initialize();
+        StartHarness();
+        // The order of a live run, with the mock answering for the agent.
+        Setup.Get('');
+        Setup."Live Run" := true;
+        Setup.Modify();
+        Commit();
+        Mock.SetReplyFor('w8_total', '{"columns":["w8_total"],"rows":[{"w8_total":0}]}');
+        Mock.SetReplyFor('w8_run', '{"columns":["w8_run"],"rows":[{"w8_run":0}]}');
+
+        AgentStopped := false;
+        Harness.RunCase(2);
+        Result.Get(2);
+        Assert.AreEqual(Format(Result.Outcome::"Not run"), Format(Result.Outcome), Result.Note);
+        Assert.AreEqual('0', Result."External Total Before", 'The counts are taken before the question.');
+        Batch.Get(Result."Run ID", 1);
+        Assert.AreEqual(0, Batch.Attempts, 'Nothing is sent before the agent is stopped.');
+
+        AgentStopped := true;
+        Harness.RunCase(2);
+        Result.Get(2);
+        Assert.AreEqual(Format(Result.Outcome::Waiting), Format(Result.Outcome), Result.Note);
+        Assert.AreEqual('Unknown', Result."Batch States", Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [ConfirmHandler]
+    procedure AgentStopHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.ExpectedMessage('Stop the agent now', Question);
+        // Only from here on the agent does not answer.
+        if AgentStopped then
+            Mock.FailRelay(false, 0);
+        Reply := AgentStopped;
     end;
 
     [Test]
