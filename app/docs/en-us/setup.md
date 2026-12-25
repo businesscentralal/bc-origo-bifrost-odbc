@@ -40,6 +40,8 @@ Install Bifrost Foundation and Bifrost ODBC. Complete Foundation setup and its T
 
 An administrator with `BIFROST ODBCAdm ori` can prepare and check [write mappings](../../Help/en-US/odbc-write-mappings.md) for a write source. An ODBC administrator releases a mapping on its card in the Web Client. Users with `BIFROST ODBCWrt ori` can then preview and run it with the [write message types](message-types.md#writing). Nothing is written until a run.
 
+Previews and finished runs are kept until an administrator sets up a [retention policy for write runs](../../Help/en-US/odbc-write-runs.md#delete-old-runs).
+
 ## Check the result
 
 A working connection test reports the driver and DBMS identity. Database detection can also identify NAV/BC, collation, code page, platform version, database role and companies. Changing the stored connection invalidates this cache; repeat the connection test to refresh it. Unknown detection alone does not prove that the connection failed.
