@@ -4,6 +4,6 @@ Skrifkeyrsla er ein notkun á [skrifvörpun](odbc-write-mapping.md): færslurnar
 
 Listinn er skrifvarinn. Hann sýnir hver gerði keyrsluna og hvenær, ytri töfluna, stöðuna og hve margar línur eru staðfestar. Hann geymir hvorki reitagildi né SQL. Opnaðu línu til að sjá [keyrsluna og bunka hennar](odbc-write-run.md).
 
-Engin skilaboðategund ræsir keyrslu í þessari útgáfu og því er listinn tómur þar til síðari útgáfa bætir henni við.
+`ODBC.Write.Preview` bætir við línu með stöðunni Forskoðuð. `ODBC.Write.Run` sendir línur hennar.
 
 [Uppsetningarleiðbeining](../../docs/is-is/setup.md).
