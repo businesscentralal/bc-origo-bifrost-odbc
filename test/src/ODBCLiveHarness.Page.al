@@ -18,19 +18,58 @@ page 98192 "ODBC Live Harness ori"
             group(Inputs)
             {
                 Caption = 'Inputs', Locked = true;
-                field("Live Run"; Rec."Live Run") { }
-                field("Relay Connection Code"; Rec."Relay Connection Code") { }
-                field("Write Alias"; Rec."Write Alias") { }
-                field("ODBC Alias"; Rec."ODBC Alias") { }
-                field("Read Alias"; Rec."Read Alias") { }
-                field("Schema Name"; Rec."Schema Name") { }
-                field("Table A"; Rec."Table A") { }
-                field("Table A2"; Rec."Table A2") { }
-                field("Table B"; Rec."Table B") { }
-                field("Old Source 1"; Rec."Old Source 1") { }
-                field("Old Source 2"; Rec."Old Source 2") { }
-                field("ODBC Commit"; Rec."ODBC Commit") { }
-                field("Agent Version"; Rec."Agent Version") { }
+                field("Live Run"; Rec."Live Run")
+                {
+                    Editable = not Rec.Prepared;
+                }
+                field("Relay Connection Code"; Rec."Relay Connection Code")
+                {
+                    Editable = not Rec.Prepared;
+                }
+                field("Write Alias"; Rec."Write Alias")
+                {
+                    Editable = not Rec.Prepared;
+                }
+                field("ODBC Alias"; Rec."ODBC Alias")
+                {
+                    Editable = not Rec.Prepared;
+                }
+                field("Read Alias"; Rec."Read Alias")
+                {
+                    Editable = not Rec.Prepared;
+                }
+                field("Schema Name"; Rec."Schema Name")
+                {
+                    Editable = not Rec.Released;
+                }
+                field("Table A"; Rec."Table A")
+                {
+                    Editable = not Rec.Released;
+                }
+                field("Table A2"; Rec."Table A2")
+                {
+                    Editable = not Rec.Released;
+                }
+                field("Table B"; Rec."Table B")
+                {
+                    Editable = not Rec.Released;
+                }
+                field("Old Source 1"; Rec."Old Source 1")
+                {
+                    Editable = not Rec.Released;
+                }
+                field("Old Source 2"; Rec."Old Source 2")
+                {
+                    Editable = not Rec.Released;
+                }
+                field("ODBC Commit"; Rec."ODBC Commit")
+                {
+                    Editable = not Rec.Prepared;
+                }
+                field("Agent Version"; Rec."Agent Version")
+                {
+                    Editable = not Rec.Prepared;
+                }
             }
             group(State)
             {

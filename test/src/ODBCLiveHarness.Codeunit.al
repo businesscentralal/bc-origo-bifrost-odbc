@@ -42,6 +42,9 @@ codeunit 98191 "ODBC Live Harness ori"
         LeftoverErr: Label 'Records with the prefix XW8 exist from an earlier run. Choose Clean up first. %1', Comment = '%1 = counts', Locked = true;
         InputErr: Label 'Fill in the field %1.', Comment = '%1 = field caption', Locked = true;
         PrefixInputErr: Label 'The relay connection code %1 must not start with XW8, which the harness removes.', Comment = '%1 = code', Locked = true;
+        OldPrefixErr: Label 'The old source %1 must not start with XW8, which the harness removes.', Comment = '%1 = source code', Locked = true;
+        OldMissingErr: Label 'The old source %1 does not exist.', Comment = '%1 = source code', Locked = true;
+        OldSameErr: Label 'Old source 1 and old source 2 must be different sources.', Locked = true;
         AliasErr: Label 'The read alias must differ from both write aliases.', Locked = true;
         KeyErr: Label 'The source %1 has no agent encryption key. Set it on the source card.', Comment = '%1 = source code', Locked = true;
         WaitingTok: Label 'Wait until the outcome wait of the source has passed, then choose Continue.', Locked = true;
@@ -136,6 +139,8 @@ codeunit 98191 "ODBC Live Harness ori"
         TestSource(WriteSourceTok);
         TestSource(OdbcSourceTok);
         TestSource(ReadSourceTok);
+        // A Start that failed on a later mapping has already stored the earlier ones. No run exists before Released.
+        DeleteMappings();
         EnableWrites(WriteSourceTok);
         EnableWrites(OdbcSourceTok);
         EnableWrites(LostSourceTok);
@@ -436,6 +441,8 @@ codeunit 98191 "ODBC Live Harness ori"
             Passed := Passed and (Mock.GetRequest(Request) = 0);
             Result.Note := CopyStr('New Read sources: proves the refusals, not the upgrade. ' + Text, 1, MaxStrLen(Result.Note));
         end;
+        // Run needs the ID of a preview, and the refused Preview gives none.
+        Result.Note := CopyStr(Result.Note + 'Run was called with an unknown preview ID, because Preview is refused.', 1, MaxStrLen(Result.Note));
         Result."Alias Name" := '';
         Result."Batch States" := 'no run';
         Result.Comparison := 'nothing sent';
@@ -829,6 +836,17 @@ codeunit 98191 "ODBC Live Harness ori"
         Commit();
     end;
 
+    local procedure DeleteMappings()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        MappingField: Record "ODBC Write Mapping Field ori";
+    begin
+        Mapping.SetFilter(Code, PrefixFilterTok);
+        Mapping.DeleteAll(true);
+        MappingField.SetFilter("Mapping Code", PrefixFilterTok);
+        MappingField.DeleteAll();
+    end;
+
     local procedure CreateMapping(MappingCode: Code[20]; SourceCode: Code[20]; TableName: Text[128])
     var
         Mapping: Record "ODBC Write Mapping ori";
@@ -935,6 +953,10 @@ codeunit 98191 "ODBC Live Harness ori"
                 Error(PrefixInputErr, Setup."Relay Connection Code");
             Require(Setup."ODBC Commit", Setup.FieldCaption("ODBC Commit"));
             Require(Setup."Agent Version", Setup.FieldCaption("Agent Version"));
+            CheckOldSource(Setup."Old Source 1", Setup.FieldCaption("Old Source 1"));
+            CheckOldSource(Setup."Old Source 2", Setup.FieldCaption("Old Source 2"));
+            if Setup."Old Source 1" = Setup."Old Source 2" then
+                Error(OldSameErr);
         end;
         Require(Setup."Write Alias", Setup.FieldCaption("Write Alias"));
         Require(Setup."ODBC Alias", Setup.FieldCaption("ODBC Alias"));
@@ -945,6 +967,18 @@ codeunit 98191 "ODBC Live Harness ori"
         Require(Setup."Table B", Setup.FieldCaption("Table B"));
         if (LowerCase(Setup."Read Alias") = LowerCase(Setup."Write Alias")) or (LowerCase(Setup."Read Alias") = LowerCase(Setup."ODBC Alias")) then
             Error(AliasErr);
+    end;
+
+    // Case 5 runs after the first external writes, so a missing old source must stop the run before them.
+    local procedure CheckOldSource(SourceCode: Code[20]; Caption: Text)
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        Require(SourceCode, Caption);
+        if CopyStr(SourceCode, 1, StrLen(PrefixTok)) = PrefixTok then
+            Error(OldPrefixErr, SourceCode);
+        if not Source.Get(SourceCode) then
+            Error(OldMissingErr, SourceCode);
     end;
 
     local procedure Require(Value: Text; Caption: Text)
@@ -1015,8 +1049,6 @@ codeunit 98191 "ODBC Live Harness ori"
         Customer: Record Customer;
         Relay: Record "ODBC Relay Connection ori";
         Source: Record "ODBC Source ori";
-        Mapping: Record "ODBC Write Mapping ori";
-        MappingField: Record "ODBC Write Mapping Field ori";
         WriteRun: Record "ODBC Write Run ori";
         Batch: Record "ODBC Write Batch ori";
         BatchRecord: Record "ODBC Write Batch Record ori";
@@ -1036,10 +1068,7 @@ codeunit 98191 "ODBC Live Harness ori"
             Batch.DeleteAll();
         end;
         WriteRun.DeleteAll();
-        Mapping.SetFilter(Code, PrefixFilterTok);
-        Mapping.DeleteAll(true);
-        MappingField.SetFilter("Mapping Code", PrefixFilterTok);
-        MappingField.DeleteAll();
+        DeleteMappings();
         Source.SetFilter(Code, PrefixFilterTok);
         Source.DeleteAll(true);
         Relay.SetFilter(Code, PrefixFilterTok);

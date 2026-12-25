@@ -235,6 +235,109 @@ codeunit 98193 "ODBC Live Harness Tst ori"
     end;
 
     [Test]
+    procedure AC5_LiveRunNeedsBothOldSourcesBeforeAnyData()
+    var
+        Setup: Record "ODBC Live Setup ori";
+        Mapping: Record "ODBC Write Mapping ori";
+        Request: JsonObject;
+    begin
+        Initialize();
+        // Prepare refuses each missing or unusable old source.
+        AssertLivePrepareRefused('', '', 'Fill in the field Old source with Read only set.');
+        AssertLivePrepareRefused('W8OLD1', '', 'The old source W8OLD1 does not exist.');
+        AssertLivePrepareRefused('XW8W', '', 'must not start with XW8');
+        InsertOldSource('W8OLD1');
+        AssertLivePrepareRefused('W8OLD1', '', 'Fill in the field Old source with Read only cleared.');
+        InsertOldSource('W8OLD1');
+        AssertLivePrepareRefused('W8OLD1', 'W8OLD2', 'The old source W8OLD2 does not exist.');
+        InsertOldSource('W8OLD1');
+        AssertLivePrepareRefused('W8OLD1', 'W8OLD1', 'must be different sources');
+        // With both sources in place the check goes on to the next input.
+        InsertOldSource('W8OLD1');
+        InsertOldSource('W8OLD2');
+        AssertLivePrepareRefused('W8OLD1', 'W8OLD2', 'Fill in the field Write alias.');
+
+        // Start checks again, before it calls the source or releases a mapping.
+        Harness.Prepare();
+        Mock.Reset();
+        SetLiveInputs('W8OLD1', 'W8OLD2');
+        Commit();
+        asserterror Harness.Start();
+        Assert.ExpectedError('The old source W8OLD1 does not exist.');
+        Assert.AreEqual(0, Mock.GetRequest(Request), 'Nothing sent');
+        Mapping.SetFilter(Code, 'XW8*');
+        Assert.RecordIsEmpty(Mapping);
+        Setup.Get('');
+        Assert.IsFalse(Setup.Released, 'Released');
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC5_StartCanBeRepeatedAfterAPartialRelease()
+    var
+        Setup: Record "ODBC Live Setup ori";
+        Mapping: Record "ODBC Write Mapping ori";
+        Result: Record "ODBC Live Result ori";
+    begin
+        Initialize();
+        StartHarness();
+        // The state after a Start that stopped on a later mapping: some mappings are stored, Released is not set.
+        Mapping.SetRange(Code, 'XW8B');
+        Mapping.DeleteAll(true);
+        Setup.Get('');
+        Setup.Released := false;
+        Setup.Modify();
+        Commit();
+
+        ClientTypeStub.SetClientType(ClientType::Web);
+        BindSubscription(ClientTypeStub);
+        Harness.Start();
+        UnbindSubscription(ClientTypeStub);
+        Mapping.Reset();
+        Mapping.SetFilter(Code, 'XW8*');
+        Mapping.SetRange(Status, Mapping.Status::Released);
+        Assert.AreEqual(5, Mapping.Count(), 'Released mappings');
+        Harness.RunCase(1);
+        Result.Get(1);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
+    procedure AC4_WaitingCaseSurvivesAFailedContinue()
+    var
+        Setup: Record "ODBC Live Setup ori";
+        Result: Record "ODBC Live Result ori";
+        Batch: Record "ODBC Write Batch ori";
+    begin
+        Initialize();
+        StartHarness();
+        Harness.RunCase(2);
+        Result.Get(2);
+        // The outcome wait is over, but the agent still does not answer. Live run keeps the scripted relay failure.
+        Batch.Get(Result."Run ID", 1);
+        Batch."Sent At" := CurrentDateTime() - 24 * 60 * 60 * 1000;
+        Batch.Modify();
+        Setup.Get('');
+        Setup."Live Run" := true;
+        Setup.Modify();
+        Commit();
+        Harness.ContinueWaiting();
+        Result.Get(2);
+        Assert.AreEqual(Format(Result.Outcome::Waiting), Format(Result.Outcome), Result.Note);
+        Assert.IsFalse(Result.Note.Contains('Wait until the outcome wait'), Result.Note);
+
+        Setup.Get('');
+        Setup."Live Run" := false;
+        Setup.Modify();
+        Commit();
+        Harness.ContinueWaiting();
+        Result.Get(2);
+        Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
+        AssertCleanAfterCleanup();
+    end;
+
+    [Test]
     procedure AC1_TransportRefusesOtherSourcesAndRunsRestricted()
     var
         Source: Record "ODBC Source ori";
@@ -275,6 +378,39 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         Harness.ClearResults();
         Setup.DeleteAll();
         Commit();
+    end;
+
+    // The error rolls back the inputs and the old sources of the call.
+    local procedure AssertLivePrepareRefused(OldSource1: Code[20]; OldSource2: Code[20]; ExpectedError: Text)
+    begin
+        SetLiveInputs(OldSource1, OldSource2);
+        asserterror Harness.Prepare();
+        Assert.ExpectedError(ExpectedError);
+        AssertClean();
+    end;
+
+    local procedure SetLiveInputs(OldSource1: Code[20]; OldSource2: Code[20])
+    var
+        Setup: Record "ODBC Live Setup ori";
+    begin
+        Harness.GetSetup();
+        Setup.Get('');
+        Setup."Live Run" := true;
+        Setup."Relay Connection Code" := 'W8RELAY';
+        Setup."ODBC Commit" := 'test';
+        Setup."Agent Version" := 'test';
+        Setup."Old Source 1" := OldSource1;
+        Setup."Old Source 2" := OldSource2;
+        Setup.Modify();
+    end;
+
+    local procedure InsertOldSource(SourceCode: Code[20])
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        Source.Init();
+        Source.Code := SourceCode;
+        Source.Insert();
     end;
 
     local procedure StartHarness()

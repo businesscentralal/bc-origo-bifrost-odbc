@@ -198,13 +198,16 @@ upgrade. Their codes are inputs.
 
 1. Fill in the inputs: **Live run**, the standing relay connection (its code must not start with `XW8`; the harness never
    changes it), the three aliases, the schema, the three tables, the two old sources, the ODBC commit and the agent
-   version. None has a default in a live run.
+   version. None has a default in a live run. **Prepare** and **Start** refuse a live run when one is empty, or when an
+   old source does not exist. After **Prepare** only the schema, the tables and the old sources can be changed, and after
+   **Start** nothing, until **Clean up**.
 2. **Prepare** creates 1,000 synthetic customers, the sources and the results. All test records start with `XW8`. It
    refuses to run while such records exist.
 3. Set the agent encryption key on each of the sources `XW8W`, `XW8O`, `XW8L` and `XW8R` with **Set agent encryption
    key** on the source card. The harness never reads or copies a key.
 4. **Start** checks the inputs, the keys, the connections and the mappings before it sends test data. It then runs
-   cases 1, 3, 4, 5 and checks a and b.
+   cases 1, 3, 4, 5 and checks a and b. If it stops before that, for example on a wrong table name, correct the input and
+   choose **Start** again. The keys stay.
 5. With the agent running, choose **Send case 2**. The harness creates the run, counts the external rows and then asks you
    to stop the agent. Stop it, answer **Yes**, and start the agent again after the send. **No** sends nothing; choose
    **Send case 2** again later.
