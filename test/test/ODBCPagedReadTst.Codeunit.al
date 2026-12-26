@@ -666,6 +666,53 @@ codeunit 98173 "ODBC Paged Read Tst ori"
         Assert.AreEqual('blob', Reply.GetText('responseTransport'), 'Blob');
         Assert.AreEqual('failed', Reply.GetText('blobCleanup'), 'Clean-up failed');
         Assert.AreEqual(Before, StagingCount(), 'Nothing staged');
+        VerifyRefusedPageMetadata();
+    end;
+
+    local procedure VerifyRefusedPageMetadata()
+    var
+        CapStub: Codeunit "ODBC Staging Cap Stub ori";
+        Stub: Codeunit "ODBC Blob Seam Stub ori";
+        Reply: JsonObject;
+        Before: Integer;
+    begin
+        // [GIVEN] Both pages come inline and page 2 repeats the key.
+        Before := StagingCount();
+        Mock.Reset();
+        Mock.AddReply(Page(Row1Tok, true));
+        Mock.AddReply(Page(Row1Tok, false));
+        Reply := Invoke(PagedRequest());
+        // [THEN] The key refusal names the reply path and the clean-up.
+        AssertProblem(Reply, 'PreconditionFailed');
+        AssertPageNamed(Reply, 2);
+        Assert.AreEqual('inline', Reply.GetText('responseTransport'), 'Inline key refusal');
+        Assert.AreEqual('none', Reply.GetText('blobCleanup'), 'Inline key refusal');
+        // [GIVEN] Page 1 comes through Blob and is cleaned; page 2 repeats the key.
+        Stub.Setup(Page(Row1Tok, true), true, true);
+        BindSubscription(Stub);
+        Mock.Reset();
+        Mock.AddReply(PointerTok);
+        Mock.AddReply(Page(Row1Tok, false));
+        Reply := Invoke(PagedRequest());
+        // [THEN] The key refusal keeps what page 1 did.
+        AssertProblem(Reply, 'PreconditionFailed');
+        AssertPageNamed(Reply, 2);
+        Assert.AreEqual('blob', Reply.GetText('responseTransport'), 'Key refusal after Blob');
+        Assert.AreEqual('deleted', Reply.GetText('blobCleanup'), 'Key refusal after Blob');
+        // [GIVEN] The same Blob page 1, and page 2 takes the file over the limit.
+        BindSubscription(CapStub);
+        Mock.Reset();
+        Mock.AddReply(PointerTok);
+        Mock.AddReply(Page('{"Id":2,"Name":"' + PadStr('', 1100, 'b') + '"}', false));
+        Reply := Invoke(PagedRequest());
+        UnbindSubscription(CapStub);
+        UnbindSubscription(Stub);
+        // [THEN] The size refusal keeps what page 1 did.
+        AssertProblem(Reply, 'LimitExceeded');
+        AssertPageNamed(Reply, 2);
+        Assert.AreEqual('blob', Reply.GetText('responseTransport'), 'Size refusal after Blob');
+        Assert.AreEqual('deleted', Reply.GetText('blobCleanup'), 'Size refusal after Blob');
+        Assert.AreEqual(Before, StagingCount(), 'Nothing staged');
     end;
 
     local procedure VerifyKeyRedaction()

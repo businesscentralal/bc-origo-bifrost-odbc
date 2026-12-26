@@ -48,7 +48,7 @@ Eitt kall getur lesið niðurstöðu sem er stærri en ein síða. Sendu `pageKe
 - SQL-setningin verður að raða eftir lyklinum í hækkandi röð og má ekki nota `TOP`, `LIMIT` eða `FETCH`.
 - Lestrinum er annaðhvort lokið að fullu eða hafnað. Ef síða mistekst, eða lykill er tómur, endurtekinn eða, fyrir heiltölur, í rangri röð, er ekkert vistað og villan nefnir síðuna.
 
-Svarið inniheldur einnig `pages`, `lastKey` og `keyOrderVerified`. `keyOrderVerified` er `true` fyrir heiltölulykil. Það er `false` fyrir texta- eða GUID-lykil, því Business Central veit ekki hvernig uppsprettan raðar texta: röng röðun getur þá sleppt línum án villu. Berðu `rowCount` saman við talningu í uppsprettunni.
+Svarið inniheldur einnig `pages`, `lastKey` og `keyOrderVerified`. `keyOrderVerified` er `true` fyrir heiltölulykil þegar að minnsta kosti ein lína var lesin. Það er `false` þegar engin lína var lesin, og fyrir texta- eða GUID-lykil, því Business Central veit ekki hvernig uppsprettan raðar texta: röng röðun getur þá sleppt línum án villu. Berðu `rowCount` saman við talningu í uppsprettunni.
 
 **Síðurnar sýna ekki stöðuna á einu augnabliki.** Línur sem breytast meðan á lestri stendur geta valdið því að samtölur og línur stemmi ekki. Fyrir tölur sem verða að stemma skaltu sía á lokuð gögn, til dæmis bókað tímabil.
 

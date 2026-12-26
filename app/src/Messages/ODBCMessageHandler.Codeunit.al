@@ -101,11 +101,13 @@ codeunit 73741291 "ODBC Message Handler ori"
             // Issue 61: format and failOnTruncate refusals are decided before ApplyOutput, so nothing is staged.
             Token := Response.GetObject(RefusalTok).AsToken();
             Refuse(Argument, Enum::"Bifrost Error Code ori".FromInteger(Token.AsObject().GetInteger('code')), Token.AsObject().GetText('parameter'), Token.AsObject().GetText('message'), Token.AsObject().GetText('nextStep'));
+            AddPagedRefusalMetadata(MessageType, Argument);
             exit;
         end;
         if Response.Contains(ScanBudgetMarkerTok) then begin
             // Refused before ApplyOutput: nothing is staged, logged as data or written. No value, secret or length is named.
             RefuseScanBudget(Argument, Source, Response.GetBoolean(ScanBudgetMarkerTok));
+            AddPagedRefusalMetadata(MessageType, Argument);
             exit;
         end;
         if MessageType = MessageType::"ODBC.Source.Test" then
@@ -116,11 +118,25 @@ codeunit 73741291 "ODBC Message Handler ori"
             Response.Replace('databaseInfo', DatabaseInfo.Export(Source));
         end;
         if MessageType = MessageType::"ODBC.Query.Run" then
-            if not ApplyOutput(Source, StageRequested, Response, Argument) then
+            if not ApplyOutput(Source, StageRequested, Response, Argument) then begin
+                AddPagedRefusalMetadata(MessageType, Argument);
                 exit;
+            end;
         AddCallMetadata(MessageType, Response);
         Argument.SetResponseJson(Response);
         Argument."Content Type" := Argument.GetContentTypeJson();
+    end;
+
+    // Issue 62 ruling answer 5: a paged refusal after a page was read still says which reply path and clean-up the pages had.
+    local procedure AddPagedRefusalMetadata(MessageType: Enum "Message Type ori"; var Argument: Record "Message Argument ori")
+    var
+        Response: JsonObject;
+    begin
+        if not PageKey.IsPaged() then
+            exit;
+        Response := Argument.GetResponseJson();
+        AddCallMetadata(MessageType, Response);
+        Argument.SetResponseJson(Response);
     end;
 
     // Issue 102: the Local SQL Agent answers 413 when the result is larger than it accepts in one reply. It refuses before it

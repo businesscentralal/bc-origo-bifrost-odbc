@@ -48,7 +48,7 @@ One call can read a result that is larger than one page. Send `pageKey` together
 - The SQL must sort by the key in ascending order, and must not use `TOP`, `LIMIT` or `FETCH`.
 - The read is complete or refused. If a page fails, or a key is empty, repeated or, for whole numbers, out of order, nothing is staged and the error names the page.
 
-The answer has `pages`, `lastKey` and `keyOrderVerified` as well. `keyOrderVerified` is `true` for a whole-number key. It is `false` for a text or GUID key, because Business Central does not know how the source sorts text: a wrong sort can then leave rows out without an error. Compare `rowCount` with a count in the source.
+The answer has `pages`, `lastKey` and `keyOrderVerified` as well. `keyOrderVerified` is `true` for a whole-number key when at least one row was read. It is `false` when no row was read, and for a text or GUID key, because Business Central does not know how the source sorts text: a wrong sort can then leave rows out without an error. Compare `rowCount` with a count in the source.
 
 **The pages are not a picture of one moment.** Rows that change during the read can make totals and lines disagree. For figures that must agree, filter on closed data, such as a posted period.
 
