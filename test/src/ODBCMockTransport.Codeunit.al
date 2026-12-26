@@ -13,6 +13,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     begin
         Clear(LastRequest);
         Clear(Reply);
+        Clear(RepliesByRequest);
+        Clear(KeptRows);
+        KeepRows := false;
         Clear(LastOperation);
         Clear(LastDimensions);
         Calls := 0;
@@ -72,6 +75,55 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     procedure SetResponse(Body: Text)
     begin
         Reply.ReadFrom(Body);
+    end;
+
+    /// <summary>Issue 125: sets the answer for every request whose operation is this text or whose SQL contains it.</summary>
+    /// <param name="Match">Operation name, or a part of the SQL.</param>
+    /// <param name="Body">Response JSON.</param>
+    procedure SetReplyFor(Match: Text; Body: Text)
+    begin
+        RepliesByRequest.Set(Match, Body);
+    end;
+
+    /// <summary>
+    /// Issue 136: plays an external table with two mapped columns, the key first. A MERGE adds the rows whose key is new
+    /// and changes the others. It shows what the app sends, not how SQL Server behaves.
+    /// </summary>
+    procedure StartKeepingRows()
+    begin
+        KeepRows := true;
+    end;
+
+    /// <summary>The rows of the external table that StartKeepingRows plays.</summary>
+    /// <returns>The value of the second column by key.</returns>
+    procedure GetKeptRows(): Dictionary of [Integer, Text]
+    begin
+        exit(KeptRows);
+    end;
+
+    // The run ID and the batch number come first, then the two values of each row.
+    local procedure MergeRows(Parameters: JsonArray; var Response: JsonObject)
+    var
+        Index: Integer;
+        AffectedRows: Integer;
+    begin
+        Index := 2;
+        while Index < Parameters.Count() do begin
+            KeptRows.Set(Parameters.GetInteger(Index), Parameters.GetText(Index + 1));
+            AffectedRows += 1;
+            Index += 2;
+        end;
+        Response.Add('affectedRows', AffectedRows);
+    end;
+
+    local procedure FindReplyFor(Operation: Text; SqlText: Text; var Response: JsonObject): Boolean
+    var
+        Match: Text;
+    begin
+        foreach Match in RepliesByRequest.Keys() do
+            if (Match = Operation) or SqlText.Contains(Match) then
+                exit(Response.ReadFrom(RepliesByRequest.Get(Match)));
+        exit(false);
     end;
 
     /// <summary>Makes the next sends pass this relay reply body through the production relay response handler (blob pointer, cleanup, error order) instead of returning the canned response. Pair it with ODBC Blob Seam Stub ori so no storage call runs.</summary>
@@ -167,6 +219,27 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                         Response.Add('blobDecoding', 'disabled for non-NAV/BC database');
             exit;
         end;
+        // Issue 129, MCP and playbook checks: each call is a session of its own, so the replies of a write cannot be set.
+        // The alias of the fixture source chooses them: every batch holds three rows, and mcp-lost gets no answer back.
+        if Source."Database Alias" in ['mcp-write', 'mcp-lost'] then begin
+            if Operation = 'Execute' then begin
+                if Source."Database Alias" = 'mcp-lost' then
+                    Error('Simulated lost answer');
+                Response.ReadFrom('{"affectedRows":3}');
+                exit;
+            end;
+            if Request.GetText('query').Contains('COUNT(*)') then begin
+                Response.ReadFrom('{"rows":[{"row_count":3}]}');
+                exit;
+            end;
+        end;
+        if KeepRows and Request.GetText('query').StartsWith('MERGE INTO ') then begin
+            MergeRows(Request.GetArray('parameters'), Response);
+            exit;
+        end;
+        if RepliesByRequest.Count() > 0 then
+            if FindReplyFor(Operation, Request.GetText('query'), Response) then
+                exit;
         if UseRelayReply then begin
             Source."Blob Container Code" := 'XBLOB';
             RelayTransport.ProcessReply(Source, RelayReplyBody, Response);
@@ -409,6 +482,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Replies: List of [Text];
         Requests: List of [Text];
         FailFromCall: Integer;
+        KeptRows: Dictionary of [Integer, Text];
+        KeepRows: Boolean;
+        RepliesByRequest: Dictionary of [Text, Text];
         UseRelayReply: Boolean;
         RelayReplyBody: Text;
         LastOperation: Text;

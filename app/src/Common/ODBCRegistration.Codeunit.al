@@ -19,6 +19,7 @@ codeunit 73741260 "ODBC Registration ori"
         AppInfo: ModuleInfo;
     begin
         NavApp.GetCurrentModuleInfo(AppInfo);
-        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), 0);
+        // HttpClient in src/Client/ODBCRelayTransport.Codeunit.al and ODBCBlobTransport.Codeunit.al.
+        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), 0, true);
     end;
 }

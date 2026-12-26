@@ -22,7 +22,7 @@ Samþættingaraðilar nota þessar aðgerðir til að finna uppsettar uppsprettu
 
 ## Lesa með öruggum hætti
 
-Notaðu `?`-stika í röð fyrir gildi; ekki skeyta inntaki inn í SQL. Skilaboðategundir aðstoðarmanna eru alltaf eingöngu til lestrar, jafnvel á uppsprettu sem leyfir AL-skrif. Engin ODBC-skilaboðategund skrifar gögn. Gagnagrunnsheimildir verða einnig að tryggja eingöngu lestur.
+Notaðu `?`-færibreytur fyrir gildi og skeyttu aldrei inntaki inn í SQL. `ODBC.Query.Run` skrifar aldrei, heldur ekki á uppsprettu sem leyfir AL-skrif, og gagnagrunnsheimildir eiga að tryggja lesaðgang á lesuppsprettum. Skrif nota útgefna skrifvörpun, sjá [Skrif](#skrif).
 
 Fyrirspurnaraðgerðin hafnar mörgum skipunum, athugasemdum og skrif-, DDL- og EXEC-skipunum utan gæsalappa. Tóm niðurstaða inniheldur samt lýsigögn dálka. Athugaðu `truncated` þegar niðurstöður ná hámarki; beiðni um fleiri línur en stillt hámark mistekst í stað þess að hækka mörkin. Takmarkanir rekils, stærðarmörk og tímamörk gilda einnig.
 
@@ -69,3 +69,15 @@ Windows-texti þarf tiltekið stafasett 1252. Bætin ein geta ekki greint árei�
 Fyrri sniðstrengur dálks er áfram gildur. Hlutir mega aðeins hafa `format` og valfrjálst `codePage` (heiltala 1–65535 sem miðlarinn styður). `encoding` sýnir stafasettið sem var notað fyrir hvern reit, t.d. `nav-compressed+codepage-850`, `utf8` eða `utf16le`. Óskráðir dálkar í listed-ham haldast óbreyttir.
 
 Næst: skoðaðu gildandi skilgreiningu í **Bifrost Message Types** og byrjaðu á litlum lestri á samþykktum sýnigögnum. Notaðu [Úrræðaleit](troubleshooting.md) fyrir villur í uppsetningu og takmörkunum.
+
+## Skrif
+
+| Skeytategund | Hvað hún gerir |
+|---|---|
+| `ODBC.WriteMapping.List` | Sýnir útgefnar skrifvarpanir. |
+| `ODBC.Write.Preview` | Telur það sem keyrsla myndi senda og skilar `previewId` og `rowCount`. |
+| `ODBC.Write.Run` | Sendir forskoðuðu línurnar. `previewId` og `expectedCount` eru nauðsynleg. |
+| `ODBC.WriteRun.Get` | Skilar keyrslunni og bunkum hennar. |
+| `ODBC.WriteRun.Resume` | Gerir upp óþekkta bunka og sendir línur sem vantar. `runId` og `expectedCount` (`remainingCount`) eru nauðsynleg. |
+
+Engin tegund tekur við SQL, töflu eða dálki og engin eyðir. `status` er Success eða Error; `runStatus` er Previewed, Running, Completed, Unknown eða Failed. Aðeins ein keyrsla í einu skrifar í ytri töflu. Keyrsla tekur mest 1.000 línur. Tegundirnar þurfa heimildasafnið `BIFROST ODBCWrt ori`.

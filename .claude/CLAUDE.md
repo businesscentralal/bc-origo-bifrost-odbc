@@ -10,7 +10,7 @@ Origo / AppSource
 Origo.Bifrost.ODBC (tests: Origo.Bifrost.ODBC.Test)
 
 ## Object ID Range
-App:   73741260-73741299 (top of Public 6, ranges artifact, Gunnar 03.12.2026, moved to the top of the block 04.12.2026; moved from 10035485-10035534, which now belongs to Orchestrator)
+App:   73741220-73741299 (one range of 80 IDs, Architect 24.12.2026, #129; before that 73741260-73741299, top of Public 6, ranges artifact, Gunnar 03.12.2026, moved to the top of the block 04.12.2026; moved from 10035485-10035534, which now belongs to Orchestrator)
 Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 
 | Type | ID | Name |
@@ -63,13 +63,78 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741291 | ODBC Message Handler ori |
 | Codeunit | 73741292 | ODBC Contract Parts ori |
 | Codeunit | 73741293 | ODBC Read Statement ori |
-| Page extension | 73741294 | ODBC Bifrost ori (Bifrost ori, Related → Bifrost ODBC Setup) |
+| Page extension | 73741294 | ODBC Bifrost ori (Bifrost ori, Setup → Bifrost ODBC Setup, promoted in Category_Setup) |
 | Enum | 73741294 | ODBC Database Kind ori |
 | Enum | 73741295 | ODBC Database Role ori |
 | Codeunit | 73741296 | ODBC Database Info ori |
 | Codeunit | 73741297 | ODBC App Status ori (OnGetAppStatus subscriber for Help.Apps.Get) |
 | Codeunit | 73741298 | ODBC Source Test Run ori |
 | Codeunit | 73741299 | ODBC Upgrade ori |
+| Enum | 73741260 | ODBC Source Purpose ori |
+| Table | 73741260 | ODBC Admin Gate ori (no records; write permission marks the ODBC administrator) |
+| Permission set | 73741260 | BIFROST ODBCAdm ori |
+| Codeunit | 73741266 | ODBC Write Guard ori |
+| Enum | 73741261 | ODBC Mapping Status ori |
+| Enum | 73741262 | ODBC Write Run Status ori |
+| Enum | 73741263 | ODBC Write Batch Status ori |
+| Table | 73741261 | ODBC Write Mapping ori |
+| Table | 73741262 | ODBC Write Mapping Field ori |
+| Table | 73741263 | ODBC Write Run ori (filled by ODBC Write Ledger ori, #127) |
+| Table | 73741264 | ODBC Write Batch ori (filled by ODBC Write Ledger ori, #127) |
+| Table | 73741265 | ODBC Write Batch Record ori (filled by ODBC Write Ledger ori, #127) |
+| Page | 73741261 | ODBC Write Mappings ori |
+| Page | 73741262 | ODBC Write Mapping Card ori |
+| Page | 73741263 | ODBC Write Mapping Fields ori |
+| Permission set | 73741266 | BIFROST ODBCWrt ori |
+| Codeunit | 73741267 | ODBC Mapping Guard ori (back to Draft; closes the tables for Data.Records.Set) |
+| Codeunit | 73741268 | ODBC Mapping Check ori |
+| Codeunit | 73741269 | ODBC Mapping Release ori (the only code that stores Released) |
+| Codeunit | 73741270 | ODBC Write Catalogue ori |
+| Codeunit | 73741271 | ODBC Mapping Lookup ori |
+| Codeunit | 73741272 | ODBC Write Statement ori (#126, the MERGE of a mapping) |
+| Codeunit | 73741273 | ODBC Write Value ori (#126, one field to one parameter) |
+| Codeunit | 73741274 | ODBC Write Batches ori (#126, checks all records and splits them) |
+| Codeunit | 73741275 | ODBC Write Send ori (#127, commits Sent and then sends one batch) |
+| Codeunit | 73741278 | ODBC Write Ledger ori (#127, the only code that changes run records) |
+| Codeunit | 73741279 | ODBC Write Run Mgt ori (#127, start, check outcome, resume) |
+| Page | 73741264 | ODBC Write Runs ori (#127) |
+| Page | 73741265 | ODBC Write Run Card ori (#127) |
+| Page | 73741266 | ODBC Write Run Batches ori (#127) |
+| Test codeunit | 98182 | ODBC Write Run Tst ori (#127) |
+| Codeunit | 73741286 | ODBC Map List Impl ori (#128) |
+| Codeunit | 73741282 | ODBC Write Prev Impl ori (#128) |
+| Codeunit | 73741294 | ODBC Write Contract ori (#128) |
+| Codeunit | 73741295 | ODBC Write Preview ori (#128) |
+| Test codeunit | 98183 | ODBC Write Preview Tst ori (#128) |
+| Codeunit | 73741256 | ODBC Write Run Impl ori (#129) |
+| Codeunit | 73741257 | ODBC Write Get Impl ori (#129) |
+| Codeunit | 73741258 | ODBC Write Resume Impl ori (#129) |
+| Codeunit | 73741259 | ODBC Write Exec ori (#129) |
+| Test codeunit | 98184 | ODBC Write Message Tst ori (#129) |
+| Codeunit | 73741220 | ODBC Retention ori (#136, registers write runs for Retention Policies) |
+| Codeunit | 73741221 | ODBC Retention Delete ori (#136, the only code that deletes run records) |
+| Codeunit | 73741222 | ODBC Install ori (#136) |
+| Enum extension | 73741220 | ODBC Reten. Pol. Deleting ori (#136) |
+| Test codeunit | 98190 | ODBC Retention Tst ori (#136) |
+| Test codeunit | 98185 | ODBC Write Exec Probe ori (#129) |
+| Test codeunit | 98186 | ODBC Lost Answer ori (#141) |
+| Test enum extension | 98187 | ODBC Lost Answer ori (#141, values 98186 and 98187) |
+| Test table | 98188 | ODBC Live Setup ori (#141) |
+| Test table | 98189 | ODBC Live Result ori (#141) |
+| Test codeunit | 98191 | ODBC Live Harness ori (#141) |
+| Test page | 98192 | ODBC Live Harness ori (#141) |
+| Test codeunit | 98193 | ODBC Live Harness Tst ori (#141) |
+| Test page | 98195 | ODBC Live Results ori (#141) |
+| Test page | 98180 | ODBC Write Fixture Setup ori (#128) |
+| Test codeunit | 98181 | ODBC Write Batches Tst ori (#126) |
+| Test table | 98180 | ODBC Write Fixture ori (#126) |
+| Test permission set | 98180 | ODBC Write Test ori (#126) |
+| Test codeunit | 98176 | ODBC Mapping Check Tst ori (#125) |
+| Test codeunit | 98177 | ODBC Mapping Guard Tst ori (#125) |
+| Test codeunit | 98178 | ODBC Mapping Lib ori |
+| Test codeunit | 98179 | ODBC Setup Mode Probe ori |
+| Test codeunit | 98174 | ODBC Write Source Tst ori (#124) |
+| Test codeunit | 98175 | ODBC Client Type Stub ori |
 | Test codeunit | 98163 | ODBC Validate Test Tst ori |
 | Test codeunit | 98160 | ODBC App Status Tst ori |
 | Test codeunit | 98153 | ODBC Encoding 34 Tst ori (#34 scratch writers and cleanup) |
@@ -96,8 +161,10 @@ Every new object is added to this table in the same PR.
   Windows service using the ODBC driver manager) over **Azure Relay** hybrid connections; large results through Azure Blob.
 - BC never opens a database connection itself. Connection strings / DSNs are stored in IsolatedStorage and sent
   AES-encrypted end to end; they never appear in a response, log or help text.
-- **Read-only for agents.** Message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get`, `ODBC.Query.Run`.
-  There is **no write message type**. `Execute` exists only as an AL API for PTEs and migration code, refused on sources
+- Agents read freely within the source limits. They write only through a released write mapping. Never add a message type that accepts SQL, a table or a column for a write, or one that deletes.
+  Read types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get`, `ODBC.Query.Run`. Write path types:
+  `ODBC.WriteMapping.List`, `ODBC.Write.Preview`, `ODBC.Write.Run`, `ODBC.WriteRun.Get`, `ODBC.WriteRun.Resume`.
+  `Execute` exists only as an AL API for PTEs and migration code, refused on sources
   marked Read Only (the default).
 - Reference implementation of the relay/AES/blob transport: Origo Data Migration (ADO BC-PTE-DataMigration,
   `app/src/General/SQL Sync`). Rewrite to Bifröst standards; never copy-paste.
@@ -116,7 +183,7 @@ Repository: bc-origo-bifrost-odbc
 Default branch: main
 
 ## Dependencies
-- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.16.0)
+- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.26.0)
 
 App ID `a83ef9e7-287e-4a1d-922c-c30686c4fd5d`, test app ID `9ba2022b-f908-46b7-a42d-312f204d0e15`.
 

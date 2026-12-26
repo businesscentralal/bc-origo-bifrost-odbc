@@ -32,8 +32,10 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             DeleteSecret(OwnerId, SecretKind);
             exit;
         end;
-        if SecretKind = SecretKind::ConnectionString then
+        if SecretKind = SecretKind::ConnectionString then begin
+            AssertNotWriteSource(OwnerId);
             DeleteConnectionChunks(OwnerId);
+        end;
         IsolatedStorage.Set(StorageKey(OwnerId, SecretKind), Value, DataScope::Company);
         ClearSearchKeys(OwnerId, SecretKind);
         InvalidateDatabaseInfo(OwnerId, SecretKind);
@@ -51,8 +53,10 @@ codeunit 73741276 "ODBC Secret Mgt ori"
             DeleteSecret(OwnerId, SecretKind);
             exit;
         end;
-        if SecretKind = SecretKind::ConnectionString then
+        if SecretKind = SecretKind::ConnectionString then begin
+            AssertNotWriteSource(OwnerId);
             DeleteConnectionChunks(OwnerId);
+        end;
         IsolatedStorage.Set(StorageKey(OwnerId, SecretKind), Value, DataScope::Company);
         ClearSearchKeys(OwnerId, SecretKind);
         IsolatedStorage.Set(TextMarkerKey(OwnerId, SecretKind), TextMarkerTok, DataScope::Company);
@@ -129,6 +133,16 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         InvalidateDatabaseInfo(OwnerId, SecretKind);
     end;
 
+    // The write login stays on the customer's server: a write source uses a database alias on the agent.
+    local procedure AssertNotWriteSource(OwnerId: Guid)
+    var
+        Source: Record "ODBC Source ori";
+    begin
+        if Source.GetBySystemId(OwnerId) then
+            if Source.Purpose = Source.Purpose::Write then
+                Error(WriteSourceConnectionErr, Source.Code);
+    end;
+
     local procedure InvalidateDatabaseInfo(OwnerId: Guid; SecretKind: Enum "ODBC Secret Kind ori")
     var
         Source: Record "ODBC Source ori";
@@ -196,6 +210,8 @@ codeunit 73741276 "ODBC Secret Mgt ori"
     begin
         if StrLen(Value) > 1000 then
             Error(ConnectionLimitErr);
+        if Value <> '' then
+            AssertNotWriteSource(OwnerId);
         DeleteSecret(OwnerId, Enum::"ODBC Secret Kind ori"::ConnectionString);
         if Value = '' then
             exit;
@@ -845,6 +861,7 @@ codeunit 73741276 "ODBC Secret Mgt ori"
         KeyTok: Label 'ODBC-%1-%2', Locked = true;
         ReenterConnectionErr: Label 'Set the connection string of this ODBC source again (action Set connection string). Local SQL Agent 1.0.53 or later needs it sealed in the v2 envelope.', Comment = 'is-IS=Settu tengistreng þessarar ODBC-uppsprettu aftur (aðgerðin Setja tengistreng). Local SQL Agent 1.0.53 eða nýrri þarf hann innsiglaðan í v2-umgjörðinni.';
         ChunkedConnectionTok: Label 'ODBC-CHUNKS-V1', Locked = true;
+        WriteSourceConnectionErr: Label 'A connection string cannot be stored for the write source %1. Configure a database alias on the agent instead.', Comment = '%1 = source code; is-IS=Ekki er hægt að vista tengistreng fyrir skrifuppsprettuna %1. Stilltu frekar gagnagrunnsalias á miðlaranum.';
         ConnectionLimitErr: Label 'The connection string must not exceed 1000 characters.', Comment = 'is-IS=Tengistrengurinn má ekki vera lengri en 1000 stafir.';
         RedactedTok: Label '[redacted]', Locked = true;
         TextMarkerTok: Label 'text-v1', Locked = true;

@@ -23,23 +23,40 @@ codeunit 98100 "ODBC Scaffold Tst ori"
         AppNameTok: Label 'Bifrost ODBC', Locked = true;
         AppIdNotFoundErr: Label 'The test app must depend on %1 for this test to resolve its app id.', Comment = '%1 = the app name', Locked = true;
 
-    /// <summary>Checks the installed app registration through Foundation discovery.</summary>
+    /// <summary>Checks the installed app registration and HTTP requirement in English (#111 AC1/AC2).</summary>
     [Test]
     procedure Scenario_AC01_AppIsRegistered()
+    begin
+        VerifyAppRegistration(1033);
+    end;
+
+    /// <summary>Checks the installed app registration and HTTP requirement in Icelandic (#111 AC1/AC2).</summary>
+    [Test]
+    procedure Scenario_111_AC02_AppIsRegisteredIcelandic()
+    begin
+        VerifyAppRegistration(1039);
+    end;
+
+    local procedure VerifyAppRegistration(LanguageId: Integer)
     var
         TempApps: Record "Registered App ori" temporary;
         AppRegistry: Codeunit "App Registry ori";
+        PreviousLanguage: Integer;
     begin
-        // [GIVEN] The module id of the app under test
+        // [GIVEN] The module id of the app under test and the requested language.
         Initialize();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
 
-        // [WHEN] Foundation builds the registry of installed Bifrost applications
+        // [WHEN] Foundation builds the registry through the real registration subscriber.
         AppRegistry.GetApps(TempApps);
+        GlobalLanguage(PreviousLanguage);
 
-        // [THEN] Bifrost ODBC is in it, under its own module id and name
+        // [THEN] ODBC registers its identity and its own outbound HTTP requirement.
         Assert.IsTrue(TempApps.Get(AppUnderTestId), 'Bifrost ODBC should register itself with the Bifrost application registry.');
         Assert.AreEqual(AppNameTok, TempApps."App Name", 'The registry should carry the app display name.');
         Assert.AreEqual(0, TempApps."Setup Page Id", 'This app has no setup page of its own.');
+        Assert.IsTrue(TempApps."Http Required", 'ODBC relay and blob transports require outbound HTTP.');
     end;
 
     /// <summary>Rebuilding the registry retains exactly one entry for this app.</summary>
@@ -61,6 +78,7 @@ codeunit 98100 "ODBC Scaffold Tst ori"
         Assert.AreEqual(1, TempApps.Count(), 'Repeated discovery must not duplicate the application.');
         TempApps.FindFirst();
         Assert.AreEqual(0, TempApps."Setup Page Id", 'The scaffold has no setup page.');
+        Assert.IsTrue(TempApps."Http Required", 'Repeated discovery must retain the outbound HTTP requirement.');
     end;
 
     /// <summary>Exercises licence-administrator setup access in English.</summary>
@@ -92,6 +110,7 @@ codeunit 98100 "ODBC Scaffold Tst ori"
         IsEditable: Boolean;
         CanWriteSetup: Boolean;
         IsRegistered: Boolean;
+        IsHttpRequired: Boolean;
     begin
         // [GIVEN] An installed app and an initialized setup, with permission mocking active.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'The test runner must enable permission mocking.');
@@ -113,11 +132,13 @@ codeunit 98100 "ODBC Scaffold Tst ori"
         SetupPage.Close();
         AppRegistry.GetApps(TempApps);
         IsRegistered := TempApps.Get(AppId);
+        IsHttpRequired := TempApps."Http Required";
         LowerPermissions.SetOutsideO365Scope();
         GlobalLanguage(PreviousLanguage);
 
         // [THEN] Registration succeeds while the administrator boundary remains intact.
         Assert.IsTrue(IsRegistered, 'Bifrost ODBC must be registered for the licence administrator.');
+        Assert.IsTrue(IsHttpRequired, 'Restricted discovery must retain the outbound HTTP requirement (#111 AC2).');
         Assert.IsFalse(IsEditable, 'A licence administrator must not edit Bifrost Setup.');
         Assert.IsFalse(CanWriteSetup, 'Opening setup must not grant direct setup-write permission.');
     end;

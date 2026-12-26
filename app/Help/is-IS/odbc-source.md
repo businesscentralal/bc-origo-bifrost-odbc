@@ -7,12 +7,15 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 | Reitur eða hópur | Notkun |
 | --- | --- |
 | Kóði og Lýsing | Innri auðkenning og lýsing án leyndarmála, til dæmis `DEMO-ODBC`. |
+| Tilgangur | Lestur (sjálfgefið) eða Skrif. Valinn þegar uppsprettan er stofnuð og ekki er hægt að breyta því síðar. Skrifuppspretta birtist ekki í `ODBC.Source.List` og öll lestrarskilaboð hafna henni. |
 | Flutningsleið | Veldu Relay fyrir staðbundna miðlarann. |
 | Relay-tenging | Veldu fyrirliggjandi [relay-tengingu](odbc-relay-connection.md). |
 | Blob-gámur | Valkvæður [Azure-gámur](odbc-blob-container.md) fyrir stór gögn í flutningi; stilltu sama gám í þjónustunni. |
 | Heiti rekils / gagnagrunnskerfis | Skrifvarið auðkenni úr síðustu tengiprófun. |
 | Greining gagnagrunns | Skrifvarin tegund gagnagrunns, röðun, stafasett, útgáfa kerfis, hlutverk, fyrirtæki og greiningartími. Breytt tenging ógildir vistuð gildi; endurnýjaðu með tengiprófun. |
-| Eingöngu lestur | Sjálfgefið virkt. Hafnar AL-skrifum; afmerking heimilar aðstoðarmönnum ekki að skrifa. |
+| Eingöngu lestur | Virkt sjálfgefið. Hafnar AL-skrifum. Á uppsprettu með tilganginn lestur leyfir það ekki skrif gervigreindar þótt hakið sé tekið af; skrif fara aðeins um útgefna vörpun á skrifuppsprettu. |
+| Skrif virk | Sjálfgefið óvirkt. Aðeins fyrir skrifuppsprettu: aðeins notandi með `BIFROST ODBCAdm ori` getur virkjað það, í vefbiðlaranum. Skrifuppsprettan þarf gagnagrunnsalias og getur ekki notað tengistreng sem er geymdur í Business Central. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því. Aðstoðarmenn skrifa þá aðeins í uppsprettuna um útgefna skrifvörpun. |
+| Bið eftir útkomu (mín.) | Jákvætt gildi, sjálfgefið 15. Aðeins fyrir skrifuppsprettu. Eftir að svar tapast sanna engar línur í ytri töflunni að bunki hafi ekki verið skrifaður fyrr en þessar mínútur eru liðnar frá sendingu. Biðin þarf að ná yfir hæsta aldur beiðni sem miðlarinn tekur við auk tímamarka. Hækkaðu gildið ef `MaxRequestAgeMinutes` er hækkað á miðlaranum. |
 | Læst | Hindrar notkun uppsprettunnar. |
 | Hámark lína | Jákvætt gildi, sjálfgefið 10.000. Meðfylgjandi miðlari skilar einnig mest 10.000 línum. |
 | Tímamörk (sek.) | Jákvætt gildi, sjálfgefið 60. Meðfylgjandi miðlari fer ekki yfir 60 sekúndur. |
@@ -23,6 +26,7 @@ Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsp
 ## Aðgerðir
 
 - **Setja tengistreng**: vistaðu `<odbc-connection>` í [leynireitnum](odbc-secret-entry.md). Gildið verður að samsvara samþykktri tengingu þjónustunnar nákvæmlega.
+  Strengur með `Driver=`, `DSN=` eða `FileDSN=` er opnaður með þeim ODBC-rekli á vél miðlarans (PostgreSQL, SQL Server og fleiri). Strengur án þeirra er lesinn sem SQL Server-tengistrengur (SqlClient).
 - **Setja dulkóðunarlykil miðlara**: vistaðu `Encryption:Key` miðlarans í sama glugga. Allar uppsprettur þurfa hann.
 - **Sannreyna uppsetningu**: athugar að uppspretta sé ekki læst og nauðsynlegar tengistillingar og leyndarmál séu til staðar, þar með talið leyndarmál valins blob-gáms. Þegar þessar staðbundnu athuganir standast keyrir hún tengiprófun (skilaboðagerðina `ODBC.Source.Test`) í gegnum staðbundna miðlarann og Foundation Dispatcher og fyllir út reitina í Greiningu gagnagrunns á opnu spjaldi. Ef staðbundin athugun mistekst er ekkert sent. Ef tengiprófun mistekst birtist aðeins örugg greining. Lágmarksútgáfa miðlara er Local SQL Agent 1.0.53; eldri miðlarar eru ekki studdir.
 

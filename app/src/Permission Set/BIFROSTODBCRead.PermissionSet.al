@@ -42,5 +42,7 @@ permissionset 73741263 "BIFROST ODBCRead ori"
         codeunit "ODBC Contract Parts ori" = X,
         codeunit "ODBC Read Statement ori" = X,
         codeunit "ODBC Page Key ori" = X,
-        codeunit "ODBC Database Info ori" = X;
+        codeunit "ODBC Database Info ori" = X,
+        codeunit "ODBC Write Guard ori" = X,
+        codeunit "ODBC Mapping Guard ori" = X;
 }

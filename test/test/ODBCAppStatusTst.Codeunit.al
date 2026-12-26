@@ -70,6 +70,37 @@ codeunit 98160 "ODBC App Status Tst ori"
         RunWithLanguage(1033, 3);
     end;
 
+    /// <summary>Issue 124: a company with only a complete write source is not ready to read.</summary>
+    [Test]
+    procedure Scenario_124_OnlyWriteSource_1033()
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        Source: Record "ODBC Source ori";
+        Reply: JsonObject;
+        Entry: JsonObject;
+        RelayKey: Text;
+    begin
+        Cleanup();
+        Relay.Code := RelayCodeTok;
+        Relay."Relay Namespace" := 'ns.servicebus.windows.net';
+        Relay."Hybrid Connection Name" := 'hc1';
+        Relay."SAS Key Name" := 'RootKey';
+        Relay.Insert(true);
+        RelayKey := FakeSecretTok;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, RelayKey);
+        Source.Code := SourceCodeTok;
+        Source.Purpose := Source.Purpose::Write;
+        Source."Relay Connection Code" := RelayCodeTok;
+        Source."Database Alias" := 'write-alias';
+        Source.Insert(true);
+        SecretMgt.SetEnvelopeKey(Source.SystemId, '0123456789abcdef');
+
+        Reply := Invoke(AppNameTok);
+        Entry := Reply.GetObject('result');
+        Assert.IsFalse(Entry.GetBoolean('ready'), 'A write source is not ready to read: ' + Format(Entry));
+        Cleanup();
+    end;
+
     /// <summary>Another app's id is ignored: a Foundation entry keeps its own status source.</summary>
     [Test]
     procedure Scenario_AC06_OtherAppIgnored()

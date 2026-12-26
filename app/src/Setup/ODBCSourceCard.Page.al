@@ -11,6 +11,8 @@ page 73741273 "ODBC Source Card ori"
     ApplicationArea = All;
     SourceTable = "ODBC Source ori";
     Extensible = false;
+    // The purpose is fixed once the source is stored, so a new source is not saved when the user leaves Code.
+    DelayedInsert = true;
 
     layout
     {
@@ -26,6 +28,10 @@ page 73741273 "ODBC Source Card ori"
                 field(Description; Rec.Description)
                 {
                     ToolTip = 'Specifies a description of the ODBC source.', Comment = 'is-IS=Tilgreinir lýsingu ODBC-uppsprettunnar.';
+                }
+                field(Purpose; Rec.Purpose)
+                {
+                    Editable = IsNewSource;
                 }
                 field(Transport; Rec.Transport)
                 {
@@ -78,7 +84,15 @@ page 73741273 "ODBC Source Card ori"
                 Caption = 'Access and limits', Comment = 'is-IS=Aðgangur og takmarkanir';
                 field("Read Only"; Rec."Read Only")
                 {
-                    ToolTip = 'Specifies that the source can only be read. Statements that change data are refused.', Comment = 'is-IS=Tilgreinir að aðeins sé hægt að lesa uppsprettuna. Skipunum sem breyta gögnum er hafnað.';
+                    ToolTip = 'Specifies that the AL API refuses statements that change data. On a write source it also stops writes through released mappings. Those need this field off, Purpose set to Write and Writes enabled on.', Comment = 'is-IS=Tilgreinir að AL-viðmótið hafni skipunum sem breyta gögnum. Á skrifuppsprettu stöðvar reiturinn einnig skrif um útgefnar varpanir. Þau krefjast þess að slökkt sé á honum, að Tilgangur sé Skrif og að kveikt sé á Skrif virk.';
+                }
+                field("Writes Enabled"; Rec."Writes Enabled")
+                {
+                    Editable = Rec.Purpose = Rec.Purpose::Write;
+                }
+                field("Outcome Wait (min)"; Rec."Outcome Wait (min)")
+                {
+                    Editable = Rec.Purpose = Rec.Purpose::Write;
                 }
                 field(Blocked; Rec.Blocked)
                 {
@@ -179,6 +193,11 @@ page 73741273 "ODBC Source Card ori"
         }
     }
 
+    trigger OnAfterGetCurrRecord()
+    begin
+        IsNewSource := IsNullGuid(Rec.SystemId);
+    end;
+
     trigger OnAfterGetRecord()
     var
         DatabaseInfo: Codeunit "ODBC Database Info ori";
@@ -197,6 +216,7 @@ page 73741273 "ODBC Source Card ori"
     begin
         Clear(CompaniesText);
         HasConnectionString := false;
+        IsNewSource := true;
     end;
 
     local procedure UpdateIndicators()
@@ -225,6 +245,7 @@ page 73741273 "ODBC Source Card ori"
     var
         CompaniesText: Text;
         HasConnectionString: Boolean;
+        IsNewSource: Boolean;
         SaveFirstErr: Label 'Enter a code before you set a secret.', Comment = 'is-IS=Sláðu inn kóða áður en þú setur leyndarmál.';
         TestFailedErr: Label 'The connection test failed: %1', Comment = '%1 = safe diagnostic from the agent. is-IS=Tengiprófun mistókst: %1';
         SetupOkMsg: Label 'The ODBC source is set up completely.', Comment = 'is-IS=ODBC-uppsprettan er fullkomlega uppsett.';

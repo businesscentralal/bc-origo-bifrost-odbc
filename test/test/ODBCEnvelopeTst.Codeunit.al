@@ -23,6 +23,7 @@ codeunit 98144 "ODBC Envelope Tst ori"
         CipherLbl: Label 'IGJ8JeTtI/aVXUukjGaYqoh0KzZAx1sugZacNS5zdEcGpIP6/j5myzf/1/PuwqX0HoIIReAvIZ/cyd8zfYpGkD03rs0UgG466JwBtUPIDVZOWlMii+wlXA1NWNEay13+u71wl4mdvLSC9fMx0aZYoA==', Locked = true;
         SavedLanguage: Integer;
         SpecialConnection: Boolean;
+        ConnectionOverride: Text;
         LegacySecretConnection: Boolean;
         MacLbl: Label 'We8NSNm/h+JIB0kMJYO8uZsFdlhOY9MlOjAQnzHP1m0=', Locked = true;
 
@@ -569,6 +570,99 @@ codeunit 98144 "ODBC Envelope Tst ori"
         Assert.AreEqual('', Body, 'Nothing built');
     end;
 
+    /// <summary>Issue #53: an ODBC connection string (Driver, DSN or FileDSN keyword) seals provider Odbc for every operation, so the agent does not read it as SqlClient. Runs in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_53_OdbcStringSealsProvider()
+    begin
+        VerifyProvider(1033, 'Driver={PostgreSQL Unicode(x64)};Server=example.invalid;Database=unit;Uid=unit;Pwd=x-unit-only;', 'Odbc');
+        VerifyProvider(1039, 'Driver={PostgreSQL Unicode(x64)};Server=example.invalid;Database=unit;Uid=unit;Pwd=x-unit-only;', 'Odbc');
+        VerifyProvider(1033, 'DSN=Unit', 'Odbc');
+        VerifyProvider(1033, 'Pwd={x;y}}z};fileDsn = C:\unit.dsn', 'Odbc');
+        VerifyProvider(1033, ' ;Server=example.invalid; dRiVeR ={Mock}', 'Odbc');
+    end;
+
+    /// <summary>Issue #53: a SqlClient connection string seals no provider, also when a quoted or braced value or a longer keyword contains an ODBC keyword. Runs in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_53_SqlClientStringUnchanged()
+    begin
+        VerifyProvider(1033, 'Server=localhost;Database=unit;Integrated Security=True;TrustServerCertificate=True;', '');
+        VerifyProvider(1039, 'Server=localhost;Database=unit;Integrated Security=True;TrustServerCertificate=True;', '');
+        VerifyProvider(1033, 'Server=localhost;Password="x;Driver=y"";DSN=z";User ID=unit', '');
+        VerifyProvider(1033, 'Server=localhost;Password=''x;DSN=y'';User ID=unit', '');
+        VerifyProvider(1033, 'Server=localhost;Application Name=Driver;My Driver=x;', '');
+        VerifyProvider(1033, 'Server=localhost;Password="x;Driver=y', '');
+        VerifyProvider(1033, 'Driver', '');
+    end;
+
+    local procedure VerifyProvider(LanguageId: Integer; ConnectionText: Text; Expected: Text)
+    var
+        Parameters: JsonArray;
+        NoBlob: JsonObject;
+        Payload: JsonObject;
+        Operation: Text;
+        Body: Text;
+        Method: Text;
+    begin
+        foreach Operation in 'Query,Execute,GetSchema,TestConnection'.Split(',') do begin
+            ConnectionOverride := ConnectionText;
+            Payload := CallerPayload(LanguageId, Operation, 'SELECT 1 AS Ok', Parameters, NoBlob, false, Body, Method);
+            Clear(ConnectionOverride);
+            RestoreLanguage();
+            Assert.IsTrue(Payload.GetText('connectionString') = ConnectionText, 'The connection string is sealed unchanged');
+            Assert.AreEqual(Expected <> '', Payload.Contains('provider'), Operation + ' provider presence');
+            if Expected <> '' then
+                Assert.AreEqual(Expected, Payload.GetText('provider'), Operation + ' provider');
+            Assert.IsFalse(Body.Contains('provider'), 'No provider outside the seal');
+        end;
+    end;
+
+    /// <summary>Issue #53: an alias source never seals a provider; the agent's alias configuration decides it.</summary>
+    [Test]
+    procedure Scenario_53_AliasSealsNoProvider()
+    var
+        Parameters: JsonArray;
+        NoBlob: JsonObject;
+        Payload: JsonObject;
+        Body: Text;
+        Method: Text;
+    begin
+        Payload := SealedPayload(1033, 'Query', 'SELECT 1 AS Ok', Parameters, NoBlob, Body, Method);
+        RestoreLanguage();
+        Assert.IsFalse(Payload.Contains('provider'), 'No provider for an alias');
+    end;
+
+    /// <summary>Issue #53: the agent's read-only refusal (HTTP 400) has its own error in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_53_AgentReadOnlyRefusal()
+    begin
+        VerifyErrorReply(1033, 400, 'Statement refused: Only read-only queries are supported.', 'The Local SQL Agent refused the statement: a read-only request accepts queries only.');
+        VerifyErrorReply(1039, 400, 'Statement refused: Only read-only queries are supported.', 'Local SQL Agent hafnaði setningunni: beiðni sem er eingöngu til lestrar tekur aðeins við fyrirspurnum.');
+    end;
+
+    /// <summary>Issue #53: every other error reply keeps the generic relay error and never shows the body. Runs in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_53_OtherErrorReplyGeneric()
+    begin
+        VerifyErrorReply(1033, 400, 'The connectionString is invalid. x-unit-only', 'The ODBC relay request failed. Check the relay, agent and timeout settings.');
+        VerifyErrorReply(1039, 400, 'permission denied for table x-unit-only', 'ODBC relay-beiðni mistókst. Athugaðu relay, miðlara og tímamörk.');
+        VerifyErrorReply(1033, 500, 'Statement refused: Only read-only queries are supported.', 'The ODBC relay request failed. Check the relay, agent and timeout settings.');
+        VerifyErrorReply(1033, 400, '', 'The ODBC relay request failed. Check the relay, agent and timeout settings.');
+    end;
+
+    local procedure VerifyErrorReply(LanguageId: Integer; StatusCode: Integer; ReplyBody: Text; Expected: Text)
+    var
+        Source: Record "ODBC Source ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
+        Transport: Codeunit "ODBC Relay Transport ori";
+    begin
+        PrepareSource(LanguageId, '', Source);
+        asserterror Transport.ProcessErrorReply(Source, StatusCode, ReplyBody);
+        RestoreLanguage();
+        Assert.AreEqual(Expected, GetLastErrorText(), 'Error text');
+        Assert.AreEqual('relayStatus', FailureStage.Stage(), 'Failure stage is unchanged');
+        Assert.AreEqual(StatusCode, FailureStage.HttpStatus(), 'HTTP status is unchanged');
+    end;
+
     /// <summary>Issue #28 AC18: Alias TestConnection: the decrypted payload query is empty. Runs in 1033 and 1039.</summary>
     [Test]
     procedure Scenario_AC18_NoIdentitySql()
@@ -695,6 +789,8 @@ codeunit 98144 "ODBC Envelope Tst ori"
             ConnectionText := SpecialConnectionLbl
         else
             ConnectionText := CallerConnectionLbl;
+        if ConnectionOverride <> '' then
+            ConnectionText := ConnectionOverride;
         if LegacySecretConnection then begin
             Connection := ConnectionText;
             SecretMgt.SetSecret(Source.SystemId, Enum::"ODBC Secret Kind ori"::ConnectionString, Connection);

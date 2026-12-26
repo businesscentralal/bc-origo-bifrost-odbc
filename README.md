@@ -7,13 +7,13 @@
 
 Bifrost ODBC lets an agent read data from any ODBC data source next to the customer's Business Central — SQL Server,
 Oracle, MySQL, PostgreSQL, DB2, Access, Excel and others — through the Bifröst local agent and Azure Relay. Business
-Central never opens a database connection itself, and agents get read-only access.
+Central never opens a database connection itself, and agents read by default. They write only through write mappings that an administrator has released.
 
-**Status:** setup, public AL API, the four read-only agent message types and the local ODBC agent source are implemented. The integrated message-type path and on-premises agent are tracked under businesscentralal/bifrost-support#36; agent signing and Windows SQL Server verification remain pending there.
+**Status:** setup, public AL API, the four read message types, the five write path message types and the local ODBC agent source are implemented. The integrated message-type path and on-premises agent are tracked under businesscentralal/bifrost-support#36; agent signing and Windows SQL Server verification remain pending there.
 The transport uses the JSON wire contract below; the matching agent must implement it.
 
 The local Windows service lives in `agent/`. Installation: [English](agent/docs/install.en-US.md) /
-[Íslenska](agent/docs/install.is-IS.md). Read-only database credentials are mandatory; a statement filter alone is insufficient.
+[Íslenska](agent/docs/install.is-IS.md). The read connection must use read-only database credentials; a statement filter alone is insufficient. Writes through released mappings use a separate write connection.
 
 Foundation discovers this app on **Bifrost Setup** through its application registry. Assign `BIFROST ODBC ori`,
 `BIFROST ODBCFull ori` or `BIFROST ODBCRead ori` alongside the appropriate Foundation role. The object allocation is
@@ -78,7 +78,7 @@ so it runs on any SQL Server source: steps 10 and 20 stage the SQL text and a va
   read-only check of staged SQL) refuse after the rows are used up.
 - BC sends a staged binary value to the agent as `{"binary":"<base64>"}`; large requests use the existing blob transport
   offload. Callers never see that form, and cannot send it themselves.
-- Agents stay read-only: staged input is only SQL text or a parameter value for one SELECT.
+- Staged input never writes: staged input is only SQL text or a parameter value for one SELECT.
 
 Write/DDL/EXEC keywords, SELECT INTO, comments, statement delimiters, ambiguous dollar/backslash quoting and a second top-level SELECT are refused
 before transport with `InvalidParameter`. The conservative guard may refuse SQL that a driver could read safely;

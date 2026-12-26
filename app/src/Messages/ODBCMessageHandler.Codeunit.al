@@ -56,6 +56,11 @@ codeunit 73741291 "ODBC Message Handler ori"
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'source', SourceBlockedLbl, UnblockLbl);
                 exit;
             end;
+            // A write source holds the write login: no read type may use it.
+            if Source.Purpose = Source.Purpose::Write then begin
+                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'source', WriteSourceLbl, SelectReadSourceLbl);
+                exit;
+            end;
         end;
         if MessageType = MessageType::"ODBC.Query.Run" then begin
             // Resolve staged input on a copy; the redacted request kept for Foundation stays unchanged.
@@ -812,8 +817,18 @@ codeunit 73741291 "ODBC Message Handler ori"
         exit(Quote + Value.Replace(Quote, Quote + Quote) + Quote);
     end;
 
+    // Issue 137: one exit for every answer and refusal, so a held ODBC-0001 is always sent once and the hold never outlives the call.
+    // An error leaves before this line; the failure branch in Execute closes the hold for it.
     [TryFunction]
     local procedure TryExecute(MessageType: Enum "Message Type ori"; Source: Record "ODBC Source ori"; Request: JsonObject; var Response: JsonObject; var StageRequested: Boolean)
+    var
+        Client: Codeunit "ODBC Client ori";
+    begin
+        BuildResponse(MessageType, Source, Request, Response, StageRequested);
+        Client.EmitDeferredCall();
+    end;
+
+    local procedure BuildResponse(MessageType: Enum "Message Type ori"; Source: Record "ODBC Source ori"; Request: JsonObject; var Response: JsonObject; var StageRequested: Boolean)
     var
         Client: Codeunit "ODBC Client ori";
         DatabaseInfo: Codeunit "ODBC Database Info ori";
@@ -847,6 +862,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                 begin
                     Source.SetLoadFields(Code, Description, "Driver Name", "DBMS Name", "Read Only", Blocked, SystemId, "Relay Connection Code", "Blob Container Code", "Database Kind", Collation, "Code Page", "Platform Version", "Database Role", "Detected At");
                     Source.ReadIsolation := IsolationLevel::ReadCommitted;
+                    Source.SetRange(Purpose, Source.Purpose::Read);
                     if Source.FindSet() then
                         repeat
                             Clear(Item);
@@ -908,7 +924,6 @@ codeunit 73741291 "ODBC Message Handler ori"
                     // Issue 70: check the scan-work budget before any redaction work.
                     Secrets.EnsureFingerprints(Source);
                     if QueryOverLimit(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) then begin
-                        Client.EmitDeferredCall();
                         Response.Add(ScanBudgetMarkerTok, ScanWorkExceeded);
                         exit;
                     end;
@@ -943,7 +958,6 @@ codeunit 73741291 "ODBC Message Handler ori"
         end;
         if Response.Contains('databaseInfo') then
             DatabaseInfo.Validate(Response.GetObject('databaseInfo'));
-        Client.EmitDeferredCall();
     end;
 
     /// <summary>Issue 62: reads every page by key and writes one CSV file, header once. A refusal on any page leaves nothing to stage.</summary>
@@ -1368,6 +1382,8 @@ codeunit 73741291 "ODBC Message Handler ori"
         SelectSourceLbl: Label 'Use ODBC.Source.List and select an existing source code.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu kóða fyrirliggjandi uppsprettu.';
         SourceMissingLbl: Label 'The ODBC source does not exist.', Comment = 'is-IS=ODBC-uppsprettan er ekki til.';
         SourceBlockedLbl: Label 'The ODBC source is blocked.', Comment = 'is-IS=ODBC-uppsprettan er læst.';
+        WriteSourceLbl: Label 'The ODBC source is a write source and cannot be read.', Comment = 'is-IS=ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.';
+        SelectReadSourceLbl: Label 'Use ODBC.Source.List and select a read source.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu lesuppsprettu.';
         UnblockLbl: Label 'Ask an administrator to unblock the source before retrying.', Comment = 'is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.';
         FailedLbl: Label 'The ODBC read could not be completed.', Comment = 'is-IS=Ekki tókst að ljúka ODBC-lestri.';
         ResultLimitErr: Label 'The result is larger than the Local SQL Agent accepts in one reply.', Comment = 'is-IS=Niðurstaðan er stærri en Local SQL Agent tekur við í einu svari.';

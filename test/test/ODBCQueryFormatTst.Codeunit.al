@@ -247,6 +247,249 @@ codeunit 98172 "ODBC Query Format Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Issue 137 AC1/AC2: a truncated result gives exactly one completed-call event with outcome true, and the answer is unchanged. LCID 1033.</summary>
+    [Test]
+    procedure TruncatedRefusalEmitsOneEvent_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusalEmitsOneEvent('truncated');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: a truncated result leaves no telemetry hold in the session. LCID 1033.</summary>
+    [Test]
+    procedure TruncatedRefusalLeavesNoHold_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusalLeavesNoHold('truncated');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: the next direct client call after a truncated result sends its own event at once. LCID 1033.</summary>
+    [Test]
+    procedure TruncatedRefusalNextCallEmits_1033()
+    begin
+        Initialize(1033);
+        VerifyNextCallEmits('truncated');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC1/AC2: a refused raw document gives exactly one completed-call event with outcome true, and the answer is unchanged. LCID 1033.</summary>
+    [Test]
+    procedure RawRefusalEmitsOneEvent_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusalEmitsOneEvent('raw');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: a refused raw document leaves no telemetry hold in the session. LCID 1033.</summary>
+    [Test]
+    procedure RawRefusalLeavesNoHold_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusalLeavesNoHold('raw');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: the next direct client call after a refused raw document sends its own event at once. LCID 1033.</summary>
+    [Test]
+    procedure RawRefusalNextCallEmits_1033()
+    begin
+        Initialize(1033);
+        VerifyNextCallEmits('raw');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC1/AC2: a refused CSV document gives exactly one completed-call event with outcome true, and the answer is unchanged. LCID 1033.</summary>
+    [Test]
+    procedure CsvRefusalEmitsOneEvent_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusalEmitsOneEvent('csv');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: a refused CSV document leaves no telemetry hold in the session. LCID 1033.</summary>
+    [Test]
+    procedure CsvRefusalLeavesNoHold_1033()
+    begin
+        Initialize(1033);
+        VerifyRefusalLeavesNoHold('csv');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: the next direct client call after a refused CSV document sends its own event at once. LCID 1033.</summary>
+    [Test]
+    procedure CsvRefusalNextCallEmits_1033()
+    begin
+        Initialize(1033);
+        VerifyNextCallEmits('csv');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC3/AC4: the scan budget refusal still gives exactly one event and leaves no hold. LCID 1033.</summary>
+    [Test]
+    procedure ScanBudgetEmitsOneEvent_1033()
+    begin
+        Initialize(1033);
+        VerifyScanBudgetEmitsOneEvent();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC3/AC4: an error after the provider answered gives one event with bcProcessing and leaves no hold. LCID 1033.</summary>
+    [Test]
+    procedure ProcessingErrorEmitsOneEvent_1033()
+    begin
+        Initialize(1033);
+        VerifyProcessingErrorEmitsOneEvent();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC1/AC2: a truncated result gives exactly one completed-call event with outcome true, and the answer is unchanged. LCID 1039.</summary>
+    [Test]
+    procedure TruncatedRefusalEmitsOneEvent_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusalEmitsOneEvent('truncated');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: a truncated result leaves no telemetry hold in the session. LCID 1039.</summary>
+    [Test]
+    procedure TruncatedRefusalLeavesNoHold_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusalLeavesNoHold('truncated');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: the next direct client call after a truncated result sends its own event at once. LCID 1039.</summary>
+    [Test]
+    procedure TruncatedRefusalNextCallEmits_1039()
+    begin
+        Initialize(1039);
+        VerifyNextCallEmits('truncated');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC1/AC2: a refused raw document gives exactly one completed-call event with outcome true, and the answer is unchanged. LCID 1039.</summary>
+    [Test]
+    procedure RawRefusalEmitsOneEvent_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusalEmitsOneEvent('raw');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: a refused raw document leaves no telemetry hold in the session. LCID 1039.</summary>
+    [Test]
+    procedure RawRefusalLeavesNoHold_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusalLeavesNoHold('raw');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: the next direct client call after a refused raw document sends its own event at once. LCID 1039.</summary>
+    [Test]
+    procedure RawRefusalNextCallEmits_1039()
+    begin
+        Initialize(1039);
+        VerifyNextCallEmits('raw');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC1/AC2: a refused CSV document gives exactly one completed-call event with outcome true, and the answer is unchanged. LCID 1039.</summary>
+    [Test]
+    procedure CsvRefusalEmitsOneEvent_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusalEmitsOneEvent('csv');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: a refused CSV document leaves no telemetry hold in the session. LCID 1039.</summary>
+    [Test]
+    procedure CsvRefusalLeavesNoHold_1039()
+    begin
+        Initialize(1039);
+        VerifyRefusalLeavesNoHold('csv');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: the next direct client call after a refused CSV document sends its own event at once. LCID 1039.</summary>
+    [Test]
+    procedure CsvRefusalNextCallEmits_1039()
+    begin
+        Initialize(1039);
+        VerifyNextCallEmits('csv');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC3/AC4: the scan budget refusal still gives exactly one event and leaves no hold. LCID 1039.</summary>
+    [Test]
+    procedure ScanBudgetEmitsOneEvent_1039()
+    begin
+        Initialize(1039);
+        VerifyScanBudgetEmitsOneEvent();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC3/AC4: an error after the provider answered gives one event with bcProcessing and leaves no hold. LCID 1039.</summary>
+    [Test]
+    procedure ProcessingErrorEmitsOneEvent_1039()
+    begin
+        Initialize(1039);
+        VerifyProcessingErrorEmitsOneEvent();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC4: closing a hold that recorded no call sends no event.</summary>
+    [Test]
+    procedure EmptyHoldClosesWithoutEvent()
+    var
+        Client: Codeunit "ODBC Client ori";
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        Initialize(1033);
+        // [GIVEN] A hold is open and no call was recorded.
+        FailureStage.BeginDeferredTelemetry();
+        // [WHEN] The common exit closes it.
+        Client.EmitDeferredCall();
+        // [THEN] No event and no hold.
+        Assert.AreEqual(0, Mock.GetTelemetry(Dimensions), 'No event without a call');
+        Assert.IsFalse(FailureStage.IsDeferred(), 'The empty hold is closed');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 137 AC1/AC4: a refusal under the restricted Read role gives one event and leaves no hold.</summary>
+    [Test]
+    procedure RefusalUnderReadRole()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "ODBC Message Handler ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: JsonObject;
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        Initialize(1033);
+        Mock.SetResponse(RefusalReply('raw'));
+        Request.ReadFrom(RefusalRequest('raw'));
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        // [WHEN] The Read role runs the refused query.
+        LowerPermissions.SetExactPermissionSet('BIFROST ODBCRead ori');
+        Handler.Execute(Enum::"Message Type ori"::"ODBC.Query.Run", TempArgument);
+        LowerPermissions.SetOutsideO365Scope();
+        // [THEN] The typed refusal, one event and no hold.
+        Assert.AreEqual('format', TempArgument.GetResponseJson().GetText('parameter'), 'Refused parameter');
+        Assert.AreEqual(1, Mock.GetTelemetry(Dimensions), 'One completion event');
+        Assert.IsFalse(FailureStage.IsDeferred(), 'No hold is left');
+        Cleanup();
+    end;
+
     local procedure VerifyForClauseOnlyJsonOrXml()
     var
         Statement: Codeunit "ODBC Read Statement ori";
@@ -580,6 +823,161 @@ codeunit 98172 "ODBC Query Format Tst ori"
         Assert.AreEqual(Before, StagingCount(), 'No Blob Staging row');
     end;
 
+    local procedure VerifyRefusalEmitsOneEvent(Refusal: Text)
+    var
+        Reply: JsonObject;
+        Before: Integer;
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        Before := StagingCount();
+        // [WHEN] The provider answers and the result is refused.
+        Mock.SetResponse(RefusalReply(Refusal));
+        Reply := Invoke(RefusalRequest(Refusal));
+        // [THEN] The answer is the same as before, with no staged file and no new field.
+        AssertRefusal(Reply, Refusal);
+        Assert.AreEqual(Before, StagingCount(), 'No Blob Staging row');
+        AssertCalls(1);
+        // [THEN] One event with the outcome of the provider call.
+        Assert.AreEqual(1, Mock.GetTelemetry(Dimensions), 'One completion event');
+        Assert.AreEqual('true', Dimensions.Get('outcome'), 'The provider call succeeded');
+        Assert.AreEqual('Query', Dimensions.Get('operation'), 'Operation');
+        Assert.IsFalse(Dimensions.ContainsKey('failureStage'), 'A refusal is not a failure stage');
+    end;
+
+    local procedure VerifyRefusalLeavesNoHold(Refusal: Text)
+    var
+        Reply: JsonObject;
+    begin
+        Mock.SetResponse(RefusalReply(Refusal));
+        Reply := Invoke(RefusalRequest(Refusal));
+        Assert.IsFalse(FailureStage.IsDeferred(), 'No hold is left after the refusal');
+        Assert.AreEqual('Error', Reply.GetText('status'), 'The query was refused');
+    end;
+
+    local procedure VerifyNextCallEmits(Refusal: Text)
+    var
+        Client: Codeunit "ODBC Client ori";
+        Reader: Codeunit "ODBC Reader ori";
+        Reply: JsonObject;
+        Parameters: JsonArray;
+        Before: Integer;
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        // [GIVEN] A refused query in this session.
+        Mock.SetResponse(RefusalReply(Refusal));
+        Reply := Invoke(RefusalRequest(Refusal));
+        Assert.AreEqual('Error', Reply.GetText('status'), 'The query was refused');
+        Before := Mock.GetTelemetry(Dimensions);
+        // [WHEN] The client is called directly, not through the message handler, which would close an old hold.
+        Mock.SetResponse(RowsBody(2, false));
+        Client.Query('XODBCMSG', 'SELECT doc FROM demo', Parameters, Reader);
+        // [THEN] That call has sent its own event.
+        Assert.AreEqual(Before + 1, Mock.GetTelemetry(Dimensions), 'The next call sends its event at once');
+        Assert.AreEqual('2', Dimensions.Get('rowCount'), 'The event belongs to the next call');
+    end;
+
+    local procedure VerifyScanBudgetEmitsOneEvent()
+    var
+        Relay: Record "ODBC Relay Connection ori";
+        SecretMgt: Codeunit "ODBC Secret Mgt ori";
+        Secret: SecretText;
+        SecretValue: Text;
+        Reply: JsonObject;
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        // [GIVEN] A relay key stored as SecretText, as an earlier version did, and more text than its scan budget allows.
+        Relay.Get('XODBCMSG');
+        SecretValue := 'fake-relay-key';
+        Secret := SecretValue;
+        SecretMgt.SetSecret(Relay.SystemId, Enum::"ODBC Secret Kind ori"::RelaySasKey, Secret);
+        Mock.SetResponse('{"columns":["note"],"rows":[{"note":"' + PadStr('', 30000, 't') + '"}]}');
+        Reply := Invoke('{"source":"XODBCMSG","sql":"SELECT note FROM demo","maxRows":1}');
+        AssertProblem(Reply, 'LimitExceeded');
+        Assert.AreEqual('sql', Reply.GetText('parameter'), 'Refused parameter');
+        Assert.AreEqual(1, Mock.GetTelemetry(Dimensions), 'One completion event');
+        Assert.AreEqual('true', Dimensions.Get('outcome'), 'The provider call succeeded');
+        Assert.IsFalse(FailureStage.IsDeferred(), 'No hold is left');
+    end;
+
+    local procedure VerifyProcessingErrorEmitsOneEvent()
+    var
+        Reply: JsonObject;
+        Dimensions: Dictionary of [Text, Text];
+    begin
+        // [GIVEN] The provider answers with database information that the final validation rejects.
+        Mock.SetResponse('{"columns":["id"],"rows":[{"id":1}],"databaseInfo":{"databaseKind":"BOGUS","collation":"Latin1_General_100_CS_AS","codePage":1252,"platformVersion":"29.0","databaseRole":"Single","companies":[]}}');
+        Reply := Invoke('{"source":"XODBCMSG","sql":"SELECT id FROM demo"}');
+        AssertProblem(Reply, 'PreconditionFailed');
+        Assert.AreEqual('bcProcessing', Reply.GetText('failureStage'), 'Failure stage in the answer');
+        Assert.AreEqual(1, Mock.GetTelemetry(Dimensions), 'One completion event');
+        Assert.AreEqual('true', Dimensions.Get('outcome'), 'The provider call succeeded');
+        Assert.AreEqual('bcProcessing', Dimensions.Get('failureStage'), 'Failure stage in the event');
+        Assert.IsFalse(FailureStage.IsDeferred(), 'No hold is left');
+    end;
+
+    local procedure RefusalRequest(Refusal: Text): Text
+    begin
+        case Refusal of
+            'truncated':
+                exit('{"source":"XODBCMSG","sql":"SELECT doc FROM demo","output":"staged","maxRows":3,"failOnTruncate":true}');
+            'raw':
+                exit(RawRequest());
+        end;
+        exit('{"source":"XODBCMSG","sql":"SELECT id, note FROM demo","output":"staged","format":"csv"}');
+    end;
+
+    local procedure RefusalReply(Refusal: Text): Text
+    begin
+        case Refusal of
+            'truncated':
+                exit(RowsBody(4, false));
+            'raw':
+                exit(TwoColumnBody());
+        end;
+        exit('{"columns":["id","note"],"rows":[{"id":1,"note":{"kind":"text","encoding":"utf-8","text":"x"}}]}');
+    end;
+
+    local procedure AssertRefusal(Reply: JsonObject; Refusal: Text)
+    var
+        RawErr: Label 'format raw needs a result with exactly one column.', Locked = true;
+        RawIsErr: Label 'format raw þarf niðurstöðu með nákvæmlega einum dálki.', Locked = true;
+        RawNextLbl: Label 'Select exactly one text column, for example SELECT ... FOR JSON PATH, FOR XML PATH or STRING_AGG, or use format csv, then retry.', Locked = true;
+        RawNextIsLbl: Label 'Veldu nákvæmlega einn textadálk, til dæmis SELECT ... FOR JSON PATH, FOR XML PATH eða STRING_AGG, eða notaðu format csv, og reyndu aftur.', Locked = true;
+        CsvErr: Label 'format csv: column note holds an object or array, not a single value.', Locked = true;
+        CsvIsErr: Label 'format csv: dálkur note inniheldur hlut eða fylki, ekki stakt gildi.', Locked = true;
+        CsvNextLbl: Label 'CAST or CONVERT the column to text in the SELECT, or send blobDecoding {"mode":"none"} to receive base64 text, then retry.', Locked = true;
+        CsvNextIsLbl: Label 'Breyttu dálkinum í texta með CAST eða CONVERT í SELECT-setningunni, eða sendu blobDecoding {"mode":"none"} til að fá base64-texta, og reyndu aftur.', Locked = true;
+        TruncatedNextLbl: Label 'Filter the SELECT, lower the volume or raise the source Row Cap, then retry.', Locked = true;
+        TruncatedNextIsLbl: Label 'Síaðu SELECT-setninguna, minnkaðu magnið eða hækkaðu línuhámark uppsprettunnar og reyndu aftur.', Locked = true;
+    begin
+        case Refusal of
+            'truncated':
+                AssertRefusalTexts(Reply, 'LimitExceeded', 'maxRows', StrSubstNo(RowsOmittedTxt(), 3), ByLanguage(TruncatedNextLbl, TruncatedNextIsLbl));
+            'raw':
+                AssertRefusalTexts(Reply, 'InvalidParameter', 'format', ByLanguage(RawErr, RawIsErr), ByLanguage(RawNextLbl, RawNextIsLbl));
+            'csv':
+                AssertRefusalTexts(Reply, 'PreconditionFailed', 'note', ByLanguage(CsvErr, CsvIsErr), ByLanguage(CsvNextLbl, CsvNextIsLbl));
+        end;
+    end;
+
+    local procedure AssertRefusalTexts(Reply: JsonObject; ExpectedCode: Text; Parameter: Text; Message: Text; NextStep: Text)
+    begin
+        AssertProblem(Reply, ExpectedCode);
+        Assert.AreEqual(Parameter, Reply.GetText('parameter'), 'Refused parameter');
+        Assert.AreEqual(Message, Reply.GetText('error'), 'Refusal text');
+        Assert.AreEqual(NextStep, Reply.GetText('nextStep'), 'Next step');
+        Assert.IsFalse(Reply.Contains('failureStage'), 'No failureStage in the answer');
+        Assert.IsFalse(Reply.Contains('responseTransport'), 'No responseTransport in the answer');
+        Assert.IsFalse(Reply.Contains('stagingId'), 'No staged file in the answer');
+    end;
+
+    local procedure ByLanguage(English: Text; Icelandic: Text): Text
+    begin
+        if LanguageId = 1039 then
+            exit(Icelandic);
+        exit(English);
+    end;
+
     local procedure AssertFormatRefused(Body: Text; Parameter: Text)
     var
         Reply: JsonObject;
@@ -780,6 +1178,8 @@ codeunit 98172 "ODBC Query Format Tst ori"
         GlobalLanguage(LanguageId);
         DeleteFixture();
         Mock.Reset();
+        FailureStage.EndDeferredTelemetry();
+        FailureStage.Reset();
         Relay.Code := 'XODBCMSG';
         Relay."Relay Namespace" := 'unit.invalid';
         Relay."Hybrid Connection Name" := 'mock';
@@ -807,6 +1207,8 @@ codeunit 98172 "ODBC Query Format Tst ori"
     begin
         DeleteFixture();
         Mock.Reset();
+        FailureStage.EndDeferredTelemetry();
+        FailureStage.Reset();
         Setup.GetRecordOnce();
         SetupRef.GetTable(Setup);
         LanguageField := SetupRef.Field(14);
@@ -829,6 +1231,7 @@ codeunit 98172 "ODBC Query Format Tst ori"
     var
         Assert: Codeunit "Library Assert";
         Mock: Codeunit "ODBC Mock Transport ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
         OriginalLanguage: Integer;
         OriginalDefaultLanguage: Text;
         LanguageId: Integer;

@@ -128,6 +128,38 @@ table 73741268 "ODBC Source ori"
             Caption = 'DBMS name', Comment = 'is-IS=Heiti gagnagrunnskerfis';
             Editable = false;
         }
+        field(22; Purpose; Enum "ODBC Source Purpose ori")
+        {
+            Caption = 'Purpose', Comment = 'is-IS=Tilgangur';
+            ToolTip = 'Specifies whether the source is used to read or to write. It is chosen when the source is created and cannot be changed later.', Comment = 'is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki er hægt að breyta því síðar.';
+
+            trigger OnValidate()
+            var
+                WriteGuard: Codeunit "ODBC Write Guard ori";
+            begin
+                WriteGuard.AssertPurposeUnchanged(Rec);
+            end;
+        }
+        field(23; "Writes Enabled"; Boolean)
+        {
+            Caption = 'Writes enabled', Comment = 'is-IS=Skrif virk';
+            ToolTip = 'Specifies whether writes to this write source are allowed. Only a user with BIFROST ODBCAdm ori can switch it on, in the Web Client. A change of database alias, relay connection or transport switches it off.', Comment = 'is-IS=Tilgreinir hvort skrif í þessa skrifuppsprettu eru leyfð. Aðeins notandi með BIFROST ODBCAdm ori getur virkjað það, í vefbiðlaranum. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því.';
+
+            trigger OnValidate()
+            var
+                WriteGuard: Codeunit "ODBC Write Guard ori";
+            begin
+                if "Writes Enabled" and not WriteGuard.IsStoredEnabled(Rec) then
+                    WriteGuard.AssertMaySwitchOn(Rec);
+            end;
+        }
+        field(24; "Outcome Wait (min)"; Integer)
+        {
+            Caption = 'Outcome wait (min)', Comment = 'is-IS=Bið eftir útkomu (mín.)';
+            ToolTip = 'Specifies how many minutes must pass after a batch was sent before no rows in the external table prove that it was not written. It must cover the time that the Local SQL Agent may still work on the request. Raise it if MaxRequestAgeMinutes is raised on the agent.', Comment = 'is-IS=Tilgreinir hve margar mínútur þurfa að líða frá sendingu bunka þar til engar línur í ytri töflunni sanna að hann hafi ekki verið skrifaður. Biðin þarf að ná yfir þann tíma sem Local SQL Agent getur enn unnið að beiðninni. Hækkaðu gildið ef MaxRequestAgeMinutes er hækkað á miðlaranum.';
+            InitValue = 15;
+            MinValue = 1;
+        }
         field(10; "Driver Name"; Text[100])
         {
             Caption = 'Driver / DBMS name', Comment = 'is-IS=Heiti rekils / gagnagrunnskerfis';
@@ -151,6 +183,8 @@ table 73741268 "ODBC Source ori"
             "Timeout (s)" := 60;
         if "Inline Result Limit (KB)" = 0 then
             "Inline Result Limit (KB)" := 1024;
+        if "Outcome Wait (min)" = 0 then
+            "Outcome Wait (min)" := DefaultOutcomeWait();
     end;
 
     trigger OnModify()
@@ -172,6 +206,20 @@ table 73741268 "ODBC Source ori"
         Clear("Database Role");
         Clear(Companies);
         Clear("Detected At");
+    end;
+
+    /// <summary>The outcome wait. A source from before the field existed can hold 0, which stands for the default.</summary>
+    /// <returns>Minutes.</returns>
+    internal procedure GetOutcomeWait(): Integer
+    begin
+        if "Outcome Wait (min)" < 1 then
+            exit(DefaultOutcomeWait());
+        exit("Outcome Wait (min)");
+    end;
+
+    local procedure DefaultOutcomeWait(): Integer
+    begin
+        exit(15);
     end;
 
     trigger OnDelete()

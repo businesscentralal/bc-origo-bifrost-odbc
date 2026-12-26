@@ -29,11 +29,18 @@ Settu upp Bifrost Foundation og Bifrost ODBC. Ljúktu uppsetningu Foundation og 
 
 | Stilling | Áhrif |
 | --- | --- |
-| Eingöngu lestur | Virkt sjálfgefið. Hafnar skrifum í gegnum AL-forritaskil. Aðgerðir aðstoðarmanna eru alltaf eingöngu til lestrar, jafnvel þótt kerfisstjóri afmerki reitinn. |
+| Eingöngu lestur | Virkt sjálfgefið. AL-viðmótið hafnar skipunum sem breyta gögnum. Á skrifuppsprettu stöðvar reiturinn einnig skrif um útgefnar varpanir. Á uppsprettu með tilganginn Lestur geta aðstoðarmenn aðeins lesið, jafnvel þótt kerfisstjóri taki hakið af. |
+| Tilgangur | Lestur (sjálfgefið) eða Skrif, fastur eftir að uppsprettan er stofnuð. Lestrarskilaboð hafna skrifuppsprettu og `ODBC.Source.List` sleppir henni. |
+| Skrif virk | Sjálfgefið óvirkt. Notandi með `BIFROST ODBCAdm ori` getur virkjað það fyrir skrifuppsprettu í vefbiðlaranum. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því. Aðstoðarmenn skrifa þá aðeins í uppsprettuna um útgefna skrifvörpun. |
+| Bið eftir útkomu (mín.) | Jákvætt gildi, sjálfgefið 15. Aðeins fyrir skrifuppsprettu. Eftir að svar tapast sanna engar línur í ytri töflunni að bunki hafi ekki verið skrifaður fyrr en þessar mínútur eru liðnar frá sendingu. Biðin þarf að ná yfir hæsta aldur beiðni sem miðlarinn tekur við auk tímamarka. Hækkaðu gildið ef `MaxRequestAgeMinutes` er hækkað á miðlaranum. |
 | Læst | Kemur í veg fyrir notkun uppsprettunnar. Hún getur samt birst í lista yfir uppsprettur. |
 | Hámark lína | Sjálfgefið 10.000 og verður að vera jákvætt. Fyrirspurn má biðja um færri línur en ekki hækka hámark uppsprettunnar. Meðfylgjandi miðlari takmarkar einnig niðurstöður við 10.000 línur. Athugaðu hvort niðurstaða hafi verið stytt áður en þú lítur á hana sem tæmandi. |
 | Tímamörk (sek.) | Sjálfgefið 60 og verður að vera jákvætt. Meðfylgjandi miðlari takmarkar hverja beiðni við 60 sekúndur; hærra gildi uppsprettunnar lengir ekki þau mörk. |
 | Hámark beinnar niðurstöðu (KB) | Sjálfgefið 1.024; leyfilegt bil er 1–15.360. Stærri niðurstöður eru vistaðar í Blob Staging í Foundation og svarið inniheldur tilvísun. Þetta er annað en valkvæður Azure-gámur fyrir flutning. Stærðarmörk miðlarans gilda áfram. |
+
+Kerfisstjóri með `BIFROST ODBCAdm ori` getur undirbúið og athugað [skrifvarpanir](../../Help/is-IS/odbc-write-mappings.md) fyrir skrifuppsprettu. ODBC-kerfisstjóri gefur vörpun út á spjaldi hennar í vefbiðlaranum. Notendur með `BIFROST ODBCWrt ori` geta þá forskoðað og keyrt hana með [skrifskeytategundunum](message-types.md#skrif). Ekkert er skrifað fyrr en við keyrslu.
+
+Forskoðanir og loknar keyrslur eru geymdar þar til kerfisstjóri setur upp [varðveislureglu fyrir skrifkeyrslur](../../Help/is-IS/odbc-write-runs.md#eyða-gömlum-keyrslum).
 
 ## Athuga niðurstöðuna
 

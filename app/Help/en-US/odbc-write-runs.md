@@ -1,0 +1,27 @@
+# ODBC Write Runs
+
+A write run is one use of a [write mapping](odbc-write-mapping.md): the records that were chosen, the batches they were sent in, and what is known about each batch. Open **ODBC Write Runs** with Alt+Q, or choose **Write runs** on [ODBC Sources](odbc-sources.md). You need the permission set `BIFROST ODBCWrt ori` or `BIFROST ODBCAdm ori`.
+
+The list is read-only. It shows who made the run and when, the external table, the status and how many rows are confirmed. It holds no field values and no SQL. Open a line to see the [run and its batches](odbc-write-run.md).
+
+`ODBC.Write.Preview` adds a line with the status Previewed. `ODBC.Write.Run` sends its rows.
+
+## Delete old runs
+
+Runs are kept until an administrator sets up a retention policy. Open **Retention Policies** with Alt+Q, create a policy for the table **ODBC Write Run** and switch it on. The policy gets two lines, which you can change:
+
+| Runs | Period | Counted from |
+| --- | --- | --- |
+| Previews that were never run | 1 month | **Previewed at** |
+| Completed and failed runs | 1 month | The last change of the run |
+
+The batches and the stored record IDs of a run are deleted with it. Write mappings and the external table are not touched. If the same records are sent again later, the rows with the same key are updated and not added again.
+
+These runs are never deleted, whatever their age and whatever the policy says:
+
+- A run with a batch that is Sent or Unknown. Use **Check outcome** on its [card](odbc-write-run.md).
+- A run that was started and still has rows to send (Pending or Not written). It stays even if its mapping has changed since, so that it can never be resumed.
+
+The person who applies the policy, or the user of its job queue entry, needs the permission set `Retention Pol. Admin` and must be able to read the runs, for example with `BIFROST ODBCAdm ori`. No ODBC permission set gives the right to delete a run by hand.
+
+[Setup guide](../../docs/en-us/setup.md).

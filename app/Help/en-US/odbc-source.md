@@ -7,12 +7,15 @@ Administrators configure a source’s connection and read limits here. Open **OD
 | Field or group | Use |
 | --- | --- |
 | Code and Description | Internal identifier and a description without secrets, for example `DEMO-ODBC`. |
+| Purpose | Read (default) or Write. Chosen when the source is created and cannot be changed later. A write source is left out of `ODBC.Source.List` and refused by every read message type. |
 | Transport | Select Relay for the local agent. |
 | Relay connection | Select an existing [relay connection](odbc-relay-connection.md). |
 | Blob container | Optional [Azure container](odbc-blob-container.md) for large transport payloads; configure the same container in the service. |
 | Driver / DBMS name | Read-only identity from the last connection test. |
 | Database detection | Read-only database kind, collation, code page, platform version, role, companies and detection time. A connection change invalidates cached values; refresh them with a connection test. |
-| Read only | Enabled by default. Refuses AL writes; clearing it does not allow assistant writes. |
+| Read only | Enabled by default. Refuses AL writes. For a source with purpose Read, clearing it does not allow assistant writes; assistants write only through a released mapping on a write source. |
+| Writes enabled | Off by default. Only for a write source: only a user with `BIFROST ODBCAdm ori` can switch it on, in the Web Client. The write source needs a database alias and cannot use a connection string stored in Business Central. A change of database alias, relay connection or transport switches it off. Assistants then write to the source only through a released write mapping. |
+| Outcome wait (min) | Positive value, default 15. Only for a write source. After a lost answer, no rows in the external table prove that a batch was not written only when this many minutes have passed since it was sent. It must cover the largest request age that the agent accepts plus the timeout. Raise it if `MaxRequestAgeMinutes` is raised on the agent. |
 | Blocked | Prevents use of the source. |
 | Row cap | Positive value, default 10,000. The bundled agent also returns at most 10,000 rows. |
 | Timeout (s) | Positive value, default 60. The bundled agent does not exceed 60 seconds. |
@@ -23,6 +26,7 @@ Administrators configure a source’s connection and read limits here. Open **OD
 ## Actions
 
 - **Set connection string**: store `<odbc-connection>` in the [secret dialog](odbc-secret-entry.md). It must match an approved service connection exactly.
+  A string with `Driver=`, `DSN=` or `FileDSN=` is opened through that ODBC driver on the agent machine (PostgreSQL, SQL Server and others). A string without them is read as a SQL Server (SqlClient) connection string.
 - **Set agent encryption key**: store the agent's `Encryption:Key` through the same dialog. Every source needs it.
 - **Validate setup**: checks that the source is not blocked and required connection fields and secrets exist, including the selected blob container’s secret. When these local checks pass, it runs the connection test (the `ODBC.Source.Test` message type) through the local agent and Foundation Dispatcher, and fills in the Database detection fields on the open card. A failed local check sends nothing. A failed connection test shows only the safe diagnostic. The minimum supported agent is Local SQL Agent 1.0.53; older agents are not supported.
 

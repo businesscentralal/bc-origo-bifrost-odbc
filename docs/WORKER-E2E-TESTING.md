@@ -67,15 +67,24 @@ The SQL database of a BC tenant is named after its **tenant id**. For your local
 
 **Database alias (preferred).** The alias names a connection string in the agent's `appsettings.json` (`SqlAgent:Databases`). BC sends only the alias. Use an alias that already exists (see `tests[].dbAlias`). If your tenant database has no alias yet, ask for one on the issue: an administrator adds it on the host with `Add-SqlAlias.ps1` from the settings folder. Workers do not edit the agent configuration.
 
-**Caller connection string.** Leave **Database alias** empty and use **Set connection string**. The agent refuses a caller connection string unless `SqlAgent:AllowCallerConnectionString` is enabled in its `appsettings.json`; the 1.0.53 update script logs the value as `AllowCallerConnectionString=`. For the local SQL Server use the ODBC Driver 18 form:
+**Caller connection string.** Leave **Database alias** empty and use **Set connection string**. The agent refuses a caller connection string unless `SqlAgent:AllowCallerConnectionString` is enabled in its `appsettings.json`; the 1.0.53 update script logs the value as `AllowCallerConnectionString=`. BC tells the agent which provider to use: a string with `Driver=`, `DSN=` or `FileDSN=` goes through ODBC, any other string through SqlClient (#53). For the local SQL Server use the SqlClient form:
 
 ```text
-Driver={ODBC Driver 18 for SQL Server};Server=localhost;Database=<tenantId>;Trusted_Connection=Yes;TrustServerCertificate=Yes
+Server=localhost;Database=<tenantId>;Integrated Security=True;TrustServerCertificate=True;
 ```
+
+To test SQL Server through ODBC, use the driver `{SQL Server}`: `Driver={SQL Server};Server=localhost;Database=<tenantId>;Trusted_Connection=Yes;`. On 22.12.2026 `{ODBC Driver 18 for SQL Server}` was answered with HTTP 500 on ORI1058.
 
 Replace `<tenantId>` only. Do not add `UID` or `PWD`: the connection uses Windows integrated authentication as the agent's service identity. `Server=localhost` is from the agent's point of view on ORI1058, not from inside a Linux worker container.
 
-**Other engines.** ORI1058 runs Linux Docker containers only. For PostgreSQL, MySQL or another engine, start the test container on demand with its port bound to `127.0.0.1`, reach it through a dedicated test alias and the matching 64-bit Windows ODBC driver, and stop the container right after the run. SQLite needs no container: a local `.db` file and the SQLite3 ODBC driver.
+**PostgreSQL.** A shared PostgreSQL 17 fixture (`bifrost-odbc-postgres`, database `bifrost_test`, table `items` with 2,000 synthetic rows) runs on ORI1058. The login and details are in `/run/agent-secrets/testdata/odbc-postgres/README.txt`; use the login `reader` only. Reach it by caller connection string, with the driver name `PostgreSQL Unicode(x64)`. Do not add an alias, change agent settings, or stop or recreate the container. Expected results:
+
+- `ODBC.Source.Test`: `dbmsName` `PostgreSQL`, `databaseKind` `Other`. `driverName` is the driver file the ODBC driver reports (`PSQLODBC35W.DLL`), not its registered name.
+- `ODBC.Schema.Get` with `objectFilter` `items`: one table in schema `public` with its columns and PostgreSQL type names (`int4`, `varchar`, `numeric`, `date`, `bool`).
+- `ODBC.Query.Run`: a `bool` column comes back as the text `"0"` or `"1"`, the psqlODBC default.
+- A write through `ODBC.Query.Run` is refused by the app before transport (`InvalidParameter`, `sql`). A write through the AL procedure `ODBC Client ori`.`Query` reaches the agent, which refuses it because the request is read-only: "The Local SQL Agent refused the statement: a read-only request accepts queries only."
+
+**Other engines.** ORI1058 runs Linux Docker containers only. For MySQL or another engine, start the test container on demand with its port bound to `127.0.0.1`, reach it by caller connection string through the matching 64-bit Windows ODBC driver, and stop the container right after the run. SQLite needs no container: a local `.db` file and the SQLite3 ODBC driver.
 
 ## 4. Sanity check on the host
 
@@ -98,7 +107,7 @@ In the Web Client of your own tenant:
 3. **ODBC Source**: a dedicated code and description for this test, the relay connection, the optional blob container, and either **Database alias** or **Set connection string** (section 3). Then **Set agent encryption key** with `encryption.key`. Keep **Read only** = Yes and **Blocked** = No; keep the default row cap and timeout unless the test needs other values.
 4. **Validate setup**. It runs the local checks and then `ODBC.Source.Test` through the Foundation Dispatcher. On success the Database detection fields on the card are filled (kind, collation, code page, platform version, database role, company names). On failure it shows only the safe diagnostic.
 
-Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. There is no write message type; `Execute` is AL only, on a source that is not read only.
+Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. Writes through message types need a released write mapping (`ODBC.Write.Preview`, `ODBC.Write.Run`); test them only against a disposable test table with its own run ID and batch number columns. `Execute` is AL only, on a source that is not read only.
 
 ## 6. SQL login for the agent's service identity
 
@@ -156,3 +165,63 @@ The PR **Current state** comment records:
 - Web Client screenshots of the setup in English and Icelandic if the UI changed, with no secret, connection string or key visible.
 
 Never include a secret, a connection string, a SAS token or the contents of the settings file in the evidence.
+
+## 9. Live test of the write path (#130)
+
+The test app holds the harness: page **ODBC Live Harness** (search for it in the Web Client). It needs the test app of
+the same version as the product app. A **mock** run (**Live run** off) answers every external call itself. It proves the
+harness, not the design. No test codeunit makes a live call.
+
+### Before the start (database administrator)
+
+Create three tables. Table B is the one that the write login may not write to.
+
+```sql
+CREATE TABLE dbo.w8_a  (KeyNo nvarchar(20) NOT NULL PRIMARY KEY, Name nvarchar(100) NULL, IntValue int NULL,
+    DecValue decimal(38,20) NULL, DateValue date NULL, GuidValue uniqueidentifier NULL, EmptyValue datetime2(7) NULL,
+    BifrostRunId uniqueidentifier NULL, BifrostBatchNo int NULL);
+SELECT * INTO dbo.w8_a2 FROM dbo.w8_a WHERE 1 = 0;
+ALTER TABLE dbo.w8_a2 ADD PRIMARY KEY (KeyNo);
+SELECT * INTO dbo.w8_b FROM dbo.w8_a WHERE 1 = 0;
+ALTER TABLE dbo.w8_b ADD PRIMARY KEY (KeyNo);
+```
+
+| Alias (planned name) | Login rights |
+|---|---|
+| `w8-write` and `w8-write-odbc` | `SELECT`, `INSERT`, `UPDATE` on `w8_a` and `w8_a2`; `SELECT` on `w8_b`; no write on `w8_b` |
+| `w8-read` | `SELECT` only, on all three tables. The harness cannot prove this; the administrator confirms it |
+
+For case 5, make two sources by hand on version 28.0.0, one with **Read only** set and one with it cleared, and then
+upgrade. Their codes are inputs.
+
+### Run
+
+1. Fill in the inputs: **Live run**, the standing relay connection (its code must not start with `XW8`; the harness never
+   changes it), the three aliases, the schema, the three tables, the two old sources, the ODBC commit and the agent
+   version. None has a default in a live run. **Prepare** and **Start** refuse a live run when one is empty, or when an
+   old source does not exist. After **Prepare** only the schema, the tables and the old sources can be changed, and after
+   **Start** nothing, until **Clean up**.
+2. **Prepare** creates 1,000 synthetic customers, the sources and the results. All test records start with `XW8`. It
+   refuses to run while such records exist.
+3. Set the agent encryption key on each of the sources `XW8W`, `XW8O`, `XW8L` and `XW8R` with **Set agent encryption
+   key** on the source card. The harness never reads or copies a key.
+4. **Start** checks the inputs, the keys, the connections and the mappings before it sends test data. It then runs
+   cases 1, 3, 4, 5 and checks a and b. If it stops before that, for example on a wrong table name, correct the input and
+   choose **Start** again. The keys stay.
+5. With the agent running, choose **Send case 2**. The harness creates the run, counts the external rows and then asks you
+   to stop the agent. Stop it, answer **Yes**, and start the agent again after the send. **No** sends nothing; choose
+   **Send case 2** again later.
+6. After the outcome wait of the source (15 minutes by default), choose **Continue**. This settles cases 2 and 4. You can
+   close the page and do this in a later session.
+7. **Export results** downloads the table for #130 and section 8 of `docs/design/odbc-write-path.md`.
+
+In case 3 the harness sets its own Confirmed batch back to Not Written and sends it again, because the send code refuses a
+Confirmed batch. The result says so.
+
+### Clean up
+
+When all seven results are Pass, the harness removes its test records by itself. After a failure choose
+**Clean up**. It shows one count for each type, and each must be 0. Removing a source also removes its key. Results stay
+until **Clear results**, and
+**Prepare** refuses while tested results exist. The harness deletes nothing in the external database: drop the three tables after the results
+have been read.

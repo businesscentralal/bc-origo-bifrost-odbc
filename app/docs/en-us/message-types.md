@@ -22,7 +22,7 @@ Integrators use these operations to discover configured sources and read their d
 
 ## Read safely
 
-Use positional `?` parameters for values; do not concatenate input into SQL. Agent message types remain read-only even on a source that permits AL writes. There is no ODBC write message type. Database permissions must enforce read-only access as well.
+Use positional `?` parameters for values; do not concatenate input into SQL. `ODBC.Query.Run` never writes, also on a source that permits AL writes, and database permissions must enforce read-only access for read sources. Writes use a released write mapping, see [Writing](#writing).
 
 The query operation rejects multiple statements, comments and write/DDL/EXEC constructs outside quoted values. An empty query result still returns column metadata. Inspect `truncated` when results reach a limit; requesting more rows than the configured cap fails rather than raising the cap. Driver, request-size and timeout limits also apply.
 
@@ -69,3 +69,15 @@ Windows-encoded text needs an explicit 1252 override. The bytes alone cannot rel
 The original string column format remains valid. Object entries accept only `format` and optional `codePage` (integer 1–65535, supported by the agent). `encoding` reports the encoding actually used per cell, such as `nav-compressed+codepage-850`, `utf8` or `utf16le`. Unlisted columns in listed mode stay raw.
 
 Next: discover the live contract in **Bifrost Message Types** and start with a small read against approved demo data. Use [Troubleshooting](troubleshooting.md) for setup and limit failures.
+
+## Writing
+
+| Message type | What it does |
+|---|---|
+| `ODBC.WriteMapping.List` | Lists released write mappings. |
+| `ODBC.Write.Preview` | Counts what a run would send and returns `previewId` and `rowCount`. |
+| `ODBC.Write.Run` | Sends the previewed rows. `previewId` and `expectedCount` are required. |
+| `ODBC.WriteRun.Get` | Returns the run and its batches. |
+| `ODBC.WriteRun.Resume` | Settles unknown batches and sends the missing rows. `runId` and `expectedCount` (`remainingCount`) are required. |
+
+No type accepts SQL, a table or a column, and none deletes. `status` is Success or Error; `runStatus` is Previewed, Running, Completed, Unknown or Failed. Only one run at a time writes to an external table. A run takes at most 1,000 rows. These types need the permission set `BIFROST ODBCWrt ori`.

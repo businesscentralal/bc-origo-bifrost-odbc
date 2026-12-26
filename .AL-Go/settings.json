@@ -16,8 +16,8 @@
   "appDependencyProbingPaths": [
     {
       "repo": "https://github.com/OrigoSoftwareSolutions/bc-origo-bifrost-core",
-      "release_status": "release",
-      "version": "28.0.22",
+      "release_status": "latestBuild",
+      "branch": "main",
       "projects": "*",
       "authTokenSecret": "ghTokenWorkflow"
     }
@@ -58,6 +58,7 @@
   ],
   "repoVersion": "28.0.1",
   "deliverToAppSource": {
+    "productId": "547236b8-5431-405e-b26c-bc41268441bb",
     "mainAppFolder": "app",
     "branches": [
       "main"

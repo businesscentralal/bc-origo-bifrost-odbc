@@ -1,9 +1,8 @@
 # ODBC write path: design proposal (#63)
 
-**Status: not approved yet.** Gunnar's answer on 22.12.2026 was to think about this together with Orchestrator,
-Playbooks and Copy Table Mapping. This revision does that. Nothing here is built, and no database was written to.
-The rule in `AGENTS.md` (no message type writes to an ODBC source) stays in force until Gunnar approves this
-revision. The copy merged in PR #116 is the first draft, not an approved design.
+**Status: approved.** Gunnar approved D1-D5 of this revision on 23.12.2026 ([decision of 23.12.2026](https://github.com/businesscentralal/bc-origo-bifrost-odbc/issues/63#issuecomment-7987887087)).
+The stories in section 8 build it. The rule in `AGENTS.md` (no message type writes to an ODBC source) changes with
+#129 and stays in force until then. The copy merged in PR #116 is the first draft, not the approved design.
 
 ## Summary for Gunnar
 
@@ -13,16 +12,16 @@ Copy Table copies one Business Central table onto another, and it can do that in
 An ODBC write commits on the other database, one statement at a time, and Business Central can time out after that
 commit. One mapping cannot honestly promise both.
 
-A playbook does not own the mapping. A step calls the ODBC messages. An earlier step can hand over a list of
-records or a narrower filter. A local transform can reshape that list. It cannot send SQL, a table or a column,
-and it cannot invent the values that are written.
+A playbook does not own the mapping. A step calls the ODBC messages. An earlier step can hand over an existing
+list of record IDs or a narrower filter. Transform cannot turn collected record objects into an ID list today.
+The playbook cannot send SQL, a table or a column, or invent the values that are written.
 
 Confirmation is two steps: preview, then run with that same count. The playbook shortcut `@preview` is for
 irreversible messages and must not be used on this write. If a run fails, batches that arrived stay. The failure
 path, or a person, calls resume, and those batches are not sent again.
 
 ODBC does not depend on Orchestrator and keeps working without it. Orchestrator does not depend on ODBC. Each
-story below belongs to one app. Nothing is built until this revision is approved.
+story below belongs to one app. D1-D5 of this revision are approved ([decision of 23.12.2026](https://github.com/businesscentralal/bc-origo-bifrost-odbc/issues/63#issuecomment-7987887087)).
 
 The facts below were read in source code on 22.12.2026. No write was run against any database, so statements about
 timing and driver behaviour come from the code, not from tests. Sections 1 to 8 stand, with the changes named in
@@ -84,11 +83,11 @@ enforce the confirmation itself (section 4).
 |---|---|---|---|
 | Preview | `mapping` | yes | Code of a released mapping. |
 | Preview | `filter` | no | Extra filter on fields the administrator marked as filterable. It can only narrow the mapping's own filter. |
-| Preview | `systemIds` | no | Source `SystemId` values from an earlier step. They can only narrow the mapping's own filter. Omitted means the mapping filter. An empty list selects nothing. A duplicate, or an id outside the filter, refuses the call. Run does not take this parameter: the preview has already frozen the set. |
+| Preview | `systemIds` | no | JSON array of source `SystemId` strings from an earlier step. They can only narrow the mapping's own filter. Omitted means the mapping filter. An empty list selects nothing. An object instead of an ID string, an invalid ID, a duplicate, or an id outside the filter refuses the call. Run does not take this parameter: the preview has already frozen the set. See section 9.2 for the supported input shape and collection limit. |
 | Run | `previewId` | yes | The preview to carry out. Usable once, by the same user, for 30 minutes. |
 | Run | `expectedCount` | yes | Must equal the number of rows counted again when the run starts. |
 | Get, Resume | `runId` | yes | The run. |
-| Resume | `expectedCount` | yes | Number of rows still to be sent. |
+| Resume | `expectedCount` | yes | `remainingCount` of the run: rows in batches that are Pending, Sent, Unknown or Not written. |
 
 Unknown parameters are refused. A parameter named `sql`, `table` or `columns` therefore gives an error and is not ignored.
 
@@ -102,9 +101,15 @@ Unknown parameters are refused. A parameter named `sql`, `table` or `columns` th
 | ODBC Write Batch | Run ID, batch number, status, row count, attempts, sent at, settled at, affected rows, failure stage, content hash. |
 | ODBC Write Batch Record | Run ID, batch number, line number, `SystemId` of the source record. No field values. |
 
+W3 (#125) creates all five tables with their protection, and the mapping list and card. W5 (#127) fills the run tables,
+may add fields to them, and builds the run list and card. The SQL preview on the mapping card comes with W4 (#126), which also adds "allows
+NULL" to Write Mapping Field.
+Table IDs: 73741261 Write Mapping, 73741262 Write Mapping Field, 73741263 Write Run, 73741264 Write Batch and
+73741265 Write Batch Record.
+
 Pages: a list and a card for mappings, and a read-only list and card for runs. The run card has **Check outcome** and
 **Resume**. The existing ODBC source card gets the fields in section 3. Object IDs are assigned at build time from
-73741260..73741299. IDs count per object type, so there is room for these tables and pages.
+73741220..73741299. IDs count per object type, so there is room for these tables and pages.
 
 ### 1.4 Permissions
 
@@ -112,6 +117,10 @@ Pages: a list and a card for mappings, and a read-only list and card for runs. T
 |---|---|
 | `BIFROST ODBCWrt ori` (new) | Run the five message types. Reads mappings, inserts and changes the ledger. |
 | `BIFROST ODBCAdm ori` (new) | Create, change and release mappings, and switch a write source on. |
+
+W3 creates `BIFROST ODBCWrt ori` with the mapping and run tables; W6 and W7 add the message types. It can insert and
+change run records and never delete them. `BIFROST ODBCAdm ori` only reads them. Old runs are deleted only by a retention
+policy (section 4).
 
 Neither set goes into `BIFROST ODBCFull ori` or the Foundation roles. `ODBC Full Role ori` puts ODBCFull into Foundation's
 Full role, so including them would give existing users write access by an upgrade.
@@ -139,6 +148,29 @@ The administrator works on the mapping card:
 - data types that cannot be converted, or a text field longer than its column
 - calculated (FlowField), BLOB and Media fields, and fields Foundation keeps from Data.Records messages
 - a source table that belongs to the ODBC app or holds Bifröst setup
+- a table filter that does not fit the source table
+- a row cap outside 1 to 1,000, or fewer than 1 row per batch
+
+Built in W3 (#125, ruling of 23.12.2026):
+
+- **A passed check is not stored.** Release runs the whole check again in the same call and takes a lock before it saves.
+  Only that procedure can store Released. Any other insert, change or rename stores Draft, also without table triggers.
+- **A new target needs a new release.** A change of database alias, relay connection or transport on the source, a rename
+  or a delete of the source sets its released mappings to Draft.
+- **The catalogue** is read with fixed SELECT statements on the SQL Server catalogue views, with schema and table as
+  parameters. The database must be SQL Server, by the DBMS name the agent returns. If the catalogue cannot be read, the
+  check says so and does not call a column missing.
+- **The key** must be exactly the columns of one enabled, unfiltered unique index.
+- **Run ID and batch number** need two different columns of the types uniqueidentifier and int, not mapped to a field and
+  not filled by SQL Server.
+- **Column names** must match the catalogue exactly, also in upper and lower case.
+- **Data types:** Code and Text to (n)char or (n)varchar that is long enough; Integer to int or bigint; BigInteger to
+  bigint; Decimal to decimal or numeric; Boolean to bit; Date to date or datetime2; Time to time; DateTime to datetime2 or
+  datetimeoffset; Guid to uniqueidentifier; Option and Enum, as the ordinal, to int. Everything else is refused.
+- **Decimals.** The check cannot see whether a value has more decimals than its column. W4 must refuse such a value and
+  never round it silently. The same holds for a value outside the precision of the column.
+- **Bifröst setup mode.** Check mapping and Release refuse while it is active, because Foundation then opens setup tables
+  for reading.
 
 | | Administrator | Assistant |
 |---|---|---|
@@ -151,7 +183,9 @@ The administrator works on the mapping card:
 
 An assistant that runs as an administrator must not be able to create a mapping with `Data.Records.Set`. The mapping
 tables therefore have to be write-restricted in Foundation, and a test must prove it through
-`Write Policy ori.IsRecordsSetTableWriteRestricted`. Release also refuses to run outside a Web Client session.
+`Write Policy ori.IsRecordsSetTableWriteRestricted`. The same holds for the three run tables. ODBC closes all five for
+Data.Records.Set in every mode. Copy Table can still write a restricted table in setup mode, so Orchestrator also has to
+name them in its deny list; #129 waits for that story. Release also refuses to run outside a Web Client session.
 
 ### The statement
 
@@ -160,16 +194,37 @@ Values are always parameters.
 
 ```sql
 MERGE INTO [dbo].[Customer] WITH (HOLDLOCK) AS t
-USING (SELECT v.*, CAST(? AS uniqueidentifier) AS [r], CAST(? AS int) AS [b]
-       FROM (VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(100))), (...)) AS v ([No], [Name])) AS s
-ON t.[No] = s.[No]
-WHEN MATCHED THEN UPDATE SET [Name] = s.[Name], [BifrostRunId] = s.[r], [BifrostBatchNo] = s.[b]
-WHEN NOT MATCHED THEN INSERT ([No], [Name], [BifrostRunId], [BifrostBatchNo]) VALUES (s.[No], s.[Name], s.[r], s.[b]);
+USING (SELECT v.*, CAST(? AS uniqueidentifier) AS [c3], CAST(? AS int) AS [c4]
+       FROM (VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(100))), (...)) AS v ([c1], [c2])) AS s
+ON t.[No] = s.[c1]
+WHEN MATCHED THEN UPDATE SET [Name] = s.[c2], [BifrostRunId] = s.[c3], [BifrostBatchNo] = s.[c4]
+WHEN NOT MATCHED THEN INSERT ([No], [Name], [BifrostRunId], [BifrostBatchNo]) VALUES (s.[c1], s.[c2], s.[c3], s.[c4]);
 ```
+
+The app writes it on one line. Source columns have generated aliases (`c1`, `c2`, ...), so an external column can have any
+name.
 
 The casts are needed because dates, GUIDs and NULL travel as JSON text or NULL. The form follows the rules in both agent
 policies as read: one statement, no comments, and a single `;` at the end. The build must prove it against the real
 agent for both providers.
+
+Built in W4 (#126, clarifications of 23.12.2026):
+
+- **Quoting.** Names are written in `[ ]`, and a `]` in a name is doubled. A data type is written from its parsed parts.
+- **char and varchar.** Values are cast to nvarchar of the same length, or nvarchar(max) above 4,000. A cast to varchar uses
+  the code page of the database, not of the column. The cost: SQL Server may scan for a key on a varchar column. W8
+  (#130) looks at that.
+- **Values.** Integer, BigInteger, Option (its number) and Decimal travel as JSON numbers, Boolean as true or false. Date,
+  Time, DateTime and Guid travel as text in the XML format, which does not depend on regional settings. A DateTime is
+  always UTC, also in a datetime2 column.
+- **Empty values.** An undefined Date, Time or DateTime is NULL. If the column does not allow NULL, the row is refused.
+  Empty text, 0, false and the all-zero Guid are sent as they are.
+- **Refused, never changed:** a number with more digits or decimals than its column, more fractions of a second than the
+  column holds, text longer than its column, and a closing date.
+- **Keys.** An empty Code, Text or Guid and an undefined Date, Time or DateTime are blank keys. Text of spaces only counts
+  as empty. Duplicates are looked for in the whole run, without regard to case or trailing spaces.
+- **All or nothing before the first batch.** Every record is checked first. One refused record refuses the run, and the
+  answer names the record and the reason.
 
 ## 3. A separate write source
 
@@ -197,26 +252,51 @@ aliases, `ApplicationIntent=ReadOnly` routes a connection and grants or denies n
 
 ## 4. Preview, confirmation, row cap and audit
 
-1. **Preview** applies the mapping filter and the caller's filter, and counts rows and batches. It lists rows that cannot
-   be sent, such as a blank or duplicate key. It stores the count, the mapping version and the filter under `previewId`.
+1. **Preview** applies the mapping filter and the caller's filter in separate filter groups, so the caller can only narrow, and
+   counts rows and batches. It sends nothing to the external database and changes no business data, mapping or setup. It stores
+   its own run row (status Previewed) under `previewId`, with the count, the mapping version, the caller's filter and one
+   Write Batch Record per sendable record with batch number 0, which means selected and not yet in a batch. A refused preview
+   stores nothing. `rowCount` is the number of sendable rows. Rows that cannot be sent are left out and reported:
+   `leftOutCount`, a count per reason the builder gives, and the first 50 as SystemId and reasons, without values. The row cap
+   counts all selected rows. The answer also has a `sample` of the first 5 sendable rows in primary key order, in the form they
+   are sent; the values are not stored. The effect is `read`, but not idempotent: each call stores a new preview.
 2. **Run** checks the preview, counts again and compares the result with `expectedCount`. If the count or the mapping
    version has changed, nothing is sent and the answer asks for a new preview.
 3. `expectedCount` is always required. Foundation's `Confirm` accepts a missing count when the company has switched the
    requirement off (`ConfirmGate.Codeunit.al`), so ODBC checks that it is present before calling it.
-4. **Row cap:** 1,000 rows per run by default and 10,000 at most, set on the mapping. More rows than the cap refuses the
+4. **Row cap:** 1,000 rows per run by default and at most 1,000 in this version, set on the mapping. A lower cap is allowed. D4 requires
+   the agent change (A1) before the cap is raised. Rows per batch: 100 by default and at least 1. More rows than the cap refuses the
    whole run. The app never sends a part of the selection silently.
 5. **One run at a time** for each external table.
 
-The count alone does not prove that the same records are selected. Run therefore stores the `SystemId` of every record
-before the first batch, and later attempts use that list.
+The count alone does not prove that the same records are selected. Preview therefore stores the `SystemId` of every record.
+Run counts the stored list again: rows that still exist, are still inside both filters and still pass the row check. A record
+that starts to match after the preview is not added. If the count differs from `expectedCount`, nothing is sent. Run adds its
+own batches with real numbers; the batch 0 rows stay as the frozen set.
 
 **Batch size.** The agent allows 1,024 parameters per statement and by default a 1 MiB request
 (`OperationRequest.cs`, `ConfigModels.cs`). Two parameters carry the run ID and batch number, so ten columns give at most 102 rows
-per batch. The app also splits a batch that would pass the size limit after encryption.
+per batch. The app also splits a batch before the sealed request passes 1 MiB. Both limits are fixed in this version. A mapping with
+more than 1,022 fields, or one record that is too large alone, is refused.
 
 **Audit.** The run table shows who ran what, when, with which filter, and what happened to each batch. It holds no field
-values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL. A
-retention policy covers finished runs. Runs with an open outcome are never deleted by it.
+values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL.
+
+**Retention (built in #136).** The write run table is registered with the standard retention policies, on install and once on
+upgrade. The app creates and enables no policy: an administrator does that on the page Retention Policies.
+
+- **Default lines**, both 1 month, enabled and open for changes: status Previewed by `Previewed At`, and status Completed or
+  Failed by `SystemModifiedAt`. The change to its last status starts the clock of a run, so a long run is not old when it ends.
+- **What may go:** a Completed or Failed run whose batches are all Confirmed, Failed or Conflict, and a preview without batches
+  or with only Pending batches and no attempt.
+- **What never goes:** every other run. That covers a batch that is Sent or Unknown, and a started run with Pending or Not
+  written batches, also when its mapping has changed and it can no longer be resumed.
+- The protection is in the deletion (`ODBC Retention Delete ori`), not in the filters, because an administrator can change the
+  filters or choose "Apply to all records". It locks the run first, as the ledger does, and skips it when it has changed since
+  it was selected. A skipped run does not stop the policy. Each run is one transaction with its batches and record IDs.
+- Only that codeunit has the right to delete. Who applies the policy needs `Retention Pol. Admin` and read access to the runs.
+- The deletion does not touch the external table. A later, intended send of the same records updates their rows by key
+  (section 5, "Why a resend is safe").
 
 **Playbooks.** A playbook runs this path as message steps. It does not own the mapping. How a list, a calculation,
 confirmation and a resend fit, and why Run and Resume refuse Omit Commit, is section 9.
@@ -280,6 +360,22 @@ stopped after its SQL timeout plus 5 seconds. With a 60-second timeout this give
 group they can reach a replica that is behind, and "no rows" would then be wrong. The write alias must point directly at
 the primary server and not at a listener with read-only routing.
 
+### Built in W5 (#127, clarifications of 24.12.2026)
+
+- **HTTP status.** The agent and Azure Relay cannot be told apart in the transport, so 400, 413, 503 and every other
+  status are Unknown.
+- **Not sent.** `relaySend` does not prove that the request was not sent. `HttpClient.Send` also returns false when the
+  time runs out, and the agent may have the request by then. The batch is Unknown, and the external table decides after
+  the waiting time. Resume therefore also waits when the relay could not be reached.
+- **Another count.** After a success answer with another count the external table is read at once.
+- **More rows than the batch has** are a Conflict, like fewer rows.
+- **The run keeps its target** (source, alias, relay connection, transport, schema, table and both columns). The
+  outcome is looked for there, also when the mapping has changed. If the source points elsewhere, the batch stays Unknown.
+- **Resume** needs the same version of the mapping, makes one attempt per batch and stops at the first batch that is not
+  confirmed. It sends nothing while an Unknown batch is inside the waiting time.
+- **A batch that cannot be made ready** (a deleted record, a refused value, a source that may not write) keeps its state
+  and its number of attempts. The reason is stored on the batch.
+
 ### Why a resend is safe
 
 - The batch keeps its number and its list of records.
@@ -304,9 +400,9 @@ that need all or nothing write to a staging table and move the rows with their o
 | Writes on or off per alias | Missing: every alias accepts `Execute` | **A1.** `AllowWrites` per alias |
 | List of tables an alias may write | Missing: the policy finds table names on SQL Server aliases but only logs them | **A2.** `WriteTables` per alias |
 | "Not known" for affected rows | Reported as 0 | **A3.** Return `null`, or a separate flag |
-| Tell why a statement failed | 500 with a correlation ID only | **A4.** A safe error class, such as constraint or permission |
+| Tell why a statement failed | Database or driver error: 500 with a correlation ID only. Policy refusal: its reason and status. Timeout: 504. | **A4.** A safe error class, such as constraint or permission |
 | Several statements in one transaction | Missing | **A5.** New operation. Not proposed now. |
-| PostgreSQL `ON CONFLICT`, MySQL `ON DUPLICATE KEY` | Refused: the policy sees a second UPDATE | **A6.** Only if other databases are wanted |
+| PostgreSQL `ON CONFLICT … DO UPDATE`, MySQL `ON DUPLICATE KEY UPDATE` | Refused: the policy sees a second UPDATE. PostgreSQL `ON CONFLICT … DO NOTHING` passes the policy (read in the source, not run). | **A6.** Only if other databases are wanted |
 
 A1 needs care. If it is off by default, existing uses of `Execute` and old write requests stop working after an agent
 update. It should log a warning in one version and refuse in the next.
@@ -341,8 +437,8 @@ because customers accept the app on that promise.
 
 | # | Story | Repository | Depends on |
 |---|---|---|---|
-| W1 | Public read-policy check for a table, field and user | Foundation | approval |
-| W2 | Purpose and Writes enabled on the source, upgrade test, read types refuse a Write source | ODBC | approval |
+| W1 | Public read-policy check for a table, field and user | Foundation | none (approved 23.12.2026) |
+| W2 | Purpose and Writes enabled on the source, upgrade test, read types refuse a Write source | ODBC | none (approved 23.12.2026) |
 | W3 | Mapping tables, pages, **Check mapping**, Release, new permission sets, protection from Data.Records.Set | ODBC | W2 |
 | W4 | Statement builder and batch splitting, tested with the mock transport | ODBC | W3 |
 | W5 | Ledger, batch states, outcome check and resume in AL, no message types | ODBC | W4 |
@@ -350,7 +446,7 @@ because customers accept the app on that promise.
 | W7 | `ODBC.Write.Run`, `ODBC.WriteRun.Get`, `ODBC.WriteRun.Resume`, and the text changes in this repository | ODBC | W5, W6 |
 | W8 | Live test on a worker's own database, with a cut connection and a stopped agent | ODBC | W7 |
 | W9 | Guide "Write data" and changed read-only texts, in English and Icelandic | Documentation site | W7 |
-| A1-A4 | Agent changes from section 6 | Local SQL Agent | approval |
+| A1-A4 | Agent changes from section 6 | Local SQL Agent | not needed for this version (separate agent work item) |
 | Later | Insert and Update modes, a sample playbook asset, other databases, larger runs | several | W8 |
 
 ### Smallest useful first version
@@ -368,8 +464,23 @@ W2 to W6 can be merged one by one, because no message type can write until W7. T
 4. The write login is refused on a table outside its permissions.
 5. An existing source from version 28.0.0 cannot be used for writing after the upgrade.
 
-The playbook behaviour in section 9 is part of W6 and W7. It is not a new story and it is not an Orchestrator change.
+The playbook behaviour in section 9 is part of W6 and W7, limited to existing ID arrays or filters. It is not a new
+story and it is not an Orchestrator change. Projecting collected objects into an ID array is outside this first version.
 A sample playbook asset waits until W8 has shown that the ledger holds.
+
+### Live test results (W8, #130)
+
+Filled in from **Export results** of the harness (#141, `docs/WORKER-E2E-TESTING.md` section 9).
+
+| Case | Outcome | Date | Mock or live | ODBC commit | App version | Agent version | Alias | Run ID | Batch states | Rows selected | Total before | Total after | Run rows before | Run rows after | Keys and values | Duration | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1: answer lost after the commit | | | | | | | | | | | | | | | | | |
+| 2: agent stopped before the commit | | | | | | | | | | | | | | | | | |
+| 3: same batch sent twice | | | | | | | | | | | | | | | | | |
+| 4: write login refused on table B | | | | | | | | | | | | | | | | | |
+| 5: source from 28.0.0 cannot write | | | | | | | | | | | | | | | | | |
+| a: all value types through the second alias | | | | | | | | | | | | | | | | | |
+| b: 1,000 rows to table A2 | | | | | | | | | | | | | | | | | |
 
 ## 9. Orchestrator, playbooks and Copy Table
 
@@ -401,20 +512,42 @@ What would have to be different:
 
 A playbook step calls one message type. The request is a template. Values from earlier steps are filled in from the workspace (`Playbook JSON Helper ori`). A single step stores fields at `<step no>.<field>` when the step's result log paths name them. A repeated step stores `<step no>.<iteration>.<field>`. The template refers to them as `@10.rowCount`. `@collect:` gathers the iterations of one step into a list.
 
-A local Transform step does not call a message. It maps JSON with Copy, Constant, Negate, Replace Text or Parse JSON (`Transform Operation ori`, `Playbook Transform Exec ori`). That is the calculation this path uses. It can build a filter or a list of ids. It does not calculate the column values of the external row. Those values are read again from the mapped Business Central fields at send time, so a playbook cannot push its own values into the `MERGE`.
+A local Transform step does not call a message. It maps JSON with Copy, Constant, Negate, Replace Text or Parse JSON (`Transform Operation ori`, `Playbook Transform Exec ori`). It can copy an existing ID array, parse JSON text that already contains that array, or transform a scalar used in a filter. It cannot project an arbitrary array of record objects into an array of ID strings. `ApplyOperation` has no projection operation, `SetOutputPath` builds object properties, and `Playbook JSON Helper ori.ResolveJsonPath` supports named properties and numeric array indexes, not a wildcard projection. Transform does not calculate the column values of the external row. Those values are read again from the mapped Business Central fields at send time, so a playbook cannot push its own values into the `MERGE`.
 
 The first version therefore works like this:
 
-1. An earlier message step, or a transform, produces the list. `@collect:` returns the iteration objects of a step, so a transform shapes them into an array of `SystemId` text when the earlier answer is not already that array. Preview's request sets `systemIds` to that array, or `filter` to a workspace value. Both can only narrow the mapping. Run does not accept `systemIds`: the preview has frozen the set.
+1. An earlier step supplies an array of `SystemId` strings already in the required shape, or supplies a narrower filter. Preview's request sets `systemIds` to that array, or `filter` to a workspace value. Both can only narrow the mapping. `@collect:` returns iteration objects and cannot be passed as `systemIds`. Run does not accept `systemIds`: the preview has frozen the set.
 2. `ODBC.Write.Preview` is a read. Its result log paths keep `previewId` and `rowCount`.
 3. The run step has a Start condition on the workspace, path `10.rowCount`, operator Less or Equal, and the cap the author typed. If the condition does not hold, the step is cancelled and nothing is sent (`PlaybookRunner.Codeunit.al`, `StartConditionsHold`). The mapping's own row cap still applies.
 4. `ODBC.Write.Run` sends `previewId` from `@10.previewId` and `expectedCount` from `@10.rowCount`. Commit After Step stays on.
 
+**Request-shaping example (proposed messages, not an executable playbook).** If step 5 already returns a `systemIds`
+array and its result log paths store that array at `5.systemIds`, step 10's preview request can be:
+
+```json
+{"mapping":"CUSTOMER-EXPORT","systemIds":"@5.systemIds"}
+```
+
+The standalone workspace reference preserves the JSON token type (`ResolveWorkspaceRefs` and
+`ResolveStandaloneRefs`). For an illustrative one-ID array, the resolved request is:
+
+```json
+{"mapping":"CUSTOMER-EXPORT","systemIds":["11111111-1111-4111-8111-111111111111"]}
+```
+
+An empty array remains `[]` and selects nothing. The example assumes a producer of the scalar-ID array; it does not
+claim that a particular existing read message returns one. If the producer returns objects such as
+`[{"systemId":"11111111-1111-4111-8111-111111111111"}]`, including objects gathered by `@collect:`, the first
+version cannot project them into this input. Preview must refuse that shape, not drop `systemIds` and accidentally
+select the whole mapping. Use a filter only if it expresses the intended selection within the mapping's allowed
+fields; otherwise this playbook path is unsupported. General array projection needs a separately approved future
+design and is not hidden work in W6 or W7. With this limit, no Orchestrator object change is needed.
+
 **Do not put `"expectedCount": "@preview"` on the write call.** `Playbook Preview Count ori` removes that marker and calls the same message type once without `expectedCount`. It repeats the call only when the answer is `ConfirmationRequired`, which Foundation raises for an irreversible effect. This write declares `write`, not `irreversible`, so that first call would be the run. Run without `expectedCount` must answer with an error and write nothing. The mistaken shortcut then fails closed.
 
-**Confirmation for a person** is unchanged: preview, then run with `expectedCount`. The Web Client mapping card does the same.
+**Confirmation for a person** is unchanged: preview, then run with `expectedCount`. The mapping card has no Preview or Run action in this version.
 
-**Resend after a failed step.** Run always answers with JSON, including when the run is failed or still unknown. The answer carries `runId`, `status` and `remainingCount`. The runner stores the result log paths from that JSON even when the step fails (`ExecuteSingleStep`), then follows Next Step No. (Failure). That step is `ODBC.WriteRun.Resume` with `runId` from `@20.runId` and `expectedCount` from `@20.remainingCount`. Resume settles first. Batches already confirmed are not sent again. If the waiting time has not passed, Resume answers `Waiting` and sends nothing; the playbook stops, and a person or a later run calls Resume again. There is no loop in the first version. If Business Central dies before any JSON is returned, the run card is the way back: Check outcome, then Resume.
+**Resend after a failed step.** Run always answers with JSON, including when the run is failed or still unknown. `status` is Success only when every batch is confirmed, otherwise Error with `code`, `error` and `nextStep`; the playbook step therefore needs the Success condition `status` Equals Success. `runStatus` holds the state of the run (Previewed, Running, Completed, Unknown or Failed). The answer carries `runId`, `runStatus`, `remainingCount` and `needsAttentionCount`. The runner stores the result log paths from that JSON even when the step fails (`ExecuteSingleStep`), then follows Next Step No. (Failure). That step is `ODBC.WriteRun.Resume` with `runId` from `@20.runId` and `expectedCount` from `@20.remainingCount`. Resume compares the count, settles first and then sends. Batches already confirmed are not sent again. If the waiting time has not passed, Resume answers Error with `runStatus` Unknown, `waiting` true and `retryAfter`, and sends nothing; the playbook stops, and a person or a later run calls Resume again. There is no loop in the first version. If Business Central dies before any JSON is returned, the run card is the way back: Check outcome, then Resume.
 
 Run and Resume commit the ledger before each batch, and the other database commits on its own. They cannot sit in a Commit After Step group. `Playbook Effect Guard ori.CommitsOnExecute` is a fixed list of Orchestrator types and does not know these two, so the guard would allow Omit Commit. The two message types refuse the call themselves when Omit Commit is set, and they write nothing in that case. No Orchestrator change is required for that refusal.
 
@@ -448,17 +581,17 @@ Orchestrator keeps working with ODBC absent: Copy Table and playbooks as today. 
 
 | Item | After this reading |
 |---|---|
-| D1 | No change. Write message types, under these limits, still need approval. |
+| D1 | No change. Write message types, under these limits, approved 23.12.2026. |
 | D2 | No change. The external table still needs the run id and batch columns, or a staging table. Copy Table cannot supply them. |
 | D3 | The answer stays yes. The way a playbook meets it changes: preview step, Start condition, then Run. Not `@preview`. |
 | D4 | No change. The database login still protects the first version. |
 | D5 | No change. Upsert only. Delete is never offered. |
 | W1 to W5 | No change of scope or app. Foundation, then ODBC. |
-| W6 | Same app (ODBC). Preview also accepts `systemIds` and returns `previewId` and `rowCount` so a playbook can store them. |
+| W6 | Same app (ODBC). Preview accepts an already-shaped `systemIds` string array, rejects object arrays, and preserves empty-selection semantics. It returns `previewId` and `rowCount` so a playbook can store them. Collection-to-ID projection is out of scope. |
 | W7 | Same app (ODBC). Run and Resume always return JSON, refuse Omit Commit, and a failed run carries `runId` and `remainingCount` for the failure step. |
 | W8 | No change. The live cases in section 8 still decide whether the ledger holds. |
 | W9 | No change. Documentation site, after W7. |
-| Orchestrator | No story. No object change. |
+| Orchestrator | No story or object change for the limited input shapes in section 9.2. General array projection is not supplied by this proposal. |
 
 ## Coverage of the ruling and the issue
 
