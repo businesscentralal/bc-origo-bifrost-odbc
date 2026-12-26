@@ -34,6 +34,28 @@ Inline output is the default. Explicit staged output, or an inline result exceed
 
 With staged output you can choose `format`. `json` (default) stores the result as `{columns, rows}`. `raw` with `contentType` `json`, `xml` or `csv` stores the single text column of a `FOR JSON`, `FOR XML` or `STRING_AGG` query byte for byte: all rows are joined in result order as UTF-8, with nothing added, and the staging row gets the matching content type. `csv` writes the rows as RFC 4180 CSV with a header row. Send `failOnTruncate: true` when a partial result must never be staged: if rows were left out, the call fails with `LimitExceeded` and stores nothing. Limits per call stay as before: about 4 MiB of rows from the agent, 25 MB staged and the source Row Cap.
 
+### Read a large result in pages
+
+One call can read a result that is larger than one page. Send `pageKey` together with `output: staged` and `format: csv`:
+
+```json
+{"type":"ODBC.Query.Run","data":{"source":"XDEMO","sql":"SELECT Id, Name FROM Items WHERE Id > ? ORDER BY Id","parameters":[0],"pageKey":{"column":"Id","parameter":1},"maxRows":2500,"output":"staged","format":"csv"}}
+```
+
+- `column` is the key column, named exactly as in the result. `parameter` is the position, counted from 1, of the key value in `parameters`. Send a start value below the first key.
+- `maxRows` is the size of each page. Row Cap limits each page, not the total. The file may be at most 25 MB.
+- The key must be one column that is unique, never empty and never changed. Whole numbers are the safe choice. Text also works, GUID included, for example `[$systemId]`. Decimal, date, boolean and binary keys are not supported.
+- The SQL must sort by the key in ascending order, and must not use `TOP`, `LIMIT` or `FETCH`.
+- The read is complete or refused. If a page fails, or a key is empty, repeated or, for whole numbers, out of order, nothing is staged and the error names the page.
+
+The answer has `pages`, `lastKey` and `keyOrderVerified` as well. `keyOrderVerified` is `true` for a whole-number key when at least one row was read. It is `false` when no row was read, and for a text or GUID key, because Business Central does not know how the source sorts text: a wrong sort can then leave rows out without an error. Compare `rowCount` with a count in the source.
+
+**The pages are not a picture of one moment.** Rows that change during the read can make totals and lines disagree. For figures that must agree, filter on closed data, such as a posted period.
+
+**Time.** The source timeout applies to each page, so the whole read can take longer than the caller waits. If no answer arrives, treat the read as not done and send it again; it changes nothing in the source. Split a long read with an upper limit on the key, or run it in a background playbook.
+
+To import the file, send its `stagingId` to `DataExchange.Import.Run`. Use Origo Data Migration instead for whole tables, for history or for more than 25 MB.
+
 On detected NAV/BC sources, omitted BLOB-decoding options select automatic decoding. Other databases keep raw values. Explicitly disable decoding to retain raw Base64, or select known columns and the appropriate text/binary format. Legacy NAV text may need an explicit OEM/ANSI code page; do not guess from how a few characters look. Older agents can report that decoding is unsupported, so inspect that status before assuming a value was decoded.
 
 For NAV/BC text BLOBs, a UTF-8 or UTF-16LE/BE BOM wins and is stripped. Otherwise a column `codePage` overrides the query-level `codePage`. With neither override, each value uses strict UTF-8 when valid, otherwise MS-DOS 850, the default for NAV/BC text streams. The source collation code page is metadata only. BinaryWriter notes remain UTF-8.

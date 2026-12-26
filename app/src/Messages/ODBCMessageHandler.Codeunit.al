@@ -94,18 +94,20 @@ codeunit 73741291 "ODBC Message Handler ori"
             if Response.GetText('invalidParameter') in ['format', 'contentType', 'failOnTruncate'] then
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Response.GetText('invalidParameter'), FormatInvalidLbl, FormatNextLbl)
             else
-                Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Response.GetText('invalidParameter'), InvalidRequestLbl, ReadContractLbl);
+                RefuseInvalid(Argument, Response.GetText('invalidParameter'));
             exit;
         end;
         if Response.Contains(RefusalTok) then begin
             // Issue 61: format and failOnTruncate refusals are decided before ApplyOutput, so nothing is staged.
             Token := Response.GetObject(RefusalTok).AsToken();
             Refuse(Argument, Enum::"Bifrost Error Code ori".FromInteger(Token.AsObject().GetInteger('code')), Token.AsObject().GetText('parameter'), Token.AsObject().GetText('message'), Token.AsObject().GetText('nextStep'));
+            AddPagedRefusalMetadata(MessageType, Argument);
             exit;
         end;
         if Response.Contains(ScanBudgetMarkerTok) then begin
             // Refused before ApplyOutput: nothing is staged, logged as data or written. No value, secret or length is named.
             RefuseScanBudget(Argument, Source, Response.GetBoolean(ScanBudgetMarkerTok));
+            AddPagedRefusalMetadata(MessageType, Argument);
             exit;
         end;
         if MessageType = MessageType::"ODBC.Source.Test" then
@@ -116,11 +118,25 @@ codeunit 73741291 "ODBC Message Handler ori"
             Response.Replace('databaseInfo', DatabaseInfo.Export(Source));
         end;
         if MessageType = MessageType::"ODBC.Query.Run" then
-            if not ApplyOutput(Source, StageRequested, Response, Argument) then
+            if not ApplyOutput(Source, StageRequested, Response, Argument) then begin
+                AddPagedRefusalMetadata(MessageType, Argument);
                 exit;
+            end;
         AddCallMetadata(MessageType, Response);
         Argument.SetResponseJson(Response);
         Argument."Content Type" := Argument.GetContentTypeJson();
+    end;
+
+    // Issue 62 ruling answer 5: a paged refusal after a page was read still says which reply path and clean-up the pages had.
+    local procedure AddPagedRefusalMetadata(MessageType: Enum "Message Type ori"; var Argument: Record "Message Argument ori")
+    var
+        Response: JsonObject;
+    begin
+        if not PageKey.IsPaged() then
+            exit;
+        Response := Argument.GetResponseJson();
+        AddCallMetadata(MessageType, Response);
+        Argument.SetResponseJson(Response);
     end;
 
     // Issue 102: the Local SQL Agent answers 413 when the result is larger than it accepts in one reply. It refuses before it
@@ -178,11 +194,20 @@ codeunit 73741291 "ODBC Message Handler ori"
     var
         CallMetadata: Codeunit "ODBC Call Metadata ori";
         FailureStage: Codeunit "ODBC Failure Stage ori";
+        ResponseTransport: Text;
+        BlobCleanup: Text;
     begin
         if not (MessageType in [MessageType::"ODBC.Query.Run", MessageType::"ODBC.Schema.Get"]) then
             exit;
-        Response.Add('responseTransport', CallMetadata.ResponseTransport());
-        Response.Add('blobCleanup', CallMetadata.BlobCleanup());
+        ResponseTransport := CallMetadata.ResponseTransport();
+        BlobCleanup := CallMetadata.BlobCleanup();
+        // Issue 62: a paged read makes one agent call per page. A failed clean-up ends the read, so it is always the current state.
+        if PagesUsedBlob then
+            ResponseTransport := 'blob';
+        if PagesCleanedBlob and (BlobCleanup = 'none') then
+            BlobCleanup := 'deleted';
+        Response.Add('responseTransport', ResponseTransport);
+        Response.Add('blobCleanup', BlobCleanup);
         if not FailureStage.HasStage() then
             exit;
         Response.Add('failureStage', FailureStage.Stage());
@@ -257,7 +282,6 @@ codeunit 73741291 "ODBC Message Handler ori"
     local procedure ApplyDocumentOutput(Source: Record "ODBC Source ori"; var Response: JsonObject; var Argument: Record "Message Argument ori"): Boolean
     var
         BlobStaging: Codeunit "Blob Staging ori";
-        TempBlob: Codeunit "Temp Blob";
         Staged: JsonObject;
         OutStr: OutStream;
         InStr: InStream;
@@ -268,9 +292,13 @@ codeunit 73741291 "ODBC Message Handler ori"
         MaxBytes: BigInteger;
         StagingId: Guid;
     begin
-        TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
-        OutStr.WriteText(DocumentText);
-        ByteSize := TempBlob.Length();
+        // A paged read has already written its file page by page.
+        if not PageKey.IsPaged() then begin
+            Clear(DocumentBlob);
+            DocumentBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
+            OutStr.WriteText(DocumentText);
+        end;
+        ByteSize := DocumentBlob.Length();
         MaxBytes := MaxStagedBytes();
         if ByteSize > MaxBytes then begin
             Refuse(Argument, Enum::"Bifrost Error Code ori"::LimitExceeded, 'format', StrSubstNo(TooLargeErr, ByteSize, MaxBytes), TooLargeNextStepLbl);
@@ -289,7 +317,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                 MimeType := StagedContentTypeTok;
         end;
         FileName := Source.Code + '-' + Format(CurrentDateTime(), 0, '<Year4><Month,2><Day,2><Hours24,2><Minutes,2><Seconds,2>') + '.' + Extension;
-        TempBlob.CreateInStream(InStr);
+        DocumentBlob.CreateInStream(InStr);
         StagingId := BlobStaging.Create(InStr, FileName, CopyStr(MimeType, 1, 100), StagingSourceTok);
         Staged.Add('status', 'Success');
         Staged.Add('staged', true);
@@ -301,12 +329,24 @@ codeunit 73741291 "ODBC Message Handler ori"
         Staged.Add('contentType', MimeType);
         Staged.Add('byteSize', ByteSize);
         Staged.Add('truncated', Response.GetBoolean('truncated'));
+        if PageKey.IsPaged() then
+            AddPagedFields(Response, Staged);
         if Response.Contains('databaseInfo') then
             Staged.Add('databaseInfo', Response.GetObject('databaseInfo'));
         if Response.Contains('blobDecoding') then
             Staged.Add('blobDecoding', Response.GetText('blobDecoding'));
         Response := Staged;
         exit(true);
+    end;
+
+    local procedure AddPagedFields(Response: JsonObject; var Staged: JsonObject)
+    var
+        Token: JsonToken;
+    begin
+        Staged.Add('pages', Response.GetInteger('pages'));
+        if Response.Get('lastKey', Token) then
+            Staged.Add('lastKey', Token);
+        Staged.Add('keyOrderVerified', Response.GetBoolean('keyOrderVerified'));
     end;
 
     /// <summary>Inline limit in bytes from the source; unset or out-of-range values fall back to the 1 MB default or the 15 MB maximum.</summary>
@@ -418,7 +458,12 @@ codeunit 73741291 "ODBC Message Handler ori"
             Probe.Add('sql', '');
         InvalidParameter := ParseQueryRequest(Source, Probe, not Request.Contains('sqlStagingId'), SQL, Resolved, MaxRows, BlobDecoding, StageRequested);
         if InvalidParameter <> '' then begin
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, InvalidParameter, InvalidRequestLbl, ReadContractLbl);
+            RefuseInvalid(Argument, InvalidParameter);
+            exit(false);
+        end;
+        // Issue 62: the key value changes from page to page, so it may not come from Blob Staging.
+        if PageKey.IsPaged() and Positions.Contains(PageKey.ParameterPosition() - 1) then begin
+            RefuseInvalid(Argument, PageKeyTok);
             exit(false);
         end;
         // Use up every row in the caller's transaction. A row taken by a concurrent call refuses the request.
@@ -458,7 +503,7 @@ codeunit 73741291 "ODBC Message Handler ori"
         if InvalidParameter <> '' then begin
             if InvalidParameter = 'sql' then
                 InvalidParameter := 'sqlStagingId';
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, InvalidParameter, InvalidRequestLbl, ReadContractLbl);
+            RefuseInvalid(Argument, InvalidParameter);
             exit(false);
         end;
         exit(true);
@@ -586,6 +631,10 @@ codeunit 73741291 "ODBC Message Handler ori"
             if not Client.IsValidBlobDecoding(BlobDecoding) then
                 exit('blobDecoding');
         end;
+        if not PageKey.Read(Request, Parameters, StageRequested) then
+            exit(PageKeyTok);
+        if PageKey.IsPaged() and CheckSql and not Statement.HasTopLevelOrderBy() then
+            exit(PageKeyTok);
         exit(ParseFormat(Request, StageRequested));
     end;
 
@@ -705,7 +754,7 @@ codeunit 73741291 "ODBC Message Handler ori"
 
     /// <summary>Issue 61 scope 4 and ruling 2: RFC 4180 CSV of the redacted rows, header from columns, CRLF after every record. JSON scalars as sent; objects and arrays refused.</summary>
     /// <returns>False when a refusal was added to the response.</returns>
-    local procedure BuildCsvDocument(Columns: JsonArray; Rows: JsonArray; var Response: JsonObject): Boolean
+    local procedure BuildCsvDocument(Columns: JsonArray; Rows: JsonArray; IncludeHeader: Boolean; var Response: JsonObject): Boolean
     var
         Builder: TextBuilder;
         RowToken: JsonToken;
@@ -718,13 +767,15 @@ codeunit 73741291 "ODBC Message Handler ori"
         CrLf[1] := 13;
         CrLf[2] := 10;
         First := true;
-        foreach ColumnToken in Columns do begin
-            if not First then
-                Builder.Append(',');
-            Builder.Append(CsvQuote(ColumnToken.AsValue().AsText()));
-            First := false;
+        if IncludeHeader then begin
+            foreach ColumnToken in Columns do begin
+                if not First then
+                    Builder.Append(',');
+                Builder.Append(CsvQuote(ColumnToken.AsValue().AsText()));
+                First := false;
+            end;
+            Builder.Append(CrLf);
         end;
-        Builder.Append(CrLf);
         foreach RowToken in Rows do begin
             First := true;
             foreach ColumnToken in Columns do begin
@@ -876,6 +927,10 @@ codeunit 73741291 "ODBC Message Handler ori"
                         Response.Add('invalidParameter', InvalidParameter);
                         exit;
                     end;
+                    if PageKey.IsPaged() then begin
+                        RunPagedQuery(Source, SQL, Parameters, MaxRows, BlobDecoding, Response);
+                        exit;
+                    end;
                     FailureStage.BeginDeferredTelemetry();
                     Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
                     if RefuseTruncated(Request, Reader, MaxRows, Response) then
@@ -906,7 +961,7 @@ codeunit 73741291 "ODBC Message Handler ori"
                             Items.Add(CleanToken);
                         end;
                     if QueryFormat = CsvFormatTok then
-                        if not BuildCsvDocument(Columns, Items, Response) then
+                        if not BuildCsvDocument(Columns, Items, true, Response) then
                             exit;
                     if QueryFormat = RawFormatTok then
                         Response.Add('rowCount', RawRows.Count())
@@ -921,8 +976,128 @@ codeunit 73741291 "ODBC Message Handler ori"
             DatabaseInfo.Validate(Response.GetObject('databaseInfo'));
     end;
 
+    /// <summary>Issue 62: reads every page by key and writes one CSV file, header once. A refusal on any page leaves nothing to stage.</summary>
+    /// <remarks>Each page is one agent call with its own ODBC-0001 event, secret check and size check.</remarks>
+    local procedure RunPagedQuery(Source: Record "ODBC Source ori"; SQL: Text; RequestParameters: JsonArray; MaxRows: Integer; BlobDecoding: JsonObject; var Response: JsonObject)
+    var
+        Client: Codeunit "ODBC Client ori";
+        Columns: JsonArray;
+        Parameters: JsonArray;
+        KeyToken: JsonToken;
+        CleanToken: JsonToken;
+        OutStr: OutStream;
+        RowCount: Integer;
+        PageCount: Integer;
+        More: Boolean;
+        Accepted: Boolean;
+    begin
+        Clear(DocumentBlob);
+        DocumentBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
+        Parameters := RequestParameters.Clone().AsArray();
+        repeat
+            PageCount += 1;
+            CurrentPage := PageCount;
+            Accepted := ReadPage(Source, SQL, Parameters, MaxRows, BlobDecoding, OutStr, Columns, RowCount, More, Response);
+            Client.EmitDeferredCall();
+            if not Accepted then
+                exit;
+            if More then
+                PageKey.BindNext(Parameters);
+        until not More;
+        CurrentPage := 0;
+        Response.Add('rowCount', RowCount);
+        Response.Add('columns', Columns);
+        Response.Add('truncated', false);
+        Response.Add('pages', PageCount);
+        if PageKey.GetLastKey(KeyToken) then begin
+            Sanitize(Source, KeyToken, CleanToken);
+            Response.Add('lastKey', CleanToken);
+        end;
+        Response.Add('keyOrderVerified', PageKey.IsOrderVerified());
+    end;
+
+    /// <summary>Reads and checks one page, then adds its redacted rows to the file.</summary>
+    /// <returns>False when a refusal was added to the response.</returns>
+    local procedure ReadPage(Source: Record "ODBC Source ori"; SQL: Text; Parameters: JsonArray; MaxRows: Integer; BlobDecoding: JsonObject; var OutStr: OutStream; var Columns: JsonArray; var RowCount: Integer; var More: Boolean; var Response: JsonObject): Boolean
+    var
+        Client: Codeunit "ODBC Client ori";
+        CallMetadata: Codeunit "ODBC Call Metadata ori";
+        DatabaseInfo: Codeunit "ODBC Database Info ori";
+        FailureStage: Codeunit "ODBC Failure Stage ori";
+        Reader: Codeunit "ODBC Reader ori";
+        RawRows: JsonArray;
+        Items: JsonArray;
+        RowToken: JsonToken;
+        CleanToken: JsonToken;
+        Column: Text;
+        DecodingStatus: Text;
+        Reason: Text;
+        NextStep: Text;
+    begin
+        FailureStage.BeginDeferredTelemetry();
+        Client.Query(Source.Code, SQL, Parameters, MaxRows, BlobDecoding, Reader, DecodingStatus);
+        PagesUsedBlob := PagesUsedBlob or (CallMetadata.ResponseTransport() = 'blob');
+        PagesCleanedBlob := PagesCleanedBlob or (CallMetadata.BlobCleanup() = 'deleted');
+        More := Reader.IsTruncated();
+        while Reader.Read() do
+            RawRows.Add(Reader.GetRowJson());
+        Secrets.EnsureFingerprints(Source);
+        if QueryOverLimit(Reader.GetColumns(), RawRows, Client.GetDatabaseInfo()) then begin
+            Response.Add(ScanBudgetMarkerTok, ScanWorkExceeded);
+            exit(false);
+        end;
+        // The next page is bound from the key as the source sent it, so the keys are checked before redaction.
+        if not PageKey.CheckPage(Reader.GetColumns(), RawRows, More, Reason, NextStep) then begin
+            AddRefusal(Response, Enum::"Bifrost Error Code ori"::PreconditionFailed, PageKeyTok, Reason, NextStep);
+            exit(false);
+        end;
+        if Client.GetDatabaseInfo().Keys().Count() > 0 then begin
+            Sanitize(Source, Client.GetDatabaseInfo().AsToken(), CleanToken);
+            DatabaseInfo.Validate(CleanToken.AsObject());
+            SetValue(Response, 'databaseInfo', CleanToken);
+        end;
+        if DecodingStatus <> '' then begin
+            Response.Remove('blobDecoding');
+            Response.Add('blobDecoding', DecodingStatus);
+        end;
+        if CurrentPage = 1 then
+            foreach Column in Reader.GetColumns() do
+                Columns.Add(SafeText(Source, Column));
+        foreach RowToken in RawRows do begin
+            SanitizeRow(Source, RowToken, CleanToken);
+            Items.Add(CleanToken);
+        end;
+        if not BuildCsvDocument(Columns, Items, CurrentPage = 1, Response) then
+            exit(false);
+        OutStr.WriteText(DocumentText);
+        DocumentText := '';
+        RowCount += Items.Count();
+        if DocumentBlob.Length() > MaxStagedBytes() then begin
+            AddRefusal(Response, Enum::"Bifrost Error Code ori"::LimitExceeded, 'format', StrSubstNo(PagedTooLargeErr, MaxStagedBytes()), PagedTooLargeNextLbl);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    local procedure SetValue(var Target: JsonObject; Name: Text; Value: JsonToken)
+    begin
+        Target.Remove(Name);
+        Target.Add(Name, Value);
+    end;
+
+    local procedure RefuseInvalid(var Argument: Record "Message Argument ori"; Parameter: Text)
+    begin
+        if Parameter = PageKeyTok then
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Parameter, PageKeyInvalidLbl, PageKeyNextLbl)
+        else
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::InvalidParameter, Parameter, InvalidRequestLbl, ReadContractLbl);
+    end;
+
     local procedure Refuse(var Argument: Record "Message Argument ori"; ErrorCode: Enum "Bifrost Error Code ori"; Parameter: Text; Message: Text; NextStep: Text)
     begin
+        // Issue 62: CurrentPage is set only while a paged read is running.
+        if CurrentPage > 0 then
+            Message += ' ' + StrSubstNo(PageLbl, CurrentPage);
         Argument.RespondWithError(ErrorCode, Message, Parameter, '', '', NextStep);
     end;
 
@@ -1174,12 +1349,23 @@ codeunit 73741291 "ODBC Message Handler ori"
 
     var
         Secrets: Codeunit "ODBC Secret Mgt ori";
+        PageKey: Codeunit "ODBC Page Key ori";
+        DocumentBlob: Codeunit "Temp Blob";
+        CurrentPage: Integer;
+        PagesUsedBlob: Boolean;
+        PagesCleanedBlob: Boolean;
         DocumentText: Text;
         QueryFormat: Text;
         RawContentType: Text;
         FailOnTruncate: Boolean;
         ScanBudgetMarkerTok: Label 'scanBudgetExceeded', Locked = true;
         RefusalTok: Label 'formatRefusal', Locked = true;
+        PageKeyTok: Label 'pageKey', Locked = true;
+        PageLbl: Label 'The read stopped at page %1 and nothing was staged.', Comment = '%1 = page number; is-IS=Lesturinn stöðvaðist á síðu %1 og ekkert var vistað.';
+        PageKeyInvalidLbl: Label 'pageKey is invalid. It needs output staged, format csv, a SELECT that ends with ORDER BY, and only the fields column (a result column) and parameter (the position, counted from 1, of a text or whole-number value in parameters that is not staged).', Comment = 'is-IS=pageKey er ógilt. Það þarf output staged, format csv, SELECT-setningu sem endar á ORDER BY og aðeins reitina column (dálkur í niðurstöðu) og parameter (staða, talin frá 1, texta- eða heiltölugildis í parameters sem er ekki vistað inntak).';
+        PageKeyNextLbl: Label 'Send for example "sql":"SELECT Id, Name FROM Items WHERE Id > ? ORDER BY Id","parameters":[0],"pageKey":{"column":"Id","parameter":1},"output":"staged","format":"csv", then retry.', Comment = 'is-IS=Sendu til dæmis "sql":"SELECT Id, Name FROM Items WHERE Id > ? ORDER BY Id","parameters":[0],"pageKey":{"column":"Id","parameter":1},"output":"staged","format":"csv", og reyndu aftur.';
+        PagedTooLargeErr: Label 'The file passed the Blob Staging limit of %1 bytes before every page was read.', Comment = '%1 = limit in bytes; is-IS=Skráin fór yfir %1 bæta hámark Blob Staging áður en allar síður voru lesnar.';
+        PagedTooLargeNextLbl: Label 'Select fewer columns, or split the read into several calls with an upper limit on the key, then retry. Use Origo Data Migration for whole tables.', Comment = 'is-IS=Veldu færri dálka eða skiptu lestrinum í nokkur köll með efri mörkum á lykilinn og reyndu aftur. Notaðu Origo Data Migration fyrir heilar töflur.';
         JsonFormatTok: Label 'json', Locked = true;
         RawFormatTok: Label 'raw', Locked = true;
         CsvFormatTok: Label 'csv', Locked = true;

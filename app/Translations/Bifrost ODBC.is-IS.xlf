@@ -1929,6 +1929,36 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC Source (tengistrengur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacySourceCardLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3618994045" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The file passed the Blob Staging limit of %1 bytes before every page was read.</source>
+          <target>Skráin fór yfir %1 bæta hámark Blob Staging áður en allar síður voru lesnar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = limit in bytes; is-IS=Skráin fór yfir %1 bæta hámark Blob Staging áður en allar síður voru lesnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType PagedTooLargeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 288475701" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select fewer columns, or split the read into several calls with an upper limit on the key, then retry. Use Origo Data Migration for whole tables.</source>
+          <target>Veldu færri dálka eða skiptu lestrinum í nokkur köll með efri mörkum á lykilinn og reyndu aftur. Notaðu Origo Data Migration fyrir heilar töflur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu færri dálka eða skiptu lestrinum í nokkur köll með efri mörkum á lykilinn og reyndu aftur. Notaðu Origo Data Migration fyrir heilar töflur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType PagedTooLargeNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 167500177" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pageKey is invalid. It needs output staged, format csv, a SELECT that ends with ORDER BY, and only the fields column (a result column) and parameter (the position, counted from 1, of a text or whole-number value in parameters that is not staged).</source>
+          <target>pageKey er ógilt. Það þarf output staged, format csv, SELECT-setningu sem endar á ORDER BY og aðeins reitina column (dálkur í niðurstöðu) og parameter (staða, talin frá 1, texta- eða heiltölugildis í parameters sem er ekki vistað inntak).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=pageKey er ógilt. Það þarf output staged, format csv, SELECT-setningu sem endar á ORDER BY og aðeins reitina column (dálkur í niðurstöðu) og parameter (staða, talin frá 1, texta- eða heiltölugildis í parameters sem er ekki vistað inntak).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType PageKeyInvalidLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 3404111899" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send for example "sql":"SELECT Id, Name FROM Items WHERE Id &gt; ? ORDER BY Id","parameters":[0],"pageKey":{"column":"Id","parameter":1},"output":"staged","format":"csv", then retry.</source>
+          <target>Sendu til dæmis "sql":"SELECT Id, Name FROM Items WHERE Id &gt; ? ORDER BY Id","parameters":[0],"pageKey":{"column":"Id","parameter":1},"output":"staged","format":"csv", og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu til dæmis "sql":"SELECT Id, Name FROM Items WHERE Id &gt; ? ORDER BY Id","parameters":[0],"pageKey":{"column":"Id","parameter":1},"output":"staged","format":"csv", og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType PageKeyNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1877187315" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The read stopped at page %1 and nothing was staged.</source>
+          <target>Lesturinn stöðvaðist á síðu %1 og ekkert var vistað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = page number; is-IS=Lesturinn stöðvaðist á síðu %1 og ekkert var vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType PageLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 3582912670" size-unit="char" translate="yes" xml:space="preserve">
           <source>Lower maxRows, select fewer or shorter columns, or split the read into pages, then retry.</source>
           <target>Lækkaðu maxRows, veldu færri eða styttri dálka eða skiptu lestrinum í síður og reyndu aftur.</target>
@@ -2103,6 +2133,60 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType UnblockLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 2876550118" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The page has other columns than the first page.</source>
+          <target>Síðan er með aðra dálka en fyrsta síðan.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síðan er með aðra dálka en fyrsta síðan.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType ColumnsChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 1590765742" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Name each column in the SELECT instead of using *, then retry.</source>
+          <target>Nefndu hvern dálk í SELECT-setningunni í stað þess að nota *, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nefndu hvern dálk í SELECT-setningunni í stað þess að nota *, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType ColumnsChangedNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 611161033" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A row has an empty value in the pageKey column.</source>
+          <target>Lína er með tómt gildi í pageKey-dálkinum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lína er með tómt gildi í pageKey-dálkinum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType KeyEmptyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 3727964194" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The pageKey column is not in the result. Column names are compared exactly, including upper and lower case.</source>
+          <target>Dálkurinn í pageKey er ekki í niðurstöðunni. Dálkaheiti eru borin nákvæmlega saman, einnig há- og lágstafir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkurinn í pageKey er ekki í niðurstöðunni. Dálkaheiti eru borin nákvæmlega saman, einnig há- og lágstafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType KeyMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 1295049918" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use one column that is unique and never empty, put it in the SELECT, start with WHERE &lt;column&gt; &gt; ? and sort ascending with ORDER BY &lt;column&gt;, then retry.</source>
+          <target>Notaðu einn dálk sem er einkvæmur og aldrei tómur, hafðu hann í SELECT-setningunni, byrjaðu á WHERE &lt;dálkur&gt; &gt; ? og raðaðu í hækkandi röð með ORDER BY &lt;dálkur&gt;, og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu einn dálk sem er einkvæmur og aldrei tómur, hafðu hann í SELECT-setningunni, byrjaðu á WHERE &lt;dálkur&gt; &gt; ? og raðaðu í hækkandi röð með ORDER BY &lt;dálkur&gt;, og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType KeyNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 1962617856" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A value in the pageKey column is not greater than the value before it.</source>
+          <target>Gildi í pageKey-dálkinum er ekki hærra en gildið á undan.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi í pageKey-dálkinum er ekki hærra en gildið á undan.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType KeyOrderErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 684898864" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A value in the pageKey column was already read.</source>
+          <target>Gildi í pageKey-dálkinum hefur þegar verið lesið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi í pageKey-dálkinum hefur þegar verið lesið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType KeyRepeatedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 3704355438" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The pageKey column must hold only whole numbers or only text. Decimal, date, boolean and binary keys are not supported.</source>
+          <target>Dálkurinn í pageKey verður að innihalda eingöngu heiltölur eða eingöngu texta. Tugabrots-, dagsetningar-, sanngildis- og tvíundarlyklar eru ekki studdir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkurinn í pageKey verður að innihalda eingöngu heiltölur eða eingöngu texta. Tugabrots-, dagsetningar-, sanngildis- og tvíundarlyklar eru ekki studdir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType KeyTypeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1446919982 - NamedType 2004175563" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The agent reported more rows but returned none, so the read cannot continue.</source>
+          <target>Miðlarinn tilkynnti fleiri línur en skilaði engri og því er ekki hægt að halda lestrinum áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Miðlarinn tilkynnti fleiri línur en skilaði engri og því er ekki hægt að halda lestrinum áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType NoProgressErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 274099054" size-unit="char" translate="yes" xml:space="preserve">
           <source>The ODBC source is a write source and cannot be read.</source>
           <target>ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</target>
@@ -2116,9 +2200,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Query Run Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2323267959 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ODBC query, read only SQL, SELECT query, positional parameters, row limit</source>
-          <target>ODBC-fyrirspurn, SQL-lestur, SELECT-fyrirspurn, stikar í röð, línuhámark</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-fyrirspurn, SQL-lestur, SELECT-fyrirspurn, stikar í röð, línuhámark</note>
+          <source>ODBC query, read only SQL, SELECT query, positional parameters, row limit, large result in pages</source>
+          <target>ODBC-fyrirspurn, SQL-lestur, SELECT-fyrirspurn, stikar í röð, línuhámark, stór niðurstaða í síðum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-fyrirspurn, SQL-lestur, SELECT-fyrirspurn, stikar í röð, línuhámark, stór niðurstaða í síðum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Query Run Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3843028437 - NamedType 545819735" size-unit="char" translate="yes" xml:space="preserve">

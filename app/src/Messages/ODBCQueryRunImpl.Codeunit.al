@@ -38,7 +38,7 @@ codeunit 73741290 "ODBC Query Run Impl ori" implements "Msg Interface ori", "Msg
     /// <summary>Returns localized search text.</summary>
     procedure GetKeywords(): Text
     var
-        KeywordsLbl: Label 'ODBC query, read only SQL, SELECT query, positional parameters, row limit', Comment = 'is-IS=ODBC-fyrirspurn, SQL-lestur, SELECT-fyrirspurn, stikar í röð, línuhámark';
+        KeywordsLbl: Label 'ODBC query, read only SQL, SELECT query, positional parameters, row limit, large result in pages', Comment = 'is-IS=ODBC-fyrirspurn, SQL-lestur, SELECT-fyrirspurn, stikar í röð, línuhámark, stór niðurstaða í síðum';
     begin
         exit(KeywordsLbl);
     end;

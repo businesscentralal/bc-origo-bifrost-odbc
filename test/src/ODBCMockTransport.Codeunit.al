@@ -27,6 +27,34 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         SimulatedRelayStatus := 0;
         UseRelayReply := false;
         Clear(RelayReplyBody);
+        Clear(Replies);
+        Clear(Requests);
+        FailFromCall := 0;
+    end;
+
+    /// <summary>Issue 62: adds the answer of the next page. Call 1 gets the first answer, call 2 the second. A body with queryFileId passes the production relay handler.</summary>
+    /// <param name="Body">Response JSON.</param>
+    procedure AddReply(Body: Text)
+    begin
+        Replies.Add(Body);
+    end;
+
+    /// <summary>Issue 62: a relay outcome that starts at a later call, so earlier pages succeed.</summary>
+    /// <param name="CallNo">First call that fails.</param>
+    /// <param name="Sent">False selects relaySend. True selects relayStatus.</param>
+    /// <param name="StatusCode">Numeric HTTP status.</param>
+    procedure FailRelayFrom(CallNo: Integer; Sent: Boolean; StatusCode: Integer)
+    begin
+        FailRelay(Sent, StatusCode);
+        FailFromCall := CallNo;
+    end;
+
+    /// <summary>Issue 62: the parameters sent in one call, as JSON.</summary>
+    /// <param name="CallNo">Call number, counted from 1.</param>
+    /// <returns>The serialized parameters array.</returns>
+    procedure GetParametersOfCall(CallNo: Integer): Text
+    begin
+        exit(Requests.Get(CallNo));
     end;
 
     /// <summary>Number of times ODBC Secret Mgt ori read the secrets of a source to build fingerprints since Reset (issue 70 AC07).</summary>
@@ -132,9 +160,10 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Calls += 1;
         LastRequest := Request.Clone().AsObject();
         LastOperation := Operation;
+        Requests.Add(Format(Request.GetArray('parameters')));
         if RaiseFailure then
             Error('Mock failure: Driver={Mock};Server=example.invalid;Password=x-unit-only; MDEyMzQ1Njc4OWFiY2RlZg== fake-relay-key');
-        if SimulateRelay then begin
+        if SimulateRelay and (Calls >= FailFromCall) then begin
             RelayTransport.NoteRelayHttp(SimulatedRelaySent, SimulatedRelayStatus);
             Error('Simulated relay outcome');
         end;
@@ -163,6 +192,12 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
                             Response := LegacyBlobEvidenceResult(Request);
                         'SELECT Note, Picture FROM XBlobEvidence':
                             Response := BlobEvidenceResult(Request);
+                        'SELECT Id, Name FROM XPageEvidence WHERE Id > ? ORDER BY Id':
+                            Response := PageEvidenceResult(Request, 'Id');
+                        'SELECT [$systemId], Name FROM XPageEvidence WHERE [$systemId] > ? ORDER BY [$systemId]':
+                            Response := PageEvidenceResult(Request, '$systemId');
+                        'SELECT Id FROM XPageRepeat WHERE Id >= ? ORDER BY Id':
+                            Response.ReadFrom('{"columns":["Id"],"rows":[{"Id":1},{"Id":2}],"truncated":true}');
                         'SELECT short FROM XStagedEvidence':
                             Response := StagedEvidenceResult();
                         'SELECT payload FROM XLargeBinaryEvidence':
@@ -210,7 +245,56 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
             RelayTransport.ProcessReply(Source, RelayReplyBody, Response);
             exit;
         end;
+        if Replies.Count() > 0 then begin
+            if Replies.Get(Calls).Contains('queryFileId') then begin
+                Source."Blob Container Code" := 'XBLOB';
+                RelayTransport.ProcessReply(Source, Replies.Get(Calls), Response);
+            end else
+                Response.ReadFrom(Replies.Get(Calls));
+            exit;
+        end;
         Response := Reply.Clone().AsObject();
+    end;
+
+    // Issue 62 MCP fixture: five rows, read in pages of rowCap rows after the key in the first parameter.
+    local procedure PageEvidenceResult(Request: JsonObject; KeyColumn: Text) Result: JsonObject
+    var
+        Columns: JsonArray;
+        Rows: JsonArray;
+        Row: JsonObject;
+        Token: JsonToken;
+        Index: Integer;
+        Start: Text;
+        GuidKey: Text;
+        Included: Boolean;
+        Truncated: Boolean;
+    begin
+        Request.GetArray('parameters').Get(0, Token);
+        Start := Token.AsValue().AsText();
+        Columns.Add(KeyColumn);
+        Columns.Add('Name');
+        for Index := 1 to 5 do begin
+            GuidKey := '0000000' + Format(Index) + '-0000-4000-8000-000000000062';
+            if KeyColumn = 'Id' then
+                Included := Format(Index) > Start
+            else
+                Included := GuidKey > Start;
+            if Included then
+                if Rows.Count() = Request.GetInteger('rowCap') then
+                    Truncated := true
+                else begin
+                    Clear(Row);
+                    if KeyColumn = 'Id' then
+                        Row.Add(KeyColumn, Index)
+                    else
+                        Row.Add(KeyColumn, GuidKey);
+                    Row.Add('Name', 'Vara ' + Format(Index) + ', þæö');
+                    Rows.Add(Row);
+                end;
+        end;
+        Result.Add('columns', Columns);
+        Result.Add('rows', Rows);
+        Result.Add('truncated', Truncated);
     end;
 
     local procedure IsResultLimitFixture(Operation: Text; Request: JsonObject): Boolean
@@ -395,6 +479,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         RelayTransport: Codeunit "ODBC Relay Transport ori";
         LastRequest: JsonObject;
         Reply: JsonObject;
+        Replies: List of [Text];
+        Requests: List of [Text];
+        FailFromCall: Integer;
         KeptRows: Dictionary of [Integer, Text];
         KeepRows: Boolean;
         RepliesByRequest: Dictionary of [Text, Text];
