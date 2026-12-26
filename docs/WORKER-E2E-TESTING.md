@@ -65,7 +65,7 @@ The SQL database of a BC tenant is named after its **tenant id**. For your local
 
 ## 3. Choose the source mode
 
-**Database alias (preferred).** The alias names a connection string in the agent's `appsettings.json` (`SqlAgent:Databases`). BC sends only the alias. Use an alias that already exists (see `tests[].dbAlias`). If your tenant database has no alias yet, ask for one on the issue: an administrator adds it on the host with `Add-SqlAlias.ps1` from the settings folder. Workers do not edit the agent configuration.
+**Database alias (preferred).** The alias names a connection string in the agent's `appsettings.json` (`SqlAgent:Databases`). BC sends only the alias. Use an alias that already exists (see `tests[].name` / `tests[].dbAlias`). If your tenant database has no alias yet, ask for one on the issue: an administrator adds it on the host with `Add-SqlAlias.ps1` from the settings folder. Workers do not edit the agent configuration.
 
 **Caller connection string.** Leave **Database alias** empty and use **Set connection string**. The agent refuses a caller connection string unless `SqlAgent:AllowCallerConnectionString` is enabled in its `appsettings.json`; the 1.0.53 update script logs the value as `AllowCallerConnectionString=`. BC tells the agent which provider to use: a string with `Driver=`, `DSN=` or `FileDSN=` goes through ODBC, any other string through SqlClient (#53). For the local SQL Server use the SqlClient form:
 
@@ -77,7 +77,17 @@ To test SQL Server through ODBC, use the driver `{SQL Server}`: `Driver={SQL Ser
 
 Replace `<tenantId>` only. Do not add `UID` or `PWD`: the connection uses Windows integrated authentication as the agent's service identity. `Server=localhost` is from the agent's point of view on ORI1058, not from inside a Linux worker container.
 
-**PostgreSQL.** A shared PostgreSQL 17 fixture (`bifrost-odbc-postgres`, database `bifrost_test`, table `items` with 2,000 synthetic rows) runs on ORI1058. The login and details are in `/run/agent-secrets/testdata/odbc-postgres/README.txt`; use the login `reader` only. Reach it by caller connection string, with the driver name `PostgreSQL Unicode(x64)`. Do not add an alias, change agent settings, or stop or recreate the container. Expected results:
+The shared test sources use these modes. Read the values in place; never copy them into evidence.
+
+| Source name | Mode | Value location (file and key only) |
+| --- | --- | --- |
+| `nav2016-demo` | Caller connection string; not an alias on the agent | `/run/agent-secrets/testdata/odbc-sources.json`: `sources[0].connectionString` (name in `sources[0].name`). |
+| `localhost-master` | Database alias | `/run/agent-secrets/local-sql-agent/local-sql-agent.ori1058.json`: `tests[0].name`. This entry has no `dbAlias` key. |
+| `bifrost-odbc-postgres` | Caller connection string | No structured key; follow `/run/agent-secrets/testdata/odbc-postgres/README.txt`. The password is the content of `reader.txt` in the same folder. |
+
+`bifrost-odbc-postgres` names the fixture, not an agent alias or a required source code in BC.
+
+**PostgreSQL.** A shared PostgreSQL 17 fixture (`bifrost-odbc-postgres`, database `bifrost_test`, table `items` with 2,000 synthetic rows) runs on ORI1058. The login and details are in `/run/agent-secrets/testdata/odbc-postgres/README.txt`; use the read-only login that the README describes, never the admin login. Reach it by caller connection string, with the driver name `PostgreSQL Unicode(x64)`. Do not add an alias, change agent settings, or stop or recreate the container. Expected results:
 
 - `ODBC.Source.Test`: `dbmsName` `PostgreSQL`, `databaseKind` `Other`. `driverName` is the driver file the ODBC driver reports (`PSQLODBC35W.DLL`), not its registered name.
 - `ODBC.Schema.Get` with `objectFilter` `items`: one table in schema `public` with its columns and PostgreSQL type names (`int4`, `varchar`, `numeric`, `date`, `bool`).
@@ -108,6 +118,8 @@ In the Web Client of your own tenant:
 4. **Validate setup**. It runs the local checks and then `ODBC.Source.Test` through the Foundation Dispatcher. On success the Database detection fields on the card are filled (kind, collation, code page, platform version, database role, company names). On failure it shows only the safe diagnostic.
 
 Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. Writes through message types need a released write mapping (`ODBC.Write.Preview`, `ODBC.Write.Run`); test them only against a disposable test table with its own run ID and batch number columns. `Execute` is AL only, on a source that is not read only.
+
+**Troubleshooting.** If an existing BC source sends an alias that the agent does not know, `ODBC.Source.Test` returns the general `PreconditionFailed` answer "The ODBC read could not be completed." First check the source mode against the table in [section 3](#3-choose-the-source-mode): a caller connection string source must leave **Database alias** empty and use **Set connection string**. This general error can have other causes; it does not prove that the alias is unknown. A source code that does not exist in BC gives `RecordNotFound` instead.
 
 ## 6. SQL login for the agent's service identity
 
