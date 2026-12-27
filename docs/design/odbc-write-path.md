@@ -472,15 +472,17 @@ A sample playbook asset waits until W8 has shown that the ledger holds.
 
 Filled in from **Export results** of the harness (#141, `docs/WORKER-E2E-TESTING.md` section 9).
 
+The six other results are from 26.12.2026, and case 2 was run on 27.12.2026 after the test app had been installed again.
+
 | Case | Outcome | Date | Mock or live | ODBC commit | App version | Agent version | Alias | Run ID | Batch states | Rows selected | Total before | Total after | Run rows before | Run rows after | Keys and values | Duration | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1: answer lost after the commit | | | | | | | | | | | | | | | | | |
-| 2: agent stopped before the commit | | | | | | | | | | | | | | | | | |
-| 3: same batch sent twice | | | | | | | | | | | | | | | | | |
-| 4: write login refused on table B | | | | | | | | | | | | | | | | | |
-| 5: source from 28.0.0 cannot write | | | | | | | | | | | | | | | | | |
-| a: all value types through the second alias | | | | | | | | | | | | | | | | | |
-| b: 1,000 rows to table A2 | | | | | | | | | | | | | | | | | |
+| 1: answer lost after the commit | Pass | 2026-12-26T07:08:21.56Z | live | 3ba4c7090880e6426de312f52a5b0e1eaa33f9e7 | 28.0.1.0 | 1.0.61+15c9feb | w8-write | 7C072B48-D7CB-4DFC-9A8F-ABDC20D60D6B | Unknown -> Confirmed, sends 1 | 3 | 1 | 4 | 0 | 3 | 3 of 3 keys equal in all values, 0 different or unexpected, 0 missing | — | — |
+| 2: agent stopped before the commit | Pass | 2026-12-27T16:42:51.773Z | live | 3ba4c7090880e6426de312f52a5b0e1eaa33f9e7 | 28.0.1.0 | 1.0.61+15c9feb | w8-write | A504EB52-E2DB-42F2-9AF8-CBE958E47A58 | Unknown -> Not Written -> Confirmed, sends 2 | 3 | 17 | 20 | 0 | 3 | 3 of 3 keys equal in all values, 0 different or unexpected, 0 missing | — | — |
+| 3: same batch sent twice | Pass | 2026-12-26T07:08:23.497Z | live | 3ba4c7090880e6426de312f52a5b0e1eaa33f9e7 | 28.0.1.0 | 1.0.61+15c9feb | w8-write | 16820BF5-366D-4CBE-A0C0-56D9F79C5AB9 | Confirmed -> Not Written (reset by the harness) -> Confirmed, sends 2 | 3 | 4 | 7 | 0 | 3 | 3 of 3 keys equal in all values, 0 different or unexpected, 0 missing | — | The state was reset by the harness. Same run ID, batch number, records, mapping version and content hash. |
+| 4: write login refused on table B | Pass | 2026-12-26T07:24:00.123Z | live | 3ba4c7090880e6426de312f52a5b0e1eaa33f9e7 | 28.0.1.0 | 1.0.61+15c9feb | w8-write | 1792A7B8-9106-4691-9665-7C9C17F14D0D | Unknown -> Not Written | 3 | 0 | 0 | 0 | 0 | no rows to compare | — | The write login is refused: never Confirmed. |
+| 5: source from 28.0.0 cannot write | Pass | 2026-12-26T06:53:43.95Z | live | 3ba4c7090880e6426de312f52a5b0e1eaa33f9e7 | 28.0.1.0 | 1.0.61+15c9feb | — | 00000000-0000-0000-0000-000000000000 | no run | 0 | — | — | — | — | nothing sent | — | IS29-12 upgrade evidence. Sources made on 28.0.0. W2W8OLD-RO: refused. W2W8OLD-RW: refused. Run was called with an unknown preview ID, because Preview is refused. |
+| a: all value types through the second alias | Pass | 2026-12-26T07:08:24.797Z | live | 3ba4c7090880e6426de312f52a5b0e1eaa33f9e7 | 28.0.1.0 | 1.0.61+15c9feb | w8-write-odbc | 57C142E1-495F-4C7D-88A5-03AEC160C9EF | Completed, batches 1 | 10 | 7 | 17 | 0 | 10 | 10 of 10 keys equal in all values, 0 different or unexpected, 0 missing | 296 milliseconds | — |
+| b: 1,000 rows to table A2 | Pass | 2026-12-26T08:37:06.233Z | live | 3ba4c7090880e6426de312f52a5b0e1eaa33f9e7 | 28.0.1.0 | 1.0.61+15c9feb | w8-write | 594C2E62-D7D7-46CD-9700-7267DBF8602F | Completed, batches 10 | 1000 | 100000 | 101000 | 0 | 1000 | 1000 of 1000 keys equal in all values, 0 different or unexpected, 0 missing | 3 seconds 627 milliseconds | — |
 
 ## 9. Orchestrator, playbooks and Copy Table
 
