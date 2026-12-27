@@ -212,8 +212,11 @@ Built in W4 (#126, clarifications of 23.12.2026):
 
 - **Quoting.** Names are written in `[ ]`, and a `]` in a name is doubled. A data type is written from its parsed parts.
 - **char and varchar.** Values are cast to nvarchar of the same length, or nvarchar(max) above 4,000. A cast to varchar uses
-  the code page of the database, not of the column. The cost: SQL Server may scan for a key on a varchar column. W8
-  (#130) looks at that.
+  the code page of the database, not of the column. The cost: SQL Server may scan for a key on a varchar column.
+  [W8 (#130)](https://github.com/businesscentralal/bc-origo-bifrost-odbc/issues/130#issuecomment-8088870121)
+  wrote 1,000 rows against 100,000 existing rows with a varchar(20) key in 10 batches: 3.627 seconds total,
+  with a slowest batch of 336 ms and all keys and values matching. These are harness write and BC send-to-settle
+  timings, not isolated SQL execution time or proof of a particular query plan.
 - **Values.** Integer, BigInteger, Option (its number) and Decimal travel as JSON numbers, Boolean as true or false. Date,
   Time, DateTime and Guid travel as text in the XML format, which does not depend on regional settings. A DateTime is
   always UTC, also in a datetime2 column.
