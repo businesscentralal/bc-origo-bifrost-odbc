@@ -28,6 +28,8 @@ All notable changes to Bifrost ODBC are documented here.
 
 ### Fixed
 
+- #147: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run` answer `PermissionDenied`, and name `BIFROST ODBCRead ori`, for a user who may not read **ODBC Source**. Before, `ODBC.Source.List` answered `PreconditionFailed` and the other three stopped with a platform error. The errors chapter of the four types lists it. Tests call these four types, `ODBC.Write.Run` and `ODBC.WriteRun.Get` without the ODBC role. No permission set changes. New test codeunit 98103.
+
 - #137: `ODBC.Query.Run` now sends `ODBC-0001` and `OnCallCompleted` once also when the external source has answered and the result is then refused: a truncated result with `failOnTruncate`, a result that `format` `raw` cannot use, or a cell that `format` `csv` cannot write. The event has the outcome of the provider call and no `failureStage`. Before, the call was missing from telemetry and the hold stayed on in the session. The answer to the caller is unchanged. No new object IDs.
 
 ## [28.0.0] - 2026-12-22

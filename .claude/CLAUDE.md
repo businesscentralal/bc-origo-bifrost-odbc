@@ -150,6 +150,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Test enum extension | 98121 | ODBC Mock Transport ori |
 | Test codeunit | 98122 | ODBC Mock Transport ori |
 | Test codeunit | 98105 | ODBC Object Range Tst ori |
+| Test codeunit | 98103 | ODBC Role Refusal Tst ori (#147) |
 | Test codeunit | 98102 | ODBC Setup Tst ori |
 | Test codeunit | 98100 | ODBC Scaffold Tst ori |
 | Test permission set | 98101 | ODBC Setup Test ori |

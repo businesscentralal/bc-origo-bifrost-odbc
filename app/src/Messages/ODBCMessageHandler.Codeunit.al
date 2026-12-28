@@ -35,6 +35,11 @@ codeunit 73741291 "ODBC Message Handler ori"
         // Foundation checks parameter names after execution. Keep its temporary argument accurate;
         // SetRequestJson does not restore the persisted Message request that was just redacted.
         Argument.SetRequestJson(Request);
+        // Issue 147: without this check Source.List hides the missing right behind a general read failure.
+        if not Source.ReadPermission() then begin
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::PermissionDenied, '', NoPermissionErr, NoPermissionNextLbl);
+            exit;
+        end;
         if MessageType <> MessageType::"ODBC.Source.List" then begin
             if not Request.Get('source', Token) then begin
                 Refuse(Argument, Enum::"Bifrost Error Code ori"::MissingParameter, 'source', SourceRequiredLbl, SelectSourceLbl);
@@ -1395,6 +1400,8 @@ codeunit 73741291 "ODBC Message Handler ori"
         ScanBudgetErr: Label 'The query result has too much text to check for stored secrets within the time limit.', Comment = 'is-IS=Niðurstaða fyrirspurnarinnar inniheldur of mikinn texta til að hægt sé að leita að vistuðum leyndarmálum innan tímamarka.';
         ScanBudgetNextLbl: Label 'Narrow the columns or lower maxRows, or use blobDecoding for binary columns, then retry.', Comment = 'is-IS=Fækkaðu dálkum eða lækkaðu maxRows, eða notaðu blobDecoding fyrir tvíundardálka, og reyndu aftur.';
         SourceRequiredLbl: Label 'Send a configured ODBC source code of at most 20 characters.', Comment = 'is-IS=Sendu kóða skilgreindrar ODBC-uppsprettu, að hámarki 20 stafi.';
+        NoPermissionErr: Label 'You do not have permission to use ODBC sources.', Comment = 'is-IS=Þú hefur ekki heimild til að nota ODBC-uppsprettur.';
+        NoPermissionNextLbl: Label 'Ask an administrator to assign the permission set BIFROST ODBCRead ori.', Comment = 'is-IS=Biddu kerfisstjóra um að úthluta heimildasafninu BIFROST ODBCRead ori.';
         SelectSourceLbl: Label 'Use ODBC.Source.List and select an existing source code.', Comment = 'is-IS=Notaðu ODBC.Source.List og veldu kóða fyrirliggjandi uppsprettu.';
         SourceMissingLbl: Label 'The ODBC source does not exist.', Comment = 'is-IS=ODBC-uppsprettan er ekki til.';
         SourceBlockedLbl: Label 'The ODBC source is blocked.', Comment = 'is-IS=ODBC-uppsprettan er læst.';
