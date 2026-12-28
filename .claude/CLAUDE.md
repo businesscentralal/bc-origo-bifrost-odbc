@@ -17,6 +17,8 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | --- | --- | --- |
 | Codeunit | 73741262 | ODBC Call Metadata ori |
 | Codeunit | 73741263 | ODBC Page Key ori |
+| Test codeunit | 98196 | ODBC Guard Rights Tst ori (#145) |
+| Test permission set | 98194 | ODBC No Role Tst ori (#145) |
 | Test codeunit | 98173 | ODBC Paged Read Tst ori (#62 pageKey) |
 | Codeunit | 73741265 | ODBC Failure Stage ori |
 | Test codeunit | 98168 | ODBC Failure Stage Tst ori |
@@ -205,5 +207,6 @@ Before writing any AL code, load `origo-bc-al-coding-standards`, `origo-bc-test-
 - Help text is public: no customer names, tenant ids, internal hosts, connection strings or credentials.
 
 ## Test App Rules
+- A codeunit that subscribes to events on `Message Argument ori` needs `InherentPermissions = X` and `InherentEntitlements = X`; test 98196 checks it (#145).
 - Unit tests never need credentials and never call a relay: use the mock relay client (interface + enum in setup).
 - Every message type is tested in languages 1033 and 1039.

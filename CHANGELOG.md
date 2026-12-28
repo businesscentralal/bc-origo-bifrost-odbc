@@ -28,6 +28,8 @@ All notable changes to Bifrost ODBC are documented here.
 
 ### Fixed
 
+- #145: `ODBC Mapping Guard ori` (73741267) now has `InherentEntitlements = X` beside `InherentPermissions = X`. Foundation raises its data guard events with the rights of the caller, so a caller without an execute right on the guard could not write any table with `Data.Records.Set`. The guarded tables are still refused, and no permission set of the app changes. New test codeunit 98196 `ODBC Guard Rights Tst ori` and test permission set 98194 `ODBC No Role Tst ori`. No new app object IDs.
+
 - #137: `ODBC.Query.Run` now sends `ODBC-0001` and `OnCallCompleted` once also when the external source has answered and the result is then refused: a truncated result with `failOnTruncate`, a result that `format` `raw` cannot use, or a cell that `format` `csv` cannot write. The event has the outcome of the provider call and no `failureStage`. Before, the call was missing from telemetry and the hold stayed on in the session. The answer to the caller is unchanged. No new object IDs.
 
 ## [28.0.0] - 2026-12-22

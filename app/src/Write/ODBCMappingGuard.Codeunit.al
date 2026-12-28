@@ -11,6 +11,7 @@ codeunit 73741267 "ODBC Mapping Guard ori"
 {
     Access = Internal;
     InherentPermissions = X;
+    InherentEntitlements = X;
 
     [EventSubscriber(ObjectType::Table, Database::"ODBC Write Mapping ori", OnBeforeInsertEvent, '', false, false)]
     local procedure DraftOnInsert(var Rec: Record "ODBC Write Mapping ori"; RunTrigger: Boolean)
