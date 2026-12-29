@@ -136,6 +136,7 @@ codeunit 73741292 "ODBC Contract Parts ori"
     var
         Contracts: Codeunit "Msg Contract Mgt ori";
     begin
+        Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PermissionDenied, 'The user may not read ODBC sources. Nothing is read or sent.', 'Assign BIFROST ODBCRead ori.'));
         if MessageType <> MessageType::"ODBC.Source.List" then begin
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::MissingParameter, 'source is missing.', 'Send data.source from ODBC.Source.List.'));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::InvalidParameterFormat, 'source is not text.', 'Send a source code as a JSON string.'));

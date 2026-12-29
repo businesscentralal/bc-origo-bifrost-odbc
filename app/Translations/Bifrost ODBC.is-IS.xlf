@@ -1929,6 +1929,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC Source (tengistrengur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacySourceCardLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 64258721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to use ODBC sources.</source>
+          <target>Þú hefur ekki heimild til að nota ODBC-uppsprettur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að nota ODBC-uppsprettur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType NoPermissionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1848840505" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator to assign the permission set BIFROST ODBCRead ori.</source>
+          <target>Biddu kerfisstjóra um að úthluta heimildasafninu BIFROST ODBCRead ori.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um að úthluta heimildasafninu BIFROST ODBCRead ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType NoPermissionNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 3618994045" size-unit="char" translate="yes" xml:space="preserve">
           <source>The file passed the Blob Staging limit of %1 bytes before every page was read.</source>
           <target>Skráin fór yfir %1 bæta hámark Blob Staging áður en allar síður voru lesnar.</target>
@@ -2133,6 +2145,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType UnblockLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 274099054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source is a write source and cannot be read.</source>
+          <target>ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType WriteSourceLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1446919982 - NamedType 2876550118" size-unit="char" translate="yes" xml:space="preserve">
           <source>The page has other columns than the first page.</source>
           <target>Síðan er með aðra dálka en fyrsta síðan.</target>
@@ -2186,12 +2204,6 @@
           <target>Miðlarinn tilkynnti fleiri línur en skilaði engri og því er ekki hægt að halda lestrinum áfram.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Miðlarinn tilkynnti fleiri línur en skilaði engri og því er ekki hægt að halda lestrinum áfram.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType NoProgressErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 274099054" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The ODBC source is a write source and cannot be read.</source>
-          <target>ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType WriteSourceLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2323267959 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Runs read-only SQL. Detected NAV/BC BLOBs decode automatically; none opts out. Other databases keep raw values.</source>
