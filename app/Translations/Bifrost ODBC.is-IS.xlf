@@ -2133,6 +2133,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Biddu stjórnanda um að aflæsa uppsprettunni áður en reynt er aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType UnblockLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 274099054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ODBC source is a write source and cannot be read.</source>
+          <target>ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType WriteSourceLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1446919982 - NamedType 2876550118" size-unit="char" translate="yes" xml:space="preserve">
           <source>The page has other columns than the first page.</source>
           <target>Síðan er með aðra dálka en fyrsta síðan.</target>
@@ -2186,12 +2192,6 @@
           <target>Miðlarinn tilkynnti fleiri línur en skilaði engri og því er ekki hægt að halda lestrinum áfram.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Miðlarinn tilkynnti fleiri línur en skilaði engri og því er ekki hægt að halda lestrinum áfram.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Page Key ori - NamedType NoProgressErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1223423167 - NamedType 274099054" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The ODBC source is a write source and cannot be read.</source>
-          <target>ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ODBC-uppsprettan er skrifuppspretta og ekki er hægt að lesa úr henni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType WriteSourceLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2323267959 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Runs read-only SQL. Detected NAV/BC BLOBs decode automatically; none opts out. Other databases keep raw values.</source>
@@ -3686,6 +3686,30 @@
           <target>ODBC-skrifkeyrslur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifkeyrslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Runs ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 678217535 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the Azure Blob containers that carry large requests and results.</source>
+          <target>Opna Azure Blob-gáma sem flytja stórar beiðnir og niðurstöður.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna Azure Blob-gáma sem flytja stórar beiðnir og niðurstöður.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCBlobContainers - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 678217535 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>ODBC Blob Containers</source>
+          <target>ODBC blob-gámar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC blob-gámar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCBlobContainers - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 2136328944 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the relay connections that Business Central uses to reach the local agent.</source>
+          <target>Opna relay-tengingar sem Business Central notar til að ná sambandi við staðbundna miðlarann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna relay-tengingar sem Business Central notar til að ná sambandi við staðbundna miðlarann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCRelayConnections - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 2136328944 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>ODBC Relay Connections</source>
+          <target>ODBC relay-tengingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC relay-tengingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCRelayConnections - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 1576754283 - Action 3296823759 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Open the ODBC sources, where Bifrost ODBC is set up.</source>

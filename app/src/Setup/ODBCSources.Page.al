@@ -9,7 +9,7 @@ page 73741274 "ODBC Sources ori"
     ContextSensitiveHelpPage = 'odbc-sources';
     PageType = List;
     ApplicationArea = All;
-    UsageCategory = Administration;
+    UsageCategory = None;
     SourceTable = "ODBC Source ori";
     CardPageId = "ODBC Source Card ori";
     Editable = false;
@@ -55,7 +55,7 @@ page 73741274 "ODBC Sources ori"
                 ToolTip = 'Opens the write mappings: which Business Central tables may be written to which external tables.', Comment = 'is-IS=Opnar skrifvarpanir: hvaða Business Central-töflur má skrifa í hvaða ytri töflur.';
                 Image = MapAccounts;
                 RunObject = page "ODBC Write Mappings ori";
-                Visible = CanReadMappings;
+                AccessByPermission = page "ODBC Write Mappings ori" = X;
             }
             action(WriteRuns)
             {
@@ -63,7 +63,7 @@ page 73741274 "ODBC Sources ori"
                 ToolTip = 'Opens the write runs: who sent which records to an external table, and what is known about the outcome.', Comment = 'is-IS=Opnar skrifkeyrslur: hver sendi hvaða færslur í ytri töflu og hvað er vitað um útkomuna.';
                 Image = History;
                 RunObject = page "ODBC Write Runs ori";
-                Visible = CanReadRuns;
+                AccessByPermission = page "ODBC Write Runs ori" = X;
             }
         }
         area(Promoted)
@@ -76,17 +76,4 @@ page 73741274 "ODBC Sources ori"
             }
         }
     }
-
-    trigger OnOpenPage()
-    var
-        Mapping: Record "ODBC Write Mapping ori";
-        Run: Record "ODBC Write Run ori";
-    begin
-        CanReadRuns := Run.ReadPermission();
-        CanReadMappings := Mapping.ReadPermission();
-    end;
-
-    var
-        CanReadMappings: Boolean;
-        CanReadRuns: Boolean;
 }

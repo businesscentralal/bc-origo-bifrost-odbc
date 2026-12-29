@@ -11,7 +11,7 @@ Kerfisstjórar nota þessar athuganir þegar sannprófun uppsetningar eða lestu
 
 | Einkenni | Athugun og næsta skref |
 | --- | --- |
-| Uppsetningarsíður vantar eða ekki er hægt að breyta | Notaðu Alt+Q með nákvæmu síðuheiti. Athugaðu uppsetningu og ODBC-/Foundation-heimildir. Listar eru skrifvarðir; opnaðu spjaldið til að breyta. |
+| Uppsetningarsíður vantar eða ekki er hægt að breyta | ODBC-síðurnar finnast ekki í leit (Alt+Q). Opnaðu þær af síðunni **Bifröst**: **Uppsetning Bifröst ODBC**, **ODBC relay-tengingar** eða **ODBC blob-gámar**. Aðgerð birtist aðeins þeim sem má opna síðu hennar. Ef hún sést ekki skaltu athuga uppsetningu og ODBC-/Foundation-heimildir. Listar eru skrifvarðir; opnaðu spjaldið til að breyta. |
 | Sannreyna uppsetningu tilkynnir gildi sem vantar | Fylltu út tilgreindan reit eða vistaðu leyndarmálið með viðeigandi aðgerð. Valinn blob-gámur þarf einnig leyndarmál. Gakktu úr skugga um að uppsprettan sé ekki læst. |
 | Lykill til er virkt en tenging mistekst | Vistað gildi er ekki endilega gilt. Athugaðu heiti stefna, gildistíma og Send-/Listen-heimildir án þess að birta lykla. Sannreyndu að þjónustan sé í gangi og útleiðandi umferð leyfð. |
 | Rekill eða tenging er ekki tiltæk | Athugaðu 64 bita rekil og System DSN undir þjónustunotandanum, ekki innskráðum kerfisstjóra. Staðfestu að varin tenging samsvari BC nákvæmlega og lesnotandinn hafi aðeins ætlaðar heimildir. |

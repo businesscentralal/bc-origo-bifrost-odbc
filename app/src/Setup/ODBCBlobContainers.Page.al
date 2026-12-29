@@ -9,7 +9,7 @@ page 73741272 "ODBC Blob Containers ori"
     ContextSensitiveHelpPage = 'odbc-blob-containers';
     PageType = List;
     ApplicationArea = All;
-    UsageCategory = Administration;
+    UsageCategory = None;
     SourceTable = "ODBC Blob Container ori";
     CardPageId = "ODBC Blob Container Card ori";
     Editable = false;

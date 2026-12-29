@@ -1,6 +1,6 @@
 # ODBC Blob Containers
 
-Administrators use this list to find configurations for temporary Azure Blob containers. Open **ODBC Blob Containers** with Alt+Q.
+Administrators use this list to find configurations for temporary Azure Blob containers. Open the **Bifrost** page and choose **ODBC Blob Containers**.
 
 The list shows **Code**, **Description** and **Storage account**. Choose **New** or open a record to complete the [container card](odbc-blob-container.md). The list itself is read-only and exposes no secret values. Creating a BC record does not create an Azure container.
 
