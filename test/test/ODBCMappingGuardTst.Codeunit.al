@@ -489,18 +489,12 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Mapping: Record "ODBC Write Mapping ori";
         Sources: TestPage "ODBC Sources ori";
         Mappings: TestPage "ODBC Write Mappings ori";
-        IsShown: Boolean;
     begin
         Initialize();
         Mapping.Get(Lib.MappingCode());
         asserterror Mapping.Validate("Source Table ID", 27);
         Assert.ExpectedError(Lib.MappingCode());
-        LowerPermissions.SetExactPermissionSet(FullSetTok);
-        Sources.OpenView();
-        if not TryIsShown(Sources, IsShown) then
-            IsShown := false;
-        Assert.IsFalse(IsShown, 'Hidden without permission');
-        Sources.Close();
+        AssertSourcesActions(FullSetTok, false, false);
         LowerPermissions.SetExactPermissionSet(AdminSetTok);
         Mappings.Trap();
         Sources.OpenView();
@@ -512,6 +506,36 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Sources.Close();
         LowerPermissions.SetOutsideO365Scope();
         Cleanup();
+    end;
+
+    /// <summary>Issue 155 AC2: each child action on the sources page is there only for a user who may open its page, in English.</summary>
+    [Test]
+    procedure SourcesActions_FollowPagePermission_English()
+    begin
+        VerifySourcesActions(1033);
+    end;
+
+    /// <summary>Issue 155 AC2: the same in Icelandic.</summary>
+    [Test]
+    procedure SourcesActions_FollowPagePermission_Icelandic()
+    begin
+        VerifySourcesActions(1039);
+    end;
+
+    /// <summary>Issue 155 AC2: a user with the write role opens the write runs from the sources page.</summary>
+    [Test]
+    procedure SourcesActions_WriteRoleOpensRuns()
+    var
+        Sources: TestPage "ODBC Sources ori";
+        Runs: TestPage "ODBC Write Runs ori";
+    begin
+        LowerPermissions.SetExactPermissionSet(WriteSetTok);
+        Runs.Trap();
+        Sources.OpenView();
+        Sources.WriteRuns.Invoke();
+        Runs.Close();
+        Sources.Close();
+        LowerPermissions.SetOutsideO365Scope();
     end;
 
     /// <summary>Keeps the text of the last message.</summary>
@@ -691,11 +715,47 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         LowerPermissions.AddPermissionSet(BasicSetTok);
     end;
 
-    // The platform can leave out an action whose page the user may not run.
+    local procedure VerifySourcesActions(LanguageId: Integer)
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        AssertSourcesActions(ReadSetTok, false, false);
+        AssertSourcesActions(WriteSetTok, false, true);
+        AssertSourcesActions(AdminSetTok, true, true);
+        LowerPermissions.SetOutsideO365Scope();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertSourcesActions(SetName: Text; MappingsExpected: Boolean; RunsExpected: Boolean)
+    var
+        Sources: TestPage "ODBC Sources ori";
+        IsMappingsShown: Boolean;
+        IsRunsShown: Boolean;
+    begin
+        LowerPermissions.SetExactPermissionSet(CopyStr(SetName, 1, 20));
+        Sources.OpenView();
+        if not TryMappingsShown(Sources, IsMappingsShown) then
+            IsMappingsShown := false;
+        if not TryRunsShown(Sources, IsRunsShown) then
+            IsRunsShown := false;
+        Sources.Close();
+        Assert.AreEqual(MappingsExpected, IsMappingsShown, 'Write mappings with ' + SetName);
+        Assert.AreEqual(RunsExpected, IsRunsShown, 'Write runs with ' + SetName);
+    end;
+
+    // The platform leaves out an action that AccessByPermission removes, and a test page then raises an error for it.
     [TryFunction]
-    local procedure TryIsShown(var Sources: TestPage "ODBC Sources ori"; var IsShown: Boolean)
+    local procedure TryMappingsShown(var Sources: TestPage "ODBC Sources ori"; var IsShown: Boolean)
     begin
         IsShown := Sources.WriteMappings.Visible();
+    end;
+
+    [TryFunction]
+    local procedure TryRunsShown(var Sources: TestPage "ODBC Sources ori"; var IsShown: Boolean)
+    begin
+        IsShown := Sources.WriteRuns.Visible();
     end;
 
     local procedure LowerAs(SetName: Text)

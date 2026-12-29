@@ -9,7 +9,7 @@ page 73741270 "ODBC Relay Connections ori"
     ContextSensitiveHelpPage = 'odbc-relay-connections';
     PageType = List;
     ApplicationArea = All;
-    UsageCategory = Administration;
+    UsageCategory = None;
     SourceTable = "ODBC Relay Connection ori";
     CardPageId = "ODBC Relay Connection Card ori";
     Editable = false;

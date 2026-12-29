@@ -7,7 +7,7 @@ page 73741261 "ODBC Write Mappings ori"
     ContextSensitiveHelpPage = 'odbc-write-mappings';
     PageType = List;
     ApplicationArea = All;
-    UsageCategory = Administration;
+    UsageCategory = None;
     SourceTable = "ODBC Write Mapping ori";
     CardPageId = "ODBC Write Mapping Card ori";
     Editable = false;

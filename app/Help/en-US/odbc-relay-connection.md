@@ -1,6 +1,6 @@
 # ODBC Relay Connection
 
-Administrators define the route from Business Central to the local agent here. Search for **ODBC Relay Connections** with Alt+Q and choose **New** or open a record.
+Administrators define the route from Business Central to the local agent here. Open the **Bifrost** page and choose **ODBC Relay Connections**. Then choose **New** or open a record.
 
 | Field | What to enter |
 | --- | --- |

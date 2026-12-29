@@ -1,6 +1,6 @@
 # ODBC relay-tenging
 
-Kerfisstjórar skrá leiðina frá Business Central til staðbundna miðlarans hér. Opnaðu **ODBC relay-tengingar** með Alt+Q og veldu **Nýtt** eða opnaðu færslu.
+Kerfisstjórar skrá leiðina frá Business Central til staðbundna miðlarans hér. Opnaðu síðuna **Bifröst** og veldu **ODBC relay-tengingar**. Veldu síðan **Nýtt** eða opnaðu færslu.
 
 | Reitur | Hvað á að færa inn |
 | --- | --- |
