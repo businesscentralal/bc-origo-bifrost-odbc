@@ -67,10 +67,10 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
     begin
         Initialize();
         BindAs(ClientType::Web);
-        Lib.RemoveColumn('BifrostRunId');
+        Lib.AddColumn('MustHave', 'int', 4, '');
         Lib.ClearIndexes();
         asserterror MappingRelease.Release(Lib.MappingCode());
-        Assert.IsTrue(GetLastErrorText().Contains('BifrostRunId'), GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains('MustHave'), GetLastErrorText());
         Assert.AreEqual(2, GetLastErrorText().Split('- ').Count() - 1, GetLastErrorText());
         AssertDraft('Not released');
         // A refused release leaves nothing behind that lets another save store Released.
@@ -460,12 +460,12 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Assert.IsTrue(Card.ReleaseMapping.Visible(), 'Release is shown');
         Assert.IsTrue(Card.CheckMapping.Visible(), 'Check mapping is shown');
         Card.CheckMapping.Invoke();
-        Assert.IsFalse(LastMessage.Contains('BifrostRunId'), LastMessage);
+        Assert.IsFalse(LastMessage.Contains('MustHave'), LastMessage);
         Card.MappingFields.First();
         Assert.AreEqual('nvarchar(20)', Card.MappingFields."External Data Type".Value(), 'Data type shown');
-        Lib.RemoveColumn('BifrostRunId');
+        Lib.AddColumn('MustHave', 'int', 4, '');
         Card.CheckMapping.Invoke();
-        Assert.IsTrue(LastMessage.Contains('BifrostRunId'), LastMessage);
+        Assert.IsTrue(LastMessage.Contains('MustHave'), LastMessage);
         Card.Close();
         Lib.ResetCatalogue();
         ReleaseNow();

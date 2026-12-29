@@ -39,13 +39,13 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Execute(BuildAll(), 1, Request);
         SqlText := Request.GetText('query');
         Assert.AreEqual(
-            'MERGE INTO [dbo].[Customer] WITH (HOLDLOCK) AS t USING (SELECT v.*, CAST(? AS uniqueidentifier) AS [c3], CAST(? AS int) AS [c4] ' +
-            'FROM (VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(2048))), (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(2048)))) AS v ([c1], [c2])) AS s ' +
-            'ON t.[No] = s.[c1] WHEN MATCHED THEN UPDATE SET [Name] = s.[c2], [BifrostRunId] = s.[c3], [BifrostBatchNo] = s.[c4] ' +
-            'WHEN NOT MATCHED THEN INSERT ([No], [Name], [BifrostRunId], [BifrostBatchNo]) VALUES (s.[c1], s.[c2], s.[c3], s.[c4]);',
+            'MERGE INTO [dbo].[Customer] WITH (HOLDLOCK) AS t USING ' +
+            '(VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(2048))), (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(2048)))) AS s ([c1], [c2]) ' +
+            'ON t.[No] = s.[c1] WHEN MATCHED THEN UPDATE SET [Name] = s.[c2] ' +
+            'WHEN NOT MATCHED THEN INSERT ([No], [Name]) VALUES (s.[c1], s.[c2]);',
             SqlText, 'Statement');
         Parameters := Request.GetArray('parameters');
-        Assert.AreEqual('["{0D60C215-6C5D-4A5B-9F0E-7B1C2D3E4F50}",1,"A1","Robert''); DROP TABLE Customer;--","A2","?"]', AsText(Parameters), 'Parameters');
+        Assert.AreEqual('["A1","Robert''); DROP TABLE Customer;--","A2","?"]', AsText(Parameters), 'Parameters');
         Assert.AreEqual(Parameters.Count(), CountPlaceholders(SqlText), 'One parameter per placeholder');
         Finish();
     end;
@@ -77,7 +77,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Finish();
     end;
 
-    /// <summary>AC1: a mapping of key columns only still updates the run ID and the batch number.</summary>
+    /// <summary>AC1: a mapping of key columns only has nothing to update, so the statement only adds missing rows.</summary>
     [Test]
     procedure Statement_CompositeKeyOnly()
     var
@@ -91,7 +91,9 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Release(100);
         Execute(BuildAll(), 1, Request);
         SqlText := Request.GetText('query');
-        Assert.IsTrue(SqlText.Contains(' ON t.[Entry] = s.[c1] AND t.[No] = s.[c2] WHEN MATCHED THEN UPDATE SET [BifrostRunId] = s.[c3], [BifrostBatchNo] = s.[c4] WHEN'), SqlText);
+        Assert.IsTrue(SqlText.Contains(' ON t.[Entry] = s.[c1] AND t.[No] = s.[c2] WHEN NOT MATCHED THEN INSERT ([Entry], [No]) VALUES (s.[c1], s.[c2]);'), SqlText);
+        Assert.IsFalse(SqlText.Contains(' WHEN MATCHED '), SqlText);
+        Assert.IsFalse(SqlText.Contains('UPDATE'), SqlText);
         Finish();
     end;
 
@@ -120,12 +122,12 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Initialize();
         AddMapped(Fixture.FieldNo("Entry No."), 'Entry', 'int', 4, true);
         Release(5000);
-        AddRows(1021);
+        AddRows(1023);
         AssertBatches('1023');
-        AddRow(1022, '', '');
+        AddRow(1024, '', '');
         AssertBatches('1024');
-        AddRow(1023, '', '');
-        AssertBatches('1024,3');
+        AddRow(1025, '', '');
+        AssertBatches('1024,1');
         Finish();
     end;
 
@@ -137,16 +139,16 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         AddMapped(Fixture.FieldNo("Entry No."), 'Entry', 'int', 4, true);
         AddMapped(Fixture.FieldNo("Boolean Value"), 'Active', 'bit', 1, false);
         Release(5000);
-        AddRows(510);
+        AddRows(511);
         AssertBatches('1022');
-        AddRow(511, '', '');
-        AssertBatches('1024');
         AddRow(512, '', '');
-        AssertBatches('1024,4');
+        AssertBatches('1024');
+        AddRow(513, '', '');
+        AssertBatches('1024,2');
         AddMapped(Fixture.FieldNo("BigInteger Value"), 'Big', 'bigint', 8, false);
         Release(5000);
-        // 340 rows of three values and the two for the batch are 1,022 values; one more row would give 1,025.
-        AssertBatches('1022,518');
+        // 341 rows of three values are 1,023 values; one more row would give 1,026.
+        AssertBatches('1023,516');
         Finish();
     end;
 
@@ -158,15 +160,15 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         AddMapped(Fixture.FieldNo("Entry No."), 'Entry', 'int', 4, true);
         AddRows(5);
         Release(2);
-        AssertBatches('4,4,3');
+        AssertBatches('2,2,1');
         Release(5);
-        AssertBatches('7');
+        AssertBatches('5');
         Release(1);
-        AssertBatches('3,3,3,3,3');
+        AssertBatches('1,1,1,1,1');
         Finish();
     end;
 
-    /// <summary>AC2: one row can have 1,022 columns and not 1,023.</summary>
+    /// <summary>AC2: one row can have 1,024 columns and not 1,025.</summary>
     [Test]
     procedure TooManyColumns_IsRefused()
     var
@@ -179,7 +181,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Index: Integer;
     begin
         Initialize();
-        for Index := 1 to 1022 do begin
+        for Index := 1 to 1024 do begin
             MappingField."Mapping Code" := Lib.MappingCode();
             MappingField."Field No." := Index;
             MappingField."External Column" := 'C' + Format(Index, 0, 9);
@@ -188,16 +190,16 @@ codeunit 98181 "ODBC Write Batches Tst ori"
             MappingField.Insert();
         end;
         Mapping.Get(Lib.MappingCode());
-        Assert.IsTrue(Statement.Load(Mapping), 'Loaded with 1,022');
-        Assert.AreEqual(1, Statement.GetMaxRows(100), '1,022 columns');
+        Assert.IsTrue(Statement.Load(Mapping), 'Loaded with 1,024');
+        Assert.AreEqual(1, Statement.GetMaxRows(100), '1,024 columns');
         Assert.AreEqual(1024, CountPlaceholders(Statement.GetSql(1)), 'Placeholders');
-        MappingField."Field No." := 1023;
-        MappingField."External Column" := 'C1023';
+        MappingField."Field No." := 1025;
+        MappingField."External Column" := 'C1025';
         MappingField.Insert();
-        Assert.IsTrue(Statement.Load(Mapping), 'Loaded with 1,023');
-        Assert.AreEqual(0, Statement.GetMaxRows(100), '1,023 columns');
+        Assert.IsTrue(Statement.Load(Mapping), 'Loaded with 1,025');
+        Assert.AreEqual(0, Statement.GetMaxRows(100), '1,025 columns');
         asserterror Batches.Check(Mapping, SystemIds, Refused);
-        Assert.IsTrue(GetLastErrorText().Contains('1023') or GetLastErrorText().Contains('1,023') or GetLastErrorText().Contains('1.023'), GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains('1025') or GetLastErrorText().Contains('1,025') or GetLastErrorText().Contains('1.025'), GetLastErrorText());
         Finish();
     end;
 
@@ -251,15 +253,15 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         AddRow(2, '', PadStr('', 2048, 'þ'));
         Release(100);
         Batches.LowerRequestLimit(8192);
-        asserterror Batches.Build(Lib.MappingCode(), RunIdTok, AllIds());
+        asserterror Batches.Build(Lib.MappingCode(), AllIds());
         AssertRefusedIds(2, 1);
         Fixture."Text Value" := 'short';
         Fixture.Modify();
-        Batches.Build(Lib.MappingCode(), RunIdTok, AllIds());
+        Batches.Build(Lib.MappingCode(), AllIds());
         Assert.AreEqual(1, Batches.Count(), 'Both short records fit');
         // A limit above that of the agent has no effect.
         Batches.LowerRequestLimit(2000000000);
-        Batches.Build(Lib.MappingCode(), RunIdTok, AllIds());
+        Batches.Build(Lib.MappingCode(), AllIds());
         Assert.AreEqual(1, Batches.Count(), 'Limit of the agent');
         Finish();
     end;
@@ -332,7 +334,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         AssertValue(Request, 10, '0');
         AssertValue(Request, 11, '0');
         Parameters := Request.GetArray('parameters');
-        Parameters.Get(2 + 4, Token);
+        Parameters.Get(4, Token);
         Assert.AreEqual(0, Token.AsValue().AsDecimal(), 'Decimal');
         // Columns that do not allow NULL refuse the three undefined values and accept the others.
         for Index := 5 to 7 do begin
@@ -512,8 +514,8 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Batches: Codeunit "ODBC Write Batches ori";
         Refused: Dictionary of [Guid, List of [Text]];
         SystemIds: List of [Guid];
-        MissingId: Guid;
         EmptyId: Guid;
+        MissingId: Guid;
     begin
         Initialize();
         AddMapped(Fixture.FieldNo("Code Value"), 'No', 'nvarchar', 40, true);
@@ -535,7 +537,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Assert.AreEqual(4, Refused.Count(), 'Refused records');
         Assert.AreEqual(1, Refused.Get(MissingId).Count(), 'Missing');
         Assert.AreEqual(2, Refused.Get(Fixture.SystemId).Count(), 'Blank key and closing date');
-        asserterror Batches.Build(Lib.MappingCode(), RunIdTok, SystemIds);
+        asserterror Batches.Build(Lib.MappingCode(), SystemIds);
         Assert.IsTrue(GetLastErrorText().Contains(Format(MissingId, 0, 4)), GetLastErrorText());
         Assert.AreEqual(0, Batches.Count(), 'No batch after a refusal');
         Finish();
@@ -568,7 +570,6 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Batches: Codeunit "ODBC Write Batches ori";
         Statement: Codeunit "ODBC Write Statement ori";
         Refused: Dictionary of [Guid, List of [Text]];
-        EmptyId: Guid;
     begin
         Initialize();
         AddMapped(Fixture.FieldNo("Entry No."), 'Entry', 'int', 4, true);
@@ -582,8 +583,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         asserterror BuildAll();
         Assert.IsTrue(GetLastErrorText().Contains(Lib.MappingCode()), GetLastErrorText());
         Release(100);
-        asserterror Batches.Build(Lib.MappingCode(), EmptyId, AllIds());
-        Batches.Build(Lib.MappingCode(), RunIdTok, AllIds());
+        Batches.Build(Lib.MappingCode(), AllIds());
         Assert.AreEqual(1, Batches.Count(), 'Released');
         Finish();
     end;
@@ -632,7 +632,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Card.OpenView();
         Card.GoToKey(Lib.MappingCode());
         Assert.IsTrue(Card.SqlPreviewText.Value().StartsWith('MERGE INTO [dbo].[Customer] '), Card.SqlPreviewText.Value());
-        Assert.AreEqual(3, CountPlaceholders(Card.SqlPreviewText.Value()), 'Placeholders');
+        Assert.AreEqual(1, CountPlaceholders(Card.SqlPreviewText.Value()), 'Placeholders');
         Assert.IsFalse(Card.SqlPreviewText.Editable(), 'Read-only');
         Card.Close();
         Finish();
@@ -652,10 +652,10 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         SystemIds := AllIds();
         Commit();
         LowerPermissions.SetExactPermissionSet('BIFROST ODBCWrt ori');
-        asserterror Batches.Build(Lib.MappingCode(), RunIdTok, SystemIds);
+        asserterror Batches.Build(Lib.MappingCode(), SystemIds);
         Assert.AreEqual('DB:ClientReadDenied', GetLastErrorCode(), GetLastErrorText());
         LowerPermissions.AddPermissionSet('ODBC Write Test ori');
-        Batches.Build(Lib.MappingCode(), RunIdTok, SystemIds);
+        Batches.Build(Lib.MappingCode(), SystemIds);
         Assert.AreEqual(1, Batches.Count(), 'Batches');
         LowerPermissions.SetOutsideO365Scope();
         Finish();
@@ -676,8 +676,6 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Source."Read Only" := false;
         Source.Modify();
         Lib.ClearCatalogue();
-        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, 'nullable');
-        Lib.AddColumn('BifrostBatchNo', 'int', 4, 'nullable');
         MappingField.SetRange("Mapping Code", Lib.MappingCode());
         MappingField.DeleteAll();
         Mapping.Get(Lib.MappingCode());
@@ -823,7 +821,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
 
     local procedure BuildFor(SystemIds: List of [Guid]) Batches: Codeunit "ODBC Write Batches ori"
     begin
-        Batches.Build(Lib.MappingCode(), RunIdTok, SystemIds);
+        Batches.Build(Lib.MappingCode(), SystemIds);
     end;
 
     local procedure Execute(Batches: Codeunit "ODBC Write Batches ori"; BatchNo: Integer; var Request: JsonObject)
@@ -862,7 +860,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         AssertComplete(Batches);
     end;
 
-    // Every record once, in the order of the input, and with the number of its batch.
+    // Every record once and in the order of the input.
     local procedure AssertComplete(Batches: Codeunit "ODBC Write Batches ori")
     var
         SystemIds: List of [Guid];
@@ -878,13 +876,11 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Expected := AllIds();
         for BatchNo := 1 to Batches.Count() do begin
             Batches.GetBatch(BatchNo, SystemIds, SqlText, Parameters);
-            Parameters.Get(1, Token);
-            Assert.AreEqual(BatchNo, Token.AsValue().AsInteger(), 'Batch number');
-            ColumnCount := (Parameters.Count() - 2) div SystemIds.Count();
+            ColumnCount := Parameters.Count() div SystemIds.Count();
             for Index := 1 to SystemIds.Count() do begin
                 RowNo += 1;
                 Assert.AreEqual(Expected.Get(RowNo), SystemIds.Get(Index), 'SystemId');
-                Parameters.Get(2 + (Index - 1) * ColumnCount, Token);
+                Parameters.Get((Index - 1) * ColumnCount, Token);
                 Assert.AreEqual(RowNo, Token.AsValue().AsInteger(), 'Entry number');
             end;
         end;
@@ -924,7 +920,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Token: JsonToken;
         Actual: Text;
     begin
-        Request.GetArray('parameters').Get(2 + Position, Token);
+        Request.GetArray('parameters').Get(Position, Token);
         Token.WriteTo(Actual);
         Assert.AreEqual(Expected, Actual, StrSubstNo('Value %1', Position));
     end;

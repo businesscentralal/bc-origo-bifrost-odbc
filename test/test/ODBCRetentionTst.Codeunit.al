@@ -71,7 +71,7 @@ codeunit 98190 "ODBC Retention Tst ori"
                 WriteRun.FieldNo("Previewed At"):
                     AssertStatuses(WriteRun, '0');
                 WriteRun.FieldNo(SystemModifiedAt):
-                    AssertStatuses(WriteRun, '2,4');
+                    AssertStatuses(WriteRun, '2,3');
                 else
                     Assert.Fail('Unexpected date field');
             end;
@@ -96,19 +96,19 @@ codeunit 98190 "ODBC Retention Tst ori"
         Expired: Guid;
         OnBoundary: Guid;
         EndedToday: Guid;
-        FailedToday: Guid;
+        UnknownToday: Guid;
     begin
         Initialize();
         Expired := MakeRun(Enum::"ODBC Write Run Status ori"::Previewed, '', 0, CalcDate('<-1M-1D>', Today()));
         OnBoundary := MakeRun(Enum::"ODBC Write Run Status ori"::Previewed, '', 0, CalcDate('<-1M>', Today()));
         EndedToday := MakeRun(Enum::"ODBC Write Run Status ori"::Completed, '2', 1, CalcDate('<-1Y>', Today()));
-        FailedToday := MakeRun(Enum::"ODBC Write Run Status ori"::Failed, '5', 3, CalcDate('<-1Y>', Today()));
+        UnknownToday := MakeRun(Enum::"ODBC Write Run Status ori"::Unknown, '3', 1, CalcDate('<-1Y>', Today()));
         PolicySetup.Get(CreatePolicy());
         ApplyPolicy(PolicySetup);
         AssertGone(Expired, 'Preview older than a month');
         AssertKept(OnBoundary, 'Preview of a month ago');
         AssertKept(EndedToday, 'Previewed a year ago and completed today');
-        AssertKept(FailedToday, 'Previewed a year ago and failed today');
+        AssertKept(UnknownToday, 'Previewed a year ago and ended as Unknown today');
         Finish();
     end;
 
@@ -122,8 +122,9 @@ codeunit 98190 "ODBC Retention Tst ori"
         Initialize();
         Runs.Add('Completed', MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '2,2', 1));
         Runs.Add('Completed without batches', MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '', 0));
-        Runs.Add('Failed', MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '2,5', 3));
-        Runs.Add('Conflict', MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '6,2', 1));
+        Runs.Add('Unknown', MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '2,3', 1));
+        Runs.Add('Unknown, Sent', MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '3,1', 1));
+        Runs.Add('Running, only Sent and Confirmed', MakeOldRun(Enum::"ODBC Write Run Status ori"::Running, '2,1', 1));
         Runs.Add('Preview with batch 0 only', MakeOldRun(Enum::"ODBC Write Run Status ori"::Previewed, '', 0));
         Runs.Add('Preview with batches', MakeOldRun(Enum::"ODBC Write Run Status ori"::Previewed, '0,0', 0));
         ApplyToAllRecords();
@@ -133,7 +134,8 @@ codeunit 98190 "ODBC Retention Tst ori"
     end;
 
     /// <summary>
-    /// AC3: Apply to all records keeps every run with an open outcome or unsent rows, whatever its age. One protected run
+    /// AC3: Apply to all records keeps every run with unsent rows, whatever its age, and every run with a
+    /// batch inside its wait. One protected run
     /// does not stop the policy. The mapping of these runs does not exist, so none of them could be resumed now.
     /// </summary>
     [Test]
@@ -142,17 +144,19 @@ codeunit 98190 "ODBC Retention Tst ori"
         Runs: Dictionary of [Text, Guid];
         Name: Text;
         Finished: Guid;
+        AfterWait: Guid;
     begin
         Initialize();
-        Runs.Add('Completed, Sent', MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '2,1', 1));
-        Runs.Add('Completed, Unknown', MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '3', 1));
-        Runs.Add('Failed, Sent', MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '5,1', 1));
-        Runs.Add('Failed, Unknown', MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '5,3', 1));
-        Runs.Add('Failed, Pending', MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '2,5,0', 1));
-        Runs.Add('Failed, Not written', MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '6,4', 1));
-        Runs.Add('Unknown', MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '3', 1));
+        Runs.Add('Completed, Pending', MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '2,0', 1));
+        Runs.Add('Unknown, Pending', MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '2,3,0', 1));
         Runs.Add('Running, nothing sent', MakeOldRun(Enum::"ODBC Write Run Status ori"::Running, '0', 0));
-        Runs.Add('Running, Sent', MakeOldRun(Enum::"ODBC Write Run Status ori"::Running, '1', 1));
+        Runs.Add('Running, Unknown and Pending', MakeOldRun(Enum::"ODBC Write Run Status ori"::Running, '3,0', 1));
+        Runs.Add('Unknown inside the wait', MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '3', 1));
+        SetSentAt(Runs.Get('Unknown inside the wait'), 14);
+        Runs.Add('Sent inside the wait', MakeOldRun(Enum::"ODBC Write Run Status ori"::Running, '1', 1));
+        SetSentAt(Runs.Get('Sent inside the wait'), 14);
+        AfterWait := MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '3', 1);
+        SetSentAt(AfterWait, 16);
         Runs.Add('Previewed, one attempt', MakeOldRun(Enum::"ODBC Write Run Status ori"::Previewed, '0', 1));
         Runs.Add('Previewed, Sent', MakeOldRun(Enum::"ODBC Write Run Status ori"::Previewed, '0,1', 0));
         Finished := MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '2', 1);
@@ -160,6 +164,7 @@ codeunit 98190 "ODBC Retention Tst ori"
         foreach Name in Runs.Keys() do
             AssertKept(Runs.Get(Name), Name);
         AssertGone(Finished, 'A finished run beside them');
+        AssertGone(AfterWait, 'A run just after its wait');
         Finish();
     end;
 
@@ -173,18 +178,19 @@ codeunit 98190 "ODBC Retention Tst ori"
         SelectedAt: DateTime;
     begin
         Initialize();
-        RunId := MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '5', 3);
+        RunId := MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '3', 1);
         SelectedAt := ModifiedAt(RunId);
 
         // Another session changes only the batch: the status is read again.
         Batch.Get(RunId, 1);
         Batch.Status := Batch.Status::Sent;
+        Batch."Sent At" := CurrentDateTime();
         Batch.Modify();
         Assert.IsFalse(RetentionDelete.DeleteRun(RunId, SelectedAt), 'A batch was sent');
         AssertKept(RunId, 'A batch was sent');
 
         // Another session changes the run, and it has ended again: its month starts over.
-        Batch.Status := Batch.Status::Failed;
+        Batch.Status := Batch.Status::Confirmed;
         Batch.Modify();
         Commit();
         Sleep(20);
@@ -211,7 +217,7 @@ codeunit 98190 "ODBC Retention Tst ori"
     begin
         Initialize();
         for Index := 1 to 3 do begin
-            MakeOldRun(Enum::"ODBC Write Run Status ori"::Failed, '0', 1);
+            MakeOldRun(Enum::"ODBC Write Run Status ori"::Running, '0', 1);
             MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '2', 1);
         end;
         WriteRun.SetRange("Mapping Code", PeriodTok);
@@ -287,11 +293,13 @@ codeunit 98190 "ODBC Retention Tst ori"
         PolicySetup: Record "Retention Policy Setup";
         WriteRun: Record "ODBC Write Run ori";
         Finished: Guid;
+        Unanswered: Guid;
         Open: Guid;
     begin
         Initialize();
         Finished := MakeOldRun(Enum::"ODBC Write Run Status ori"::Completed, '2,2', 1);
-        Open := MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '3', 1);
+        Unanswered := MakeOldRun(Enum::"ODBC Write Run Status ori"::Unknown, '3', 1);
+        Open := MakeOldRun(Enum::"ODBC Write Run Status ori"::Running, '3,0', 1);
         PolicySetup.Get(CreateAllRecordsPolicy());
         LowerPermissions.SetExactPermissionSet('BIFROST ODBCAdm ori');
         LowerPermissions.AddPermissionSet('Retention Pol. Admin');
@@ -301,7 +309,8 @@ codeunit 98190 "ODBC Retention Tst ori"
         ApplyPolicy(PolicySetup);
         LowerPermissions.SetOutsideO365Scope();
         AssertGone(Finished, 'Finished run');
-        AssertKept(Open, 'Run with an unknown outcome');
+        AssertGone(Unanswered, 'Run with an unknown outcome after its wait');
+        AssertKept(Open, 'Run with unsent rows');
         Finish();
     end;
 
@@ -410,6 +419,9 @@ codeunit 98190 "ODBC Retention Tst ori"
                 Batch.Status := Enum::"ODBC Write Batch Status ori".FromInteger(Ordinal);
                 Batch."Row Count" := 1;
                 Batch.Attempts := Attempts;
+                Batch."Sent At" := 0DT;
+                if Attempts > 0 then
+                    Batch."Sent At" := WriteRun."Previewed At";
                 Batch.Insert();
                 InsertRecordId(WriteRun."Run ID", Batch."Batch No.");
             end;
@@ -417,6 +429,20 @@ codeunit 98190 "ODBC Retention Tst ori"
         WriteRun.Insert();
         Commit();
         exit(WriteRun."Run ID");
+    end;
+
+    // The source of these runs does not exist, so the default wait of 15 minutes counts.
+    local procedure SetSentAt(RunId: Guid; Minutes: Integer)
+    var
+        Batch: Record "ODBC Write Batch ori";
+        Age: Duration;
+    begin
+        Age := Minutes * 60000;
+        Batch.SetRange("Run ID", RunId);
+        Batch.FindFirst();
+        Batch."Sent At" := CurrentDateTime() - Age;
+        Batch.Modify();
+        Commit();
     end;
 
     local procedure InsertRecordId(RunId: Guid; BatchNo: Integer)
@@ -514,8 +540,6 @@ codeunit 98190 "ODBC Retention Tst ori"
         Lib.ClearCatalogue();
         Lib.AddColumn('Entry', 'int', 4, '');
         Lib.AddColumn('Name', 'nvarchar', 4096, 'nullable');
-        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, 'nullable');
-        Lib.AddColumn('BifrostBatchNo', 'int', 4, 'nullable');
         Lib.AddIndexColumn(1, 'Entry');
         MappingRelease.Release(Lib.MappingCode());
         UnbindSubscription(ClientTypeStub);

@@ -35,8 +35,6 @@ codeunit 98191 "ODBC Live Harness ori"
         MappingLostTok: Label 'XW8L', Locked = true;
         FakeKeyTok: Label '0123456789abcdef', Locked = true;
         NotApplicableTok: Label 'not applicable (mock)', Locked = true;
-        RunColumnTok: Label 'BifrostRunId', Locked = true;
-        BatchColumnTok: Label 'BifrostBatchNo', Locked = true;
         NotPreparedErr: Label 'Choose Prepare first.', Locked = true;
         NotStartedErr: Label 'Choose Start first.', Locked = true;
         LeftoverErr: Label 'Records with the prefix XW8 exist from an earlier run. Choose Clean up first. %1', Comment = '%1 = counts', Locked = true;
@@ -50,7 +48,7 @@ codeunit 98191 "ODBC Live Harness ori"
         WaitingTok: Label 'Wait until the outcome wait of the source has passed, then choose Continue.', Locked = true;
         StopAgentQst: Label 'The run and the counts before it are stored. Stop the agent now, then choose Yes to send. Has the agent stopped?', Locked = true;
         NotSentTok: Label 'Not sent. Choose Send case 2 again.', Locked = true;
-        NoOutcomeTok: Label 'The outcome check gave no answer. Choose Continue again.', Locked = true;
+        NoAnswerTok: Label 'The new run got no answer either. Start the agent, wait for the outcome wait again and choose Continue.', Locked = true;
         ResultsExistErr: Label 'Results of an earlier run exist. Export them and choose Clear results first.', Locked = true;
 
     trigger OnRun()
@@ -65,7 +63,7 @@ codeunit 98191 "ODBC Live Harness ori"
                 2:
                     UnknownCase(Rec, MappingATok, 4, false);
                 3:
-                    SameBatchCase(Rec);
+                    SameRecordsCase(Rec);
                 4:
                     UnknownCase(Rec, MappingBTok, 10, true);
                 5:
@@ -158,13 +156,13 @@ codeunit 98191 "ODBC Live Harness ori"
     procedure RunAll()
     begin
         Start();
-        RunCase(1);
         RunCase(3);
         RunCase(6);
         RunCase(7);
         RunCase(5);
-        // Case 4 and then case 2 last: a batch without a known outcome blocks other runs on its table.
+        // The cases without an answer come last: they hold back other runs on their table until the wait is over.
         RunCase(4);
+        RunCase(1);
     end;
 
     /// <summary>Runs one case and stores its result. An error fails the case and keeps the data for Clean up.</summary>
@@ -190,7 +188,6 @@ codeunit 98191 "ODBC Live Harness ori"
         CaseNo: Integer;
     begin
         GetSetup();
-        // Case 4 first, so that its batch does not stay open while case 2 sends.
         for CaseNo := 4 downto 2 do
             if Result.Get(CaseNo) then
                 if Result.Outcome = Result.Outcome::Waiting then
@@ -237,14 +234,13 @@ codeunit 98191 "ODBC Live Harness ori"
             Cleanup();
     end;
 
-    // Case 1: the answer is lost after the commit. The batch becomes Confirmed and is not sent again.
+    // Case 1: the answer is lost after the commit. The batch stays Unknown, and the harness finds the rows by their keys.
     local procedure LostAnswerCase(var Result: Record "ODBC Live Result ori")
     var
         Batch: Record "ODBC Write Batch ori";
         LostAnswer: Codeunit "ODBC Lost Answer ori";
         SystemIds: List of [Guid];
         RunId: Guid;
-        First: Text;
         Rows: Integer;
         Equal: Boolean;
         Dropped: Boolean;
@@ -252,29 +248,36 @@ codeunit 98191 "ODBC Live Harness ori"
         RunId := SendRun(Result, MappingLostTok, 1, 3, SystemIds);
         Dropped := LostAnswer.WasDropped();
         Batch.Get(RunId, 1);
-        First := StateName(Batch.Status);
-        ScriptCount(SystemIds.Count());
-        RunMgt.CheckOutcome(RunId);
-        Batch.Get(RunId, 1);
-        Result."Batch States" := CopyStr(First + ' -> ' + StateName(Batch.Status) + ', sends ' + Format(Batch.Attempts), 1, MaxStrLen(Result."Batch States"));
-        Rows := CountAfter(Result, Setup."Table A", RunId, 3, 3);
-        Equal := Compare(Result, Setup."Table A", RunId, SystemIds);
-        SetOutcome(Result, Dropped and (First = StateName(Batch.Status::Unknown)) and (Batch.Status = Batch.Status::Confirmed) and (Batch.Attempts = 1) and (Rows = 3) and Equal);
+        Result."Batch States" := CopyStr(StateName(Batch.Status) + ', sends ' + Format(Batch.Attempts), 1, MaxStrLen(Result."Batch States"));
+        Rows := CountAfter(Result, Setup."Table A", SystemIds, 3, 3);
+        Equal := Compare(Result, Setup."Table A", SystemIds);
+        SetOutcome(Result, Dropped and (Batch.Status = Batch.Status::Unknown) and (Batch.Attempts = 1) and (Rows = 3) and Equal);
         if not Dropped then
             Result.Note := 'Case 1 was not produced: the transport failed by itself, so no answer was thrown away.';
+        // In a live run case 2 has to wait until the wait of this batch is over.
+        if not Setup."Live Run" then
+            Backdate(RunId);
     end;
 
-    // Cases 2 and 4: the send gets no usable answer. ContinueCase settles the batch after the outcome wait.
+    // Cases 2 and 4: the send gets no usable answer. ContinueCase goes on after the outcome wait.
     local procedure UnknownCase(var Result: Record "ODBC Live Result ori"; MappingCode: Code[20]; FirstCustomer: Integer; Denied: Boolean)
     var
         Batch: Record "ODBC Write Batch ori";
         SystemIds: List of [Guid];
         RunId: Guid;
+        BlockingRunId: Guid;
+        BlockedUntil: DateTime;
     begin
         // The run and the counts before it need the agent. A run that was not sent is used again.
         RunId := Result."Run ID";
         if IsNullGuid(RunId) then
             RunId := PrepareRun(Result, MappingCode, FirstCustomer, 3, SystemIds);
+        // Case 1 of a live run may still hold back the table.
+        if RunMgt.IsBlocked(RunId, BlockingRunId, BlockedUntil) then begin
+            Result.Note := CopyStr(RunMgt.BlockedText(BlockingRunId, BlockedUntil), 1, MaxStrLen(Result.Note));
+            exit;
+        end;
+        Commit();
         // Case 2 only: the operator stops the agent now, after the counts and before the send.
         if Setup."Live Run" and not Denied then
             if not Confirm(StopAgentQst, false) then begin
@@ -301,90 +304,91 @@ codeunit 98191 "ODBC Live Harness ori"
 
     local procedure ContinueCase(var Result: Record "ODBC Live Result ori")
     var
+        WriteRun: Record "ODBC Write Run ori";
         Batch: Record "ODBC Write Batch ori";
         SystemIds: List of [Guid];
-        Checked: Enum "ODBC Write Batch Status ori";
-        TableName: Text;
         Rows: Integer;
         Equal: Boolean;
     begin
-        if Result."Case No." = 4 then
-            TableName := Setup."Table B"
-        else
-            TableName := Setup."Table A";
         Batch.Get(Result."Run ID", 1);
         SystemIds := Ledger.GetSystemIds(Batch);
         if not Setup."Live Run" then begin
             // The scripted failure of the send is over: the agent answers again.
             Mock.Reset();
             Backdate(Result."Run ID");
-            ScriptCount(0);
-            Mock.SetReplyFor('MERGE INTO', '{"affectedRows":3}');
+            ScriptWrite(3);
         end;
-        if RunMgt.MayStillArrive(Result."Run ID") then begin
+        WriteRun.Get(Result."Run ID");
+        if RunMgt.WaitUntil(WriteRun) <> 0DT then begin
             Result.Note := WaitingTok;
             exit;
         end;
-        RunMgt.CheckOutcome(Result."Run ID");
+        // The run itself never sends the batch again, also not after the wait.
+        RunMgt.Resume(Result."Run ID");
         Batch.Get(Result."Run ID", 1);
-        Checked := Batch.Status;
-        if Checked = Checked::Unknown then begin
-            Result.Note := NoOutcomeTok;
+        if (Batch.Status <> Batch.Status::Unknown) or (Batch.Attempts <> 1) then begin
+            Result.Outcome := Result.Outcome::Fail;
+            Result.Note := 'Resume must leave the batch Unknown and not send it.';
             exit;
         end;
-        Result."Batch States" := CopyStr(Result."Batch States" + ' -> ' + StateName(Checked), 1, MaxStrLen(Result."Batch States"));
         if Result."Case No." = 4 then begin
-            Rows := CountAfter(Result, TableName, Result."Run ID", 0, 0);
+            Result."Batch States" := CopyStr(Result."Batch States" + ' -> Unknown after Resume, sends 1', 1, MaxStrLen(Result."Batch States"));
+            Rows := CountAfter(Result, Setup."Table B", SystemIds, 0, 0);
             Result.Comparison := 'no rows to compare';
-            SetOutcome(Result, (Checked = Checked::"Not Written") and (Rows = 0));
+            SetOutcome(Result, Rows = 0);
             if Result.Outcome = Result.Outcome::Pass then
                 Result.Note := 'The write login is refused: never Confirmed.'
             else
                 Result.Note := '';
             exit;
         end;
-        // Case 2: the agent is running again, and Resume sends the batch once.
-        RunMgt.Resume(Result."Run ID");
+        // Case 2: the agent is running again, and a new run sends the same records.
+        Result."Run ID" := SendAgain(WriteRun."Mapping Code", SystemIds);
         Batch.Get(Result."Run ID", 1);
-        Result."Batch States" := CopyStr(Result."Batch States" + ' -> ' + StateName(Batch.Status) + ', sends ' + Format(Batch.Attempts), 1, MaxStrLen(Result."Batch States"));
-        if not Setup."Live Run" then
-            ScriptCount(3);
-        Rows := CountAfter(Result, TableName, Result."Run ID", 3, 6);
-        Equal := Compare(Result, TableName, Result."Run ID", SystemIds);
-        SetOutcome(Result, (Checked = Checked::"Not Written") and (Batch.Status = Batch.Status::Confirmed) and (Rows = 3) and Equal);
+        Result."Batch States" := CopyStr(Result."Batch States" + ' -> new run ' + StateName(Batch.Status), 1, MaxStrLen(Result."Batch States"));
+        if Batch.Status = Batch.Status::Unknown then begin
+            Result.Note := NoAnswerTok;
+            exit;
+        end;
+        Rows := CountAfter(Result, Setup."Table A", SystemIds, 3, 6);
+        Equal := Compare(Result, Setup."Table A", SystemIds);
+        SetOutcome(Result, (Batch.Status = Batch.Status::Confirmed) and (Rows = 3) and Equal);
         Result.Note := '';
     end;
 
-    // Case 3: the same Confirmed batch is sent twice on purpose.
-    local procedure SameBatchCase(var Result: Record "ODBC Live Result ori")
+    // Case 3: the same records are sent again in a new run. Rows are updated by key, so none is added.
+    local procedure SameRecordsCase(var Result: Record "ODBC Live Result ori")
     var
         Batch: Record "ODBC Write Batch ori";
-        WriteSend: Codeunit "ODBC Write Send ori";
         SystemIds: List of [Guid];
-        RunId: Guid;
         Hash: Text;
         FirstTotal: Text;
+        FirstState: Text;
         Rows: Integer;
         FirstRows: Integer;
         Equal: Boolean;
     begin
-        RunId := SendRun(Result, MappingATok, 7, 3, SystemIds);
-        FirstRows := CountAfter(Result, Setup."Table A", RunId, 3, 3);
-        FirstTotal := Result."External Total After";
-        Batch.Get(RunId, 1);
+        Batch.Get(SendRun(Result, MappingATok, 7, 3, SystemIds), 1);
+        FirstState := StateName(Batch.Status);
         Hash := Batch."Content Hash";
-        // The send codeunit refuses a Confirmed batch, so the harness resets the state of its own batch.
-        Batch.Status := Batch.Status::"Not Written";
-        Batch.Modify(true);
+        FirstRows := CountAfter(Result, Setup."Table A", SystemIds, 3, 3);
+        FirstTotal := Result."External Total After";
+        Result."Run ID" := SendAgain(MappingATok, SystemIds);
+        Batch.Get(Result."Run ID", 1);
+        Rows := CountAfter(Result, Setup."Table A", SystemIds, 3, 3);
+        Equal := Compare(Result, Setup."Table A", SystemIds);
+        Result."Batch States" := CopyStr(FirstState + ' -> new run ' + StateName(Batch.Status), 1, MaxStrLen(Result."Batch States"));
+        SetOutcome(Result, (FirstState = StateName(Batch.Status::Confirmed)) and (Batch.Status = Batch.Status::Confirmed) and (Batch."Content Hash" = Hash) and (FirstRows = 3) and (Rows = 3) and (FirstTotal = Result."External Total After") and Equal);
+        Result.Note := 'Same records, mapping version and content hash in both runs.';
+    end;
+
+    // A new run of the same records, without new counts before it.
+    local procedure SendAgain(MappingCode: Code[20]; SystemIds: List of [Guid]) RunId: Guid
+    begin
+        RunId := Ledger.CreateRun(MappingCode, '', SystemIds);
         Commit();
-        WriteSend.Run(Batch);
+        RunMgt.Start(RunId);
         Commit();
-        Batch.Get(RunId, 1);
-        Rows := CountAfter(Result, Setup."Table A", RunId, 3, 3);
-        Equal := Compare(Result, Setup."Table A", RunId, SystemIds);
-        Result."Batch States" := CopyStr('Confirmed -> Not Written (reset by the harness) -> ' + StateName(Batch.Status) + ', sends ' + Format(Batch.Attempts), 1, MaxStrLen(Result."Batch States"));
-        SetOutcome(Result, (Batch.Status = Batch.Status::Confirmed) and (Batch.Attempts = 2) and (Batch."Content Hash" = Hash) and (FirstRows = Rows) and (FirstTotal = Result."External Total After") and Equal);
-        Result.Note := 'The state was reset by the harness. Same run ID, batch number, records, mapping version and content hash.';
     end;
 
     // Checks a and b: every value type through the second alias, and 1,000 rows.
@@ -415,8 +419,8 @@ codeunit 98191 "ODBC Live Harness ori"
         WriteRun.Get(RunId);
         Batch.SetRange("Run ID", RunId);
         Result."Batch States" := CopyStr(WriteRun.Status.Names().Get(WriteRun.Status.Ordinals().IndexOf(WriteRun.Status.AsInteger())) + ', batches ' + Format(Batch.Count()), 1, MaxStrLen(Result."Batch States"));
-        Rows := CountAfter(Result, TableName, RunId, RowCount, RowCount);
-        Equal := Compare(Result, TableName, RunId, SystemIds);
+        Rows := CountAfter(Result, TableName, SystemIds, RowCount, RowCount);
+        Equal := Compare(Result, TableName, SystemIds);
         SetOutcome(Result, (WriteRun.Status = WriteRun.Status::Completed) and (Rows = RowCount) and Equal);
     end;
 
@@ -528,7 +532,7 @@ codeunit 98191 "ODBC Live Harness ori"
         Result."Rows Selected" := RowCount;
         Result."Alias Name" := Source."Database Alias";
         Result."External Total Before" := Shown(CountTotal(TableName, 0));
-        Result."External Run Before" := Shown(CountRun(TableName, RunId, 0));
+        Result."External Run Before" := Shown(CountKeys(TableName, SystemIds, 0));
         Result.Modify();
         Commit();
     end;
@@ -554,10 +558,12 @@ codeunit 98191 "ODBC Live Harness ori"
     var
         WriteRun: Record "ODBC Write Run ori";
         Batch: Record "ODBC Write Batch ori";
+        Wait: Duration;
     begin
         WriteRun.Get(RunId);
         Batch.Get(RunId, 1);
-        Batch."Sent At" := CurrentDateTime() - RunMgt.OutcomeWait(WriteRun) - 60000;
+        Wait := Ledger.Deadline(WriteRun, Batch."Sent At") - Batch."Sent At";
+        Batch."Sent At" := CurrentDateTime() - Wait - 60000;
         Batch.Modify();
         Commit();
     end;
@@ -568,14 +574,7 @@ codeunit 98191 "ODBC Live Harness ori"
             Mock.SetReplyFor('MERGE INTO', '{"affectedRows":' + Format(AffectedRows, 0, 9) + '}');
     end;
 
-    // The answer of the outcome check of the write path itself.
-    local procedure ScriptCount(RowCount: Integer)
-    begin
-        if not Setup."Live Run" then
-            Mock.SetReplyFor('row_count', '{"columns":["row_count"],"rows":[{"row_count":' + Format(RowCount, 0, 9) + '}]}');
-    end;
-
-    // The external rows are counted through the read source, not with the check of the write path.
+    // The external rows are counted by the harness, through the read source. The write path itself reads nothing.
     local procedure CountTotal(TableName: Text; ScriptedCount: Integer): Integer
     var
         Parameters: JsonArray;
@@ -583,28 +582,30 @@ codeunit 98191 "ODBC Live Harness ori"
         exit(Count('w8_total', 'SELECT COUNT(*) AS w8_total FROM ' + QuotedTable(TableName), Parameters, ScriptedCount));
     end;
 
-    local procedure CountRun(TableName: Text; RunId: Guid; ScriptedCount: Integer) Total: Integer
+    // Rows with the keys of the records, so the external table needs no column that marks a run.
+    local procedure CountKeys(TableName: Text; SystemIds: List of [Guid]; ScriptedCount: Integer): Integer
     var
-        Batch: Record "ODBC Write Batch ori";
         Parameters: JsonArray;
+        KeyFilter: Text;
     begin
-        Batch.SetRange("Run ID", RunId);
-        Batch.SetFilter("Batch No.", '>0');
-        if Batch.FindSet() then
-            repeat
-                Clear(Parameters);
-                Parameters.Add(Format(RunId, 0, 9));
-                Parameters.Add(Batch."Batch No.");
-                if ScriptedCount = 0 then
-                    Total += Count('w8_run', RunSql(TableName), Parameters, 0)
-                else
-                    Total += Count('w8_run', RunSql(TableName), Parameters, Batch."Row Count");
-            until Batch.Next() = 0;
+        KeyFilter := KeySql(SystemIds, Parameters);
+        exit(Count('w8_keys', 'SELECT COUNT(*) AS w8_keys FROM ' + QuotedTable(TableName) + KeyFilter, Parameters, ScriptedCount));
     end;
 
-    local procedure RunSql(TableName: Text): Text
+    local procedure KeySql(SystemIds: List of [Guid]; var Parameters: JsonArray): Text
+    var
+        Customer: Record Customer;
+        Placeholders: TextBuilder;
+        SystemId: Guid;
     begin
-        exit('SELECT COUNT(*) AS w8_run FROM ' + QuotedTable(TableName) + ' WHERE ' + Quoted(RunColumnTok) + ' = CAST(? AS uniqueidentifier) AND ' + Quoted(BatchColumnTok) + ' = CAST(? AS int)');
+        foreach SystemId in SystemIds do begin
+            Customer.GetBySystemId(SystemId);
+            Parameters.Add(Customer."No.");
+            if Placeholders.Length() > 0 then
+                Placeholders.Append(', ');
+            Placeholders.Append('CAST(? AS nvarchar(20))');
+        end;
+        exit(' WHERE [KeyNo] IN (' + Placeholders.ToText() + ')');
     end;
 
     local procedure Count(ColumnName: Text; SqlText: Text; Parameters: JsonArray; ScriptedCount: Integer): Integer
@@ -620,11 +621,11 @@ codeunit 98191 "ODBC Live Harness ori"
         exit(Reader.GetInteger(ColumnName));
     end;
 
-    local procedure CountAfter(var Result: Record "ODBC Live Result ori"; TableName: Text; RunId: Guid; MockRun: Integer; MockTotal: Integer) Rows: Integer
+    local procedure CountAfter(var Result: Record "ODBC Live Result ori"; TableName: Text; SystemIds: List of [Guid]; MockRows: Integer; MockTotal: Integer) Rows: Integer
     var
         Total: Integer;
     begin
-        Rows := CountRun(TableName, RunId, MockRun);
+        Rows := CountKeys(TableName, SystemIds, MockRows);
         Total := CountTotal(TableName, MockTotal);
         Result."External Run After" := Shown(Rows);
         Result."External Total After" := Shown(Total);
@@ -637,12 +638,13 @@ codeunit 98191 "ODBC Live Harness ori"
         exit(CopyStr(Format(Rows, 0, 9), 1, 30));
     end;
 
-    local procedure Compare(var Result: Record "ODBC Live Result ori"; TableName: Text; RunId: Guid; SystemIds: List of [Guid]): Boolean
+    local procedure Compare(var Result: Record "ODBC Live Result ori"; TableName: Text; SystemIds: List of [Guid]): Boolean
     var
         Customer: Record Customer;
         Client: Codeunit "ODBC Client ori";
         Reader: Codeunit "ODBC Reader ori";
         Expected: Dictionary of [Text, Guid];
+        KeyFilter: Text;
         Parameters: JsonArray;
         SystemId: Guid;
         DecimalValue: Decimal;
@@ -655,8 +657,8 @@ codeunit 98191 "ODBC Live Harness ori"
         end;
         if not Setup."Live Run" then
             Mock.SetReplyFor('w8_rows', ScriptedRows(SystemIds));
-        Parameters.Add(Format(RunId, 0, 9));
-        Client.Query(ReadSourceTok, 'SELECT [KeyNo], [Name], [IntValue], CONVERT(varchar(50), [DecValue]) AS [DecValue], CONVERT(varchar(10), [DateValue], 23) AS [DateValue], CONVERT(varchar(36), [GuidValue]) AS [GuidValue], [EmptyValue] FROM ' + QuotedTable(TableName) + ' AS w8_rows WHERE ' + Quoted(RunColumnTok) + ' = CAST(? AS uniqueidentifier)', Parameters, Reader);
+        KeyFilter := KeySql(SystemIds, Parameters);
+        Client.Query(ReadSourceTok, 'SELECT [KeyNo], [Name], [IntValue], CONVERT(varchar(50), [DecValue]) AS [DecValue], CONVERT(varchar(10), [DateValue], 23) AS [DateValue], CONVERT(varchar(36), [GuidValue]) AS [GuidValue], [EmptyValue] FROM ' + QuotedTable(TableName) + ' AS w8_rows' + KeyFilter, Parameters, Reader);
         while Reader.Read() do
             if Expected.Get(Reader.GetText('KeyNo'), SystemId) then begin
                 Customer.GetBySystemId(SystemId);
@@ -858,8 +860,6 @@ codeunit 98191 "ODBC Live Harness ori"
         Mapping."Source Table ID" := Database::Customer;
         Mapping."External Schema" := Setup."Schema Name";
         Mapping."External Table" := TableName;
-        Mapping."Run ID Column" := RunColumnTok;
-        Mapping."Batch No. Column" := BatchColumnTok;
         // 1,000 rows divide into equal batches, below the parameter limit of one statement.
         Mapping."Rows per Batch" := 100;
         Mapping.Insert(true);
@@ -899,8 +899,6 @@ codeunit 98191 "ODBC Live Harness ori"
         Lib.AddColumn('DateValue', 'date', 3, 'nullable');
         Lib.AddColumn('GuidValue', 'uniqueidentifier', 16, 'nullable');
         Lib.AddColumn('EmptyValue', 'datetime2', 8, 'nullable');
-        Lib.AddColumn(RunColumnTok, 'uniqueidentifier', 16, 'nullable');
-        Lib.AddColumn(BatchColumnTok, 'int', 4, 'nullable');
         Lib.AddIndexColumn(1, 'KeyNo');
         Mock.SetReplyFor('SELECT s.name AS schema_name', '{"columns":["schema_name","table_name"],"rows":[{"schema_name":"' + Setup."Schema Name" + '","table_name":"' + TableName + '"}]}');
     end;
@@ -1030,7 +1028,7 @@ codeunit 98191 "ODBC Live Harness ori"
             2:
                 exit('2: agent stopped before the commit');
             3:
-                exit('3: same batch sent twice');
+                exit('3: same records in a new run');
             4:
                 exit('4: write login refused on table B');
             5:
@@ -1158,7 +1156,7 @@ codeunit 98191 "ODBC Live Harness ori"
         Result: Record "ODBC Live Result ori";
         Builder: TextBuilder;
     begin
-        Builder.AppendLine('| Case | Outcome | Date | Mock or live | ODBC commit | App version | Agent version | Alias | Run ID | Batch states | Rows selected | Total before | Total after | Run rows before | Run rows after | Keys and values | Duration | Note |');
+        Builder.AppendLine('| Case | Outcome | Date | Mock or live | ODBC commit | App version | Agent version | Alias | Run ID | Batch states | Rows selected | Total before | Total after | Key rows before | Key rows after | Keys and values | Duration | Note |');
         Builder.AppendLine('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
         if Result.FindSet() then
             repeat

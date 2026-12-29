@@ -81,13 +81,13 @@ table 98189 "ODBC Live Result ori"
         }
         field(15; "External Run Before"; Text[30])
         {
-            Caption = 'Run and batch rows before', Locked = true;
-            ToolTip = 'Specifies the rows with the run ID and batch number before the send.', Locked = true;
+            Caption = 'Key rows before', Locked = true;
+            ToolTip = 'Specifies the rows with the keys of the case before the send.', Locked = true;
         }
         field(16; "External Run After"; Text[30])
         {
-            Caption = 'Run and batch rows after', Locked = true;
-            ToolTip = 'Specifies the rows with the run ID and batch number after the case.', Locked = true;
+            Caption = 'Key rows after', Locked = true;
+            ToolTip = 'Specifies the rows with the keys of the case after the case.', Locked = true;
         }
         field(17; Comparison; Text[250])
         {

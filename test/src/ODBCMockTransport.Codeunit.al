@@ -30,6 +30,8 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Clear(Replies);
         Clear(Requests);
         FailFromCall := 0;
+        Clear(Operations);
+        DuringCall := '';
     end;
 
     /// <summary>Issue 62: adds the answer of the next page. Call 1 gets the first answer, call 2 the second. A body with queryFileId passes the production relay handler.</summary>
@@ -101,13 +103,13 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         exit(KeptRows);
     end;
 
-    // The run ID and the batch number come first, then the two values of each row.
+    // The two values of each row.
     local procedure MergeRows(Parameters: JsonArray; var Response: JsonObject)
     var
         Index: Integer;
         AffectedRows: Integer;
     begin
-        Index := 2;
+        Index := 0;
         while Index < Parameters.Count() do begin
             KeptRows.Set(Parameters.GetInteger(Index), Parameters.GetText(Index + 1));
             AffectedRows += 1;
@@ -160,6 +162,7 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Calls += 1;
         LastRequest := Request.Clone().AsObject();
         LastOperation := Operation;
+        Operations.Add(Operation);
         Requests.Add(Format(Request.GetArray('parameters')));
         if RaiseFailure then
             Error('Mock failure: Driver={Mock};Server=example.invalid;Password=x-unit-only; MDEyMzQ1Njc4OWFiY2RlZg== fake-relay-key');
@@ -221,17 +224,11 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         end;
         // Issue 129, MCP and playbook checks: each call is a session of its own, so the replies of a write cannot be set.
         // The alias of the fixture source chooses them: every batch holds three rows, and mcp-lost gets no answer back.
-        if Source."Database Alias" in ['mcp-write', 'mcp-lost'] then begin
-            if Operation = 'Execute' then begin
-                if Source."Database Alias" = 'mcp-lost' then
-                    Error('Simulated lost answer');
-                Response.ReadFrom('{"affectedRows":3}');
-                exit;
-            end;
-            if Request.GetText('query').Contains('COUNT(*)') then begin
-                Response.ReadFrom('{"rows":[{"row_count":3}]}');
-                exit;
-            end;
+        if (Operation = 'Execute') and (Source."Database Alias" in ['mcp-write', 'mcp-lost']) then begin
+            if Source."Database Alias" = 'mcp-lost' then
+                Error('Simulated lost answer');
+            Response.ReadFrom('{"affectedRows":3}');
+            exit;
         end;
         if KeepRows and Request.GetText('query').StartsWith('MERGE INTO ') then begin
             MergeRows(Request.GetArray('parameters'), Response);
@@ -459,6 +456,61 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         exit(Calls);
     end;
 
+    /// <summary>Issue 150: every operation since Reset, so that a test can prove that nothing was read.</summary>
+    /// <returns>The operations in the order of the calls.</returns>
+    procedure GetOperations(): List of [Text]
+    begin
+        exit(Operations);
+    end;
+
+    /// <summary>
+    /// Issue 150: what happens in another session while the next call waits for its answer. The time is played by moving
+    /// Sent At back one day.
+    /// </summary>
+    /// <param name="NewDuringCall">late: the deadline passes. unknown: it passes and the batch is stored as Unknown. continued: another session resumes the run. deleted: it passes and a retention policy deletes the run.</param>
+    /// <param name="RunId">The run that is sent.</param>
+    procedure SetDuringCall(NewDuringCall: Text; RunId: Guid)
+    begin
+        DuringCall := NewDuringCall;
+        DuringCallRunId := RunId;
+    end;
+
+    local procedure ActDuringCall()
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        Batch: Record "ODBC Write Batch ori";
+        Ledger: Codeunit "ODBC Write Ledger ori";
+        RetentionDelete: Codeunit "ODBC Retention Delete ori";
+        ActName: Text;
+        OneDay: Duration;
+    begin
+        if DuringCall = '' then
+            exit;
+        ActName := DuringCall;
+        DuringCall := '';
+        OneDay := 24 * 60 * 60000;
+        if ActName = 'continued' then
+            Ledger.Claim(DuringCallRunId)
+        else begin
+            Batch.SetRange("Run ID", DuringCallRunId);
+            Batch.SetRange(Status, Batch.Status::Sent);
+            Batch.FindFirst();
+            Batch."Sent At" := Batch."Sent At" - OneDay;
+            Batch.Modify();
+        end;
+        case ActName of
+            'unknown':
+                Ledger.StoreAbandoned(DuringCallRunId);
+            'deleted':
+                begin
+                    WriteRun.Get(DuringCallRunId);
+                    if not RetentionDelete.DeleteRun(DuringCallRunId, WriteRun.SystemModifiedAt) then
+                        Error('The run was not deleted.');
+                end;
+        end;
+        Commit();
+    end;
+
     /// <summary>Returns telemetry dimensions and invocation count.</summary>
     /// <param name="Result">Metadata-only dimensions.</param>
     /// <returns>Events since Reset.</returns>
@@ -473,6 +525,8 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
     begin
         LastDimensions := Dimensions;
         Events += 1;
+        // Outside Send: the client calls the transport in a TryFunction, where the server refuses writes.
+        ActDuringCall();
     end;
 
     var
@@ -481,6 +535,9 @@ codeunit 98122 "ODBC Mock Transport ori" implements "ODBC Transport ori"
         Reply: JsonObject;
         Replies: List of [Text];
         Requests: List of [Text];
+        Operations: List of [Text];
+        DuringCall: Text;
+        DuringCallRunId: Guid;
         FailFromCall: Integer;
         KeptRows: Dictionary of [Integer, Text];
         KeepRows: Boolean;
