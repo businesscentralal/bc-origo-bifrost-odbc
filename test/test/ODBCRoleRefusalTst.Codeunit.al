@@ -310,7 +310,8 @@ codeunit 98103 "ODBC Role Refusal Tst ori"
         Assert.AreEqual('PermissionDenied', Reply.GetText('code'), ReplyText);
         Assert.AreEqual(ExpectedText, Reply.GetText('error'), ReplyText);
         Assert.AreEqual(ExpectedNextStep, Reply.GetText('nextStep'), ReplyText);
-        AllowedKeys.AddRange('status', 'code', 'error', 'parameter', 'expected', 'nextStep', 'warnings');
+        // hint is Foundation's own pointer to the help of the message type. The checks below cover its text too.
+        AllowedKeys.AddRange('status', 'code', 'error', 'parameter', 'expected', 'nextStep', 'warnings', 'hint');
         foreach KeyName in Reply.Keys() do
             Assert.IsTrue(AllowedKeys.Contains(KeyName), 'Unexpected key ' + KeyName + ' in ' + ReplyText);
         AssertAbsent(ReplyText, SourceCodeTok);
