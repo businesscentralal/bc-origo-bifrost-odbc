@@ -35,9 +35,9 @@ Ef ekki er hægt að útbúa bunka, til dæmis vegna þess að færslu hefur ver
 
 ## Þegar bunki er Óþekkt
 
-1. Haltu keyrslunni áfram ef hún á enn bunka Í bið.
-2. Bíddu þar til tíminn í skilaboðunum er liðinn.
-3. Gerðu nýja forskoðun á sömu færslum og keyrðu hana. Línur eru uppfærðar eftir lykli og því bætist engin lína við tvisvar.
+1. Bíddu þar til biðin eftir útkomu er liðin. Fram að því sendir **Halda áfram** ekkert og skilaboðin segja hvenær þú getur reynt aftur.
+2. Haltu keyrslunni áfram ef hún á enn bunka Í bið.
+3. Gerðu nýja forskoðun með sama vali og í þessari keyrslu og keyrðu hana. Línur eru uppfærðar eftir lykli og því bætist engin lína við tvisvar.
 
 Óþekkti bunkinn er áfram Óþekkt í gömlu keyrslunni.
 

@@ -35,9 +35,9 @@ If a batch cannot be made ready, for example because a record has been deleted, 
 
 ## When a batch is Unknown
 
-1. Resume the run if it still has Pending batches.
-2. Wait until the time in the message has passed.
-3. Make a new preview of the same records and run it. Rows are updated by key, so no row is added twice.
+1. Wait until the outcome wait has passed. Until then **Resume** sends nothing, and the message says when you can try again.
+2. Resume the run if it still has Pending batches.
+3. Make a new preview with the same selection as in this run, and run it. Rows are updated by key, so no row is added twice.
 
 The Unknown batch stays Unknown in the old run.
 
