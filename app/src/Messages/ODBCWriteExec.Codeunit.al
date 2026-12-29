@@ -39,7 +39,7 @@ codeunit 73741259 "ODBC Write Exec ori"
         SourceNextTxt: Label 'Ask an ODBC administrator to check the write source.', Comment = 'is-IS=Biddu ODBC-kerfisstjóra um að yfirfara skrifuppsprettuna.';
         ReadOnlyErr: Label 'The write source %1 is set to Read only.', Comment = '%1 = source code; is-IS=Skrifuppsprettan %1 er stillt á Eingöngu lestur.';
         ReadNextTxt: Label 'Ask an administrator for read access, or let a user with that access do this.', Comment = 'is-IS=Biddu kerfisstjóra um lesaðgang eða láttu notanda með þann aðgang gera þetta.';
-        BlockedNextTxt: Label 'Use ODBC.WriteRun.Get for that run, then ODBC.WriteRun.Resume or Check outcome on the run card.', Comment = 'is-IS=Notaðu ODBC.WriteRun.Get fyrir þá keyrslu og síðan ODBC.WriteRun.Resume eða Athuga útkomu á keyrsluspjaldinu.';
+        BlockedNextTxt: Label 'Call ODBC.Write.Run again after retryAfter. Make a new preview if this one is then older than 30 minutes.', Comment = 'is-IS=Kallaðu aftur á ODBC.Write.Run eftir retryAfter. Gerðu nýja forskoðun ef þessi er þá orðin eldri en 30 mínútna.';
         NotStartedErr: Label 'The run has not been started, so there is nothing to resume.', Comment = 'is-IS=Keyrslan hefur ekki verið ræst og því er ekkert til að halda áfram með.';
         NotStartedNextTxt: Label 'Use ODBC.Write.Run with previewId and expectedCount.', Comment = 'is-IS=Notaðu ODBC.Write.Run með previewId og expectedCount.';
         CountChangedErr: Label 'expectedCount is %1, but %2 rows would be sent. Nothing was sent.', Comment = '%1 = sent count, %2 = actual count; is-IS=expectedCount er %1 en %2 línur yrðu sendar. Ekkert var sent.';
@@ -50,8 +50,8 @@ codeunit 73741259 "ODBC Write Exec ori"
         UnknownErr: Label 'The outcome of at least one batch is not known.', Comment = 'is-IS=Útkoma að minnsta kosti eins bunka er ekki þekkt.';
         WaitingNextTxt: Label 'Call ODBC.WriteRun.Resume after retryAfter, with expectedCount set to remainingCount.', Comment = 'is-IS=Kallaðu á ODBC.WriteRun.Resume eftir retryAfter með expectedCount stillt á remainingCount.';
         ResumeNextTxt: Label 'Call ODBC.WriteRun.Resume with expectedCount set to remainingCount.', Comment = 'is-IS=Kallaðu á ODBC.WriteRun.Resume með expectedCount stillt á remainingCount.';
-        FailedErr: Label 'At least one batch failed or does not match the external table.', Comment = 'is-IS=Að minnsta kosti einn bunki mistókst eða stemmir ekki við ytri töfluna.';
-        FailedNextTxt: Label 'Use ODBC.WriteRun.Get. Batches that failed or are in conflict need a person.', Comment = 'is-IS=Notaðu ODBC.WriteRun.Get. Bunkar sem mistókust eða stangast á þurfa aðkomu manneskju.';
+        NewRunNextTxt: Label 'Make a new preview with ODBC.Write.Preview and run it. The same records can be sent again safely: rows are updated by key, so no row is added twice.', Comment = 'is-IS=Gerðu nýja forskoðun með ODBC.Write.Preview og keyrðu hana. Óhætt er að senda sömu færslurnar aftur: línur eru uppfærðar eftir lykli og því bætist engin lína við tvisvar.';
+        NewRunWaitingNextTxt: Label 'After retryAfter, make a new preview with ODBC.Write.Preview and run it. The same records can be sent again safely: rows are updated by key, so no row is added twice.', Comment = 'is-IS=Gerðu nýja forskoðun með ODBC.Write.Preview eftir retryAfter og keyrðu hana. Óhætt er að senda sömu færslurnar aftur: línur eru uppfærðar eftir lykli og því bætist engin lína við tvisvar.';
         StoppedErr: Label 'The run stopped before all batches were confirmed.', Comment = 'is-IS=Keyrslan stöðvaðist áður en allir bunkar voru staðfestir.';
 
     trigger OnRun()
@@ -74,8 +74,8 @@ codeunit 73741259 "ODBC Write Exec ori"
         Selection: JsonObject;
         Response: JsonObject;
         AppliedFilter: Text;
+        Failure: Text;
         PreviewId: Guid;
-        BlockingRunId: Guid;
         ExpectedCount: Integer;
     begin
         if not ReadRequest(Argument, 'previewId', PreviewIdErr, Request, PreviewId, ExpectedCount) then
@@ -113,10 +113,8 @@ codeunit 73741259 "ODBC Write Exec ori"
         // Refuses a field of the mapping or of a filter that the user may not read.
         if not Preview.OpenSelection(Argument, Selection, Mapping, SourceRef, AppliedFilter) then
             exit;
-        if RunMgt.IsBlocked(PreviewId, BlockingRunId) then begin
-            Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'previewId', RunMgt.BlockedText(BlockingRunId), BlockedNextTxt);
+        if RefuseBlocked(Argument, WriteRun, 'previewId', BlockedNextTxt) then
             exit;
-        end;
         if not CountRecords(Argument, Mapping, PreviewId, SourceRef, ExpectedCount) then
             exit;
         // Ends the check: StartPreview takes the lock again and repeats the checks that two calls could both pass.
@@ -125,11 +123,12 @@ codeunit 73741259 "ODBC Write Exec ori"
         if Send(WriteRun) then
             Answer(Argument, PreviewId, '', Response)
         else begin
-            WriteRun.Get(PreviewId);
-            if WriteRun.Status = WriteRun.Status::Previewed then
-                Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'previewId', GetLastErrorText(), NewPreviewNextTxt)
-            else
-                Answer(Argument, PreviewId, GetLastErrorText(), Response);
+            Failure := GetLastErrorText();
+            if WriteRun.Get(PreviewId) and (WriteRun.Status = WriteRun.Status::Previewed) then begin
+                if not RefuseBlocked(Argument, WriteRun, 'previewId', BlockedNextTxt) then
+                    Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'previewId', Failure, NewPreviewNextTxt);
+            end else
+                Answer(Argument, PreviewId, Failure, Response);
         end;
     end;
 
@@ -195,6 +194,8 @@ codeunit 73741259 "ODBC Write Exec ori"
         RunId: Guid;
         ExpectedCount: Integer;
         Remaining: Integer;
+        ClaimedAt: DateTime;
+        Failure: Text;
         CodeName: Text;
         RefusalNextStep: Text;
         Refusal: Text;
@@ -221,18 +222,25 @@ codeunit 73741259 "ODBC Write Exec ori"
             Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, 'runId', NotStartedErr, NotStartedNextTxt);
             exit;
         end;
-        // Compared before anything is settled. Settling can only lower the number, so no unconfirmed row is sent.
-        Remaining := CountRows(RunId, false);
+        // Only Pending batches are counted and sent, so no row is sent that expectedCount does not include.
+        Remaining := RunMgt.RowsPending(RunId);
         if ExpectedCount <> Remaining then begin
             Refuse(Argument, Enum::"Bifrost Error Code ori"::ConfirmationMismatch, 'expectedCount', StrSubstNo(RemainingChangedErr, ExpectedCount, Remaining), RemainingNextTxt);
             exit;
         end;
         Commit();
         IsResume := true;
+        ClaimedAt := WriteRun."Started At";
         if Send(WriteRun) then
             Answer(Argument, RunId, '', Response)
-        else
-            Answer(Argument, RunId, GetLastErrorText(), Response);
+        else begin
+            Failure := GetLastErrorText();
+            // An unchanged Started At means that the run was stopped before it sent anything, as another run on its table does.
+            if WriteRun.Get(RunId) and (WriteRun."Started At" = ClaimedAt) then
+                if RefuseBlocked(Argument, WriteRun, 'runId', WaitingNextTxt) then
+                    exit;
+            Answer(Argument, RunId, Failure, Response);
+        end;
     end;
 
     local procedure ToErrorCode(CodeName: Text): Enum "Bifrost Error Code ori"
@@ -376,47 +384,50 @@ codeunit 73741259 "ODBC Write Exec ori"
         exit(false);
     end;
 
+    // Another run on the same external table blocks this one. The answer says until when.
+    local procedure RefuseBlocked(var Argument: Record "Message Argument ori"; WriteRun: Record "ODBC Write Run ori"; Parameter: Text; NextStep: Text): Boolean
+    var
+        Response: JsonObject;
+        BlockingRunId: Guid;
+        BlockedUntil: DateTime;
+    begin
+        if not RunMgt.IsBlocked(WriteRun."Run ID", BlockingRunId, BlockedUntil) then
+            exit(false);
+        Refuse(Argument, Enum::"Bifrost Error Code ori"::PreconditionFailed, Parameter, RunMgt.BlockedText(BlockingRunId, BlockedUntil), NextStep);
+        Response := Argument.GetResponseJson();
+        if WriteRun.Status <> WriteRun.Status::Previewed then
+            AddRun(WriteRun, Response);
+        AddWaiting(BlockedUntil, Response);
+        Argument.SetResponseJson(Response);
+        exit(true);
+    end;
+
     // Success only when every batch is confirmed. Every other state is an error with the same run fields.
     local procedure Answer(var Argument: Record "Message Argument ori"; RunId: Guid; Failure: Text; Response: JsonObject)
     var
         WriteRun: Record "ODBC Write Run ori";
-        Batch: Record "ODBC Write Batch ori";
         ErrorCode: Enum "Bifrost Error Code ori";
         ErrorText: Text;
         NextStep: Text;
         RetryAfter: DateTime;
-        IsWaiting: Boolean;
     begin
-        WriteRun.Get(RunId);
-        RetryAfter := 0DT;
+        // A retention policy can delete a run while its last answer is still on the way.
+        if not WriteRun.Get(RunId) then begin
+            Refuse(Argument, Enum::"Bifrost Error Code ori"::RecordNotFound, '', RunMissingErr, NewRunNextTxt);
+            exit;
+        end;
         if (WriteRun.Status = WriteRun.Status::Completed) and (Failure = '') then begin
             Response.Add('status', 'Success');
             AddRun(WriteRun, Response);
             Respond(Argument, Response);
             exit;
         end;
-        case WriteRun.Status of
-            WriteRun.Status::Unknown:
-                begin
-                    ErrorCode := ErrorCode::Retryable;
-                    ErrorText := UnknownErr;
-                    NextStep := ResumeNextTxt;
-                    IsWaiting := RunMgt.MayStillArrive(RunId);
-                    if IsWaiting then
-                        NextStep := WaitingNextTxt;
-                end;
-            WriteRun.Status::Failed:
-                begin
-                    ErrorCode := ErrorCode::BusinessCentralError;
-                    ErrorText := FailedErr;
-                    NextStep := FailedNextTxt;
-                end;
-            else begin
-                ErrorCode := ErrorCode::Retryable;
-                ErrorText := StoppedErr;
-                NextStep := ResumeNextTxt;
-            end;
-        end;
+        RetryAfter := RunMgt.WaitUntil(WriteRun);
+        ErrorCode := ErrorCode::Retryable;
+        ErrorText := StoppedErr;
+        if RunMgt.HasUnanswered(RunId) then
+            ErrorText := UnknownErr;
+        NextStep := StateNextStep(RunMgt.RowsPending(RunId) > 0, RetryAfter <> 0DT);
         if Failure <> '' then begin
             ErrorCode := ErrorCode::PreconditionFailed;
             ErrorText := Failure;
@@ -425,40 +436,38 @@ codeunit 73741259 "ODBC Write Exec ori"
         Argument.RespondWithError(ErrorCode, ErrorText, '', '', '', NextStep);
         Response := Argument.GetResponseJson();
         AddRun(WriteRun, Response);
-        if IsWaiting then begin
-            Batch.SetRange("Run ID", RunId);
-            Batch.SetFilter(Status, '%1|%2', Batch.Status::Sent, Batch.Status::Unknown);
-            if Batch.FindSet() then
-                repeat
-                    if Batch."Sent At" + RunMgt.OutcomeWait(WriteRun) > RetryAfter then
-                        RetryAfter := Batch."Sent At" + RunMgt.OutcomeWait(WriteRun);
-                until Batch.Next() = 0;
-            Response.Add('waiting', true);
-            AddTime(Response, 'retryAfter', RetryAfter);
-        end;
+        if RetryAfter <> 0DT then
+            AddWaiting(RetryAfter, Response);
         Argument.SetResponseJson(Response);
+    end;
+
+    // Rows that were never sent are resumed. Rows without an answer belong to a new run, because this one never repeats them.
+    local procedure StateNextStep(HasPending: Boolean; IsWaiting: Boolean): Text
+    begin
+        case true of
+            HasPending and IsWaiting:
+                exit(WaitingNextTxt);
+            HasPending:
+                exit(ResumeNextTxt);
+            IsWaiting:
+                exit(NewRunWaitingNextTxt);
+            else
+                exit(NewRunNextTxt);
+        end;
+    end;
+
+    local procedure AddWaiting(RetryAfter: DateTime; var Response: JsonObject)
+    begin
+        Response.Add('waiting', true);
+        AddTime(Response, 'retryAfter', RetryAfter);
     end;
 
     local procedure AddRun(WriteRun: Record "ODBC Write Run ori"; var Response: JsonObject)
     begin
         Response.Add('runId', LowerCase(DelChr(Format(WriteRun."Run ID", 0, 4), '=', '{}')));
         Response.Add('runStatus', WriteRun.Status.Names().Get(WriteRun.Status.Ordinals().IndexOf(WriteRun.Status.AsInteger())));
-        Response.Add('remainingCount', CountRows(WriteRun."Run ID", false));
-        Response.Add('needsAttentionCount', CountRows(WriteRun."Run ID", true));
-    end;
-
-    // Rows in failed and conflicting batches need a person; rows in all other unconfirmed batches remain.
-    local procedure CountRows(RunId: Guid; NeedsAttention: Boolean): Integer
-    var
-        Batch: Record "ODBC Write Batch ori";
-    begin
-        Batch.SetRange("Run ID", RunId);
-        if NeedsAttention then
-            Batch.SetFilter(Status, '%1|%2', Batch.Status::Failed, Batch.Status::Conflict)
-        else
-            Batch.SetFilter(Status, '%1|%2|%3|%4', Batch.Status::Pending, Batch.Status::Sent, Batch.Status::Unknown, Batch.Status::"Not Written");
-        Batch.CalcSums("Row Count");
-        exit(Batch."Row Count");
+        Response.Add('remainingCount', RunMgt.RowsPending(WriteRun."Run ID"));
+        Response.Add('needsAttentionCount', RunMgt.RowsUnknown(WriteRun));
     end;
 
     local procedure AddTime(var Result: JsonObject; Name: Text; Value: DateTime)

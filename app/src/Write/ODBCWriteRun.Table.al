@@ -14,7 +14,7 @@ table 73741263 "ODBC Write Run ori"
         field(1; "Run ID"; Guid)
         {
             Caption = 'Run ID', Comment = 'is-IS=Kenni keyrslu';
-            ToolTip = 'Specifies the ID that every row of the run carries in the external table.', Comment = 'is-IS=Tilgreinir kennið sem allar línur keyrslunnar bera í ytri töflunni.';
+            ToolTip = 'Specifies the ID of the run. It is the same as the ID of its preview.', Comment = 'is-IS=Tilgreinir kenni keyrslunnar. Það er það sama og kenni forskoðunarinnar.';
         }
         // No table relation: the run is an audit trail and must not follow a renamed or deleted mapping.
         field(2; "Mapping Code"; Code[20])
@@ -51,7 +51,7 @@ table 73741263 "ODBC Write Run ori"
         field(8; Status; Enum "ODBC Write Run Status ori")
         {
             Caption = 'Status', Comment = 'is-IS=Staða';
-            ToolTip = 'Specifies what is known about the run as a whole. Unknown means that at least one batch has no known outcome.', Comment = 'is-IS=Tilgreinir hvað er vitað um keyrsluna í heild. Óþekkt þýðir að útkoma að minnsta kosti eins bunka er ekki þekkt.';
+            ToolTip = 'Specifies what is known about the run as a whole. Running means that rows are left to send or that an answer is not stored yet. Unknown means that nothing is left to send and at least one batch has no known outcome.', Comment = 'is-IS=Tilgreinir hvað er vitað um keyrsluna í heild. Í keyrslu þýðir að línur eru ósendar eða að svar hefur ekki enn verið skráð. Óþekkt þýðir að ekkert er eftir að senda og útkoma að minnsta kosti eins bunka er ekki þekkt.';
         }
         field(9; "Batch Count"; Integer)
         {
@@ -61,9 +61,9 @@ table 73741263 "ODBC Write Run ori"
         field(10; "Confirmed Rows"; Integer)
         {
             Caption = 'Confirmed rows', Comment = 'is-IS=Staðfestar línur';
-            ToolTip = 'Specifies the number of rows in batches that are confirmed in the external table.', Comment = 'is-IS=Tilgreinir fjölda lína í bunkum sem eru staðfestir í ytri töflunni.';
+            ToolTip = 'Specifies the number of rows in confirmed batches.', Comment = 'is-IS=Tilgreinir fjölda lína í staðfestum bunkum.';
         }
-        // Where the run was sent. The outcome is only ever looked for there, also when the mapping has changed since.
+        // Where the run was sent, also when the mapping has changed since. Another run to the same table is refused for a while.
         field(11; "ODBC Source Code"; Code[20])
         {
             Caption = 'ODBC source', Comment = 'is-IS=ODBC-uppspretta';
@@ -90,14 +90,6 @@ table 73741263 "ODBC Write Run ori"
         {
             Caption = 'External table', Comment = 'is-IS=Ytri tafla';
             ToolTip = 'Specifies the external table that the run was sent to.', Comment = 'is-IS=Tilgreinir ytri töfluna sem keyrslan var send í.';
-        }
-        field(17; "Run ID Column"; Text[128])
-        {
-            Caption = 'Run ID column', Comment = 'is-IS=Dálkur fyrir keyrslukenni';
-        }
-        field(18; "Batch No. Column"; Text[128])
-        {
-            Caption = 'Batch no. column', Comment = 'is-IS=Dálkur fyrir bunkanúmer';
         }
         field(19; "Started At"; DateTime)
         {

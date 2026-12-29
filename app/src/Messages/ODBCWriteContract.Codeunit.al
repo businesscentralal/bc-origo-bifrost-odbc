@@ -22,7 +22,7 @@ codeunit 73741294 "ODBC Write Contract ori"
         RunAnswerTok: Label '{"status":"Success","runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","runStatus":"Completed","remainingCount":0,"needsAttentionCount":0}', Locked = true;
         GetAnswerTok: Label '{"status":"Success","runId":"6f1c2a7e-0b4d-4e8a-9c3f-1d2e3f4a5b6c","runStatus":"Completed","remainingCount":0,"needsAttentionCount":0,"mapping":"XDEMO","mappingVersion":1,"expectedCount":2,"confirmedRows":2,"batchCount":1,"batches":[{"batchNo":1,"status":"Confirmed","rowCount":2,"attempts":1,"affectedRows":2,"failureStage":"","stopReason":""}]}', Locked = true;
         WriteNotesTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Writes only through a released mapping; no parameter holds SQL, a table or a column, and nothing is deleted. A playbook step needs Commit After Step and the Success condition status Equals Success.', Locked = true;
-        SendNoteTxt: Label ' Without expectedCount nothing is sent.', Locked = true;
+        SendNoteTxt: Label ' Without expectedCount nothing is sent. The external table is never read during or after a run. The run stops at the first batch that the agent does not answer with success; that batch becomes Unknown and is never sent again by the run. Until retryAfter nothing is sent to the same external table. A new preview and run of the same records adds no row twice, because rows are updated by key.', Locked = true;
         GetNoteTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Reads the run and its batches; nothing is sent.', Locked = true;
         NotesTxt: Label 'Needs the permission set BIFROST ODBCWrt ori. Nothing is sent to the external database. Unknown parameters are refused, so sql, table and columns are never accepted.', Locked = true;
 
@@ -74,7 +74,7 @@ codeunit 73741294 "ODBC Write Contract ori"
         Contracts: Codeunit "Msg Contract Mgt ori";
     begin
         Result := GetRunParameters();
-        Result.Add(Contracts.Parameter('expectedCount', 'integer', true, 'remainingCount of the run. Resume never sends more rows than this.'));
+        Result.Add(Contracts.Parameter('expectedCount', 'integer', true, 'remainingCount of the run, also 0. Resume never sends more rows than this.'));
     end;
 
     local procedure RunResponse(MessageType: Enum "Message Type ori") Result: JsonObject
@@ -87,14 +87,14 @@ codeunit 73741294 "ODBC Write Contract ori"
         else
             Fields.Add(Contracts.ResponseField('status', 'string', 'Success only when every batch is confirmed. Otherwise Error with code, error and nextStep.'));
         Fields.Add(Contracts.ResponseField('runId', 'string', 'ID of the run, the same as previewId.'));
-        Fields.Add(Contracts.ResponseField('runStatus', 'string', 'Previewed, Running, Completed, Unknown or Failed.'));
-        Fields.Add(Contracts.ResponseField('remainingCount', 'integer', 'Rows in batches that are Pending, Sent, Unknown or Not written.'));
-        Fields.Add(Contracts.ResponseField('needsAttentionCount', 'integer', 'Rows in batches that are Failed or Conflict. They need a person.'));
+        Fields.Add(Contracts.ResponseField('runStatus', 'string', 'Previewed, Running, Completed or Unknown. Running: at least one batch is Pending or Sent. Unknown: nothing is left to send and at least one batch is Unknown.'));
+        Fields.Add(Contracts.ResponseField('remainingCount', 'integer', 'Rows in Pending batches. ODBC.WriteRun.Resume sends these.'));
+        Fields.Add(Contracts.ResponseField('needsAttentionCount', 'integer', 'Rows in Unknown batches, also in a batch that is still Sent after its wait. This run never sends them again; a new preview and run does.'));
         if MessageType = MessageType::"ODBC.WriteRun.Get" then
-            Fields.Add(Contracts.ResponseField('batches', 'array', 'batchNo, status, rowCount, attempts, sentAt, settledAt, affectedRows, failureStage and stopReason. The answer also has mapping, mappingVersion, expectedCount, confirmedRows, batchCount, previewedAt and startedAt. The filter is not returned.'))
+            Fields.Add(Contracts.ResponseField('batches', 'array', 'batchNo, status (Pending, Sent, Confirmed or Unknown), rowCount, attempts, sentAt, settledAt, affectedRows (information only), failureStage and stopReason. The answer also has mapping, mappingVersion, expectedCount, confirmedRows, batchCount, previewedAt and startedAt. The filter is not returned.'))
         else begin
-            Fields.Add(Contracts.ResponseField('waiting', 'boolean', 'Present and true when a batch without a known outcome may still arrive.'));
-            Fields.Add(Contracts.ResponseField('retryAfter', 'string', 'UTC time after which Resume can settle that batch.'));
+            Fields.Add(Contracts.ResponseField('waiting', 'boolean', 'Present and true when an earlier batch to the same external table may still be writing, so nothing can be sent yet.'));
+            Fields.Add(Contracts.ResponseField('retryAfter', 'string', 'UTC time after which this table can be written to again.'));
         end;
         Result.Add('contentType', 'text/json');
         Result.Add('fields', Fields);
@@ -144,10 +144,9 @@ codeunit 73741294 "ODBC Write Contract ori"
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::RecordNotFound, 'The preview or run does not exist.', 'Make a new preview.'));
             if MessageType = MessageType::"ODBC.WriteRun.Get" then
                 exit;
-            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Omit Commit, setup mode, a used or old preview, a changed mapping, a source that may not write, another run on the same table, or a batch that cannot be made ready.', 'Follow nextStep.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::PreconditionFailed, 'Omit Commit, setup mode, a used or old preview, a changed mapping, a source that may not write, another run that may still be writing to the same table, or a batch that cannot be made ready.', 'Follow nextStep. With waiting true, call again after retryAfter.'));
             Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::ConfirmationMismatch, 'expectedCount does not match. Nothing was sent.', 'Run: make a new preview. Resume: send remainingCount.'));
-            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::Retryable, 'The run stopped with unsent rows or an unknown outcome. The answer has the run fields.', 'Call ODBC.WriteRun.Resume.'));
-            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::BusinessCentralError, 'A batch failed or conflicts with the external table.', 'Use ODBC.WriteRun.Get.'));
+            Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::Retryable, 'The run stopped with unsent rows or an unknown outcome. The answer has the run fields.', 'Follow nextStep: ODBC.WriteRun.Resume for unsent rows, or a new preview and run for rows with an unknown outcome.'));
             if MessageType = MessageType::"ODBC.Write.Run" then
                 Result.Add(Contracts.ErrorEntry(Enum::"Bifrost Error Code ori"::LimitExceeded, 'The preview holds more records than the row cap.', 'Make a narrower preview.'));
             exit;

@@ -74,16 +74,6 @@ table 73741261 "ODBC Write Mapping ori"
             Caption = 'External table', Comment = 'is-IS=Ytri tafla';
             ToolTip = 'Specifies the table in the external database that rows are written to.', Comment = 'is-IS=Tilgreinir töfluna í ytri gagnagrunninum sem línur eru skrifaðar í.';
         }
-        field(9; "Run ID Column"; Text[128])
-        {
-            Caption = 'Run ID column', Comment = 'is-IS=Dálkur keyrslukennis';
-            ToolTip = 'Specifies the external column that receives the ID of the run. Its type must be uniqueidentifier.', Comment = 'is-IS=Tilgreinir ytri dálkinn sem fær kenni keyrslunnar. Gerð hans verður að vera uniqueidentifier.';
-        }
-        field(10; "Batch No. Column"; Text[128])
-        {
-            Caption = 'Batch number column', Comment = 'is-IS=Dálkur bunkanúmers';
-            ToolTip = 'Specifies the external column that receives the number of the batch. Its type must be int.', Comment = 'is-IS=Tilgreinir ytri dálkinn sem fær númer bunkans. Gerð hans verður að vera int.';
-        }
         field(11; "Rows per Batch"; Integer)
         {
             Caption = 'Rows per batch', Comment = 'is-IS=Línur í bunka';

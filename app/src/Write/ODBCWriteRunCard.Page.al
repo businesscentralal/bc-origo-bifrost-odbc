@@ -1,6 +1,6 @@
 namespace Origo.Bifrost.ODBC;
 
-/// <summary>One write run with its batches. The fields are read-only; the actions find out what happened and send what is missing.</summary>
+/// <summary>One write run with its batches. The fields are read-only; the action sends the batches that have not been sent.</summary>
 page 73741265 "ODBC Write Run Card ori"
 {
     Caption = 'ODBC Write Run', Comment = 'is-IS=ODBC-skrifkeyrsla';
@@ -77,25 +77,10 @@ page 73741265 "ODBC Write Run Card ori"
     {
         area(Processing)
         {
-            action(CheckOutcome)
-            {
-                Caption = 'Check outcome', Comment = 'is-IS=Athuga útkomu';
-                ToolTip = 'Counts the rows of every batch without a known outcome in the external table. Nothing is sent.', Comment = 'is-IS=Telur línur allra bunka án þekktrar útkomu í ytri töflunni. Ekkert er sent.';
-                Image = Refresh;
-                Enabled = IsStarted;
-
-                trigger OnAction()
-                var
-                    RunMgt: Codeunit "ODBC Write Run Mgt ori";
-                begin
-                    RunMgt.CheckOutcome(Rec."Run ID");
-                    ShowResult();
-                end;
-            }
             action(Resume)
             {
                 Caption = 'Resume', Comment = 'is-IS=Halda áfram';
-                ToolTip = 'Checks the outcome and then sends the batches that are pending or proven not written. A batch without a known outcome is never sent again.', Comment = 'is-IS=Athugar útkomuna og sendir síðan þá bunka sem eru í bið, eða sem sannað er að hafi ekki verið skrifaðir. Bunki án þekktrar útkomu er aldrei sendur aftur.';
+                ToolTip = 'Sends the batches that are pending. A batch without a known outcome is never sent again.', Comment = 'is-IS=Sendir þá bunka sem eru í bið. Bunki án þekktrar útkomu er aldrei sendur aftur.';
                 Image = SendTo;
                 Enabled = IsStarted;
 
@@ -107,9 +92,6 @@ page 73741265 "ODBC Write Run Card ori"
         }
         area(Promoted)
         {
-            actionref(CheckOutcome_Promoted; CheckOutcome)
-            {
-            }
             actionref(Resume_Promoted; Resume)
             {
             }
@@ -126,16 +108,12 @@ page 73741265 "ODBC Write Run Card ori"
         RunMgt: Codeunit "ODBC Write Run Mgt ori";
         RowCount: Integer;
     begin
-        // Checked first, so that the question names the rows that will be sent.
-        RunMgt.CheckOutcome(Rec."Run ID");
-        RowCount := RunMgt.RowsToSend(Rec."Run ID");
-        if (RowCount > 0) and not RunMgt.MayStillArrive(Rec."Run ID") then begin
-            if not Confirm(StrSubstNo(SendQst, RowCount, Rec."External Table"), false) then begin
-                CurrPage.Update(false);
+        RowCount := RunMgt.RowsPending(Rec."Run ID");
+        if (RowCount > 0) and (RunMgt.WaitUntil(Rec) = 0DT) then
+            if not Confirm(StrSubstNo(SendQst, RowCount, Rec."External Table"), false) then
                 exit;
-            end;
-            RunMgt.Resume(Rec."Run ID");
-        end;
+        // Without rows to send, or inside the wait, this only stores a batch that never got an answer as Unknown.
+        RunMgt.Resume(Rec."Run ID");
         ShowResult();
     end;
 
@@ -143,11 +121,19 @@ page 73741265 "ODBC Write Run Card ori"
     var
         RunMgt: Codeunit "ODBC Write Run Mgt ori";
         Result: Text;
+        WaitUntil: DateTime;
     begin
-        Rec.Get(Rec."Run ID");
+        // A retention policy can have deleted the run while it waited for an answer.
+        if not Rec.Get(Rec."Run ID") then begin
+            CurrPage.Close();
+            exit;
+        end;
         Result := StrSubstNo(ResultMsg, Rec."Confirmed Rows", Rec."Expected Count", Rec.Status);
-        if RunMgt.MayStillArrive(Rec."Run ID") then
-            Result += '\\' + WaitMsg;
+        if RunMgt.RowsUnknown(Rec) > 0 then
+            Result += '\\' + UnknownMsg;
+        WaitUntil := RunMgt.WaitUntil(Rec);
+        if WaitUntil <> 0DT then
+            Result += '\\' + StrSubstNo(WaitMsg, WaitUntil);
         CurrPage.Update(false);
         Message(Result);
     end;
@@ -156,5 +142,6 @@ page 73741265 "ODBC Write Run Card ori"
         IsStarted: Boolean;
         SendQst: Label 'Send %1 rows to %2?', Comment = '%1 = number of rows, %2 = external table; is-IS=Senda %1 línur í %2?';
         ResultMsg: Label '%1 of %2 rows are confirmed. The status of the run is %3.', Comment = '%1 = number of confirmed rows, %2 = number of rows, %3 = status; is-IS=%1 af %2 línum eru staðfestar. Staða keyrslunnar er %3.';
-        WaitMsg: Label 'A batch without a known outcome may still arrive, so nothing is sent until the outcome wait of the ODBC source has passed.', Comment = 'is-IS=Bunki án þekktrar útkomu getur enn borist og því er ekkert sent fyrr en biðin eftir útkomu á ODBC-uppsprettunni er liðin.';
+        UnknownMsg: Label 'At least one batch has no known outcome, and this run never sends it again. To send its records, make a new preview and run it. Rows are updated by key, so no row is added twice.', Comment = 'is-IS=Útkoma að minnsta kosti eins bunka er ekki þekkt og þessi keyrsla sendir hann aldrei aftur. Gerðu nýja forskoðun og keyrðu hana til að senda færslur hans. Línur eru uppfærðar eftir lykli og því bætist engin lína við tvisvar.';
+        WaitMsg: Label 'The batch may still be writing. Nothing can be sent to this external table until %1.', Comment = '%1 = date and time; is-IS=Bunkinn gæti enn verið að skrifa. Ekkert er hægt að senda í þessa ytri töflu fyrr en %1.';
 }

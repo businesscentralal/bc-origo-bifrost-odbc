@@ -74,24 +74,6 @@ page 73741262 "ODBC Write Mapping Card ori"
                         exit(true);
                     end;
                 }
-                field("Run ID Column"; Rec."Run ID Column")
-                {
-                    trigger OnLookup(var Text: Text): Boolean
-                    var
-                        MappingLookup: Codeunit "ODBC Mapping Lookup ori";
-                    begin
-                        exit(MappingLookup.LookupColumn(Rec, Text));
-                    end;
-                }
-                field("Batch No. Column"; Rec."Batch No. Column")
-                {
-                    trigger OnLookup(var Text: Text): Boolean
-                    var
-                        MappingLookup: Codeunit "ODBC Mapping Lookup ori";
-                    begin
-                        exit(MappingLookup.LookupColumn(Rec, Text));
-                    end;
-                }
             }
             group(Limits)
             {

@@ -36,7 +36,6 @@ codeunit 73741268 "ODBC Mapping Check ori"
         SourceTableOk := CheckSourceTable(Mapping, Findings);
         CheckFields(Mapping, SourceTableOk, Findings);
         TargetOk := CheckTarget(Mapping, Findings);
-        CheckBatchColumnNames(Mapping, Findings);
         if TargetOk then
             CheckExternalTable(Mapping, SourceTableOk, Findings, Notes, DataTypes, NullFields);
     end;
@@ -262,25 +261,6 @@ codeunit 73741268 "ODBC Mapping Check ori"
         exit(Findings.Count() = Before);
     end;
 
-    // The two names on the card, before the catalogue is read.
-    local procedure CheckBatchColumnNames(Mapping: Record "ODBC Write Mapping ori"; var Findings: List of [Text])
-    var
-        MappingField: Record "ODBC Write Mapping Field ori";
-    begin
-        if Mapping."Run ID Column" = '' then
-            Findings.Add(NoRunIdColumnErr);
-        if Mapping."Batch No. Column" = '' then
-            Findings.Add(NoBatchColumnErr);
-        if (Mapping."Run ID Column" <> '') and (Mapping."Run ID Column" = Mapping."Batch No. Column") then
-            Findings.Add(SameColumnErr);
-        MappingField.SetRange("Mapping Code", Mapping.Code);
-        if MappingField.FindSet() then
-            repeat
-                if (MappingField."External Column" <> '') and (MappingField."External Column" in [Mapping."Run ID Column", Mapping."Batch No. Column"]) then
-                    Findings.Add(StrSubstNo(BatchColumnMappedErr, MappingField."External Column"));
-            until MappingField.Next() = 0;
-    end;
-
     local procedure CheckExternalTable(Mapping: Record "ODBC Write Mapping ori"; SourceTableOk: Boolean; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text]; var NullFields: List of [Integer])
     var
         Catalogue: Codeunit "ODBC Write Catalogue ori";
@@ -295,25 +275,9 @@ codeunit 73741268 "ODBC Mapping Check ori"
             Findings.Add(StrSubstNo(ExternalTableMissingErr, Mapping."External Schema", Mapping."External Table"));
             exit;
         end;
-        CheckBatchColumn(Catalogue, Mapping."Run ID Column", 'uniqueidentifier', RunIdMissingErr, RunIdTypeErr, Findings);
-        CheckBatchColumn(Catalogue, Mapping."Batch No. Column", 'int', BatchMissingErr, BatchTypeErr, Findings);
         CheckMappedColumns(Mapping, SourceTableOk, Catalogue, Findings, Notes, DataTypes, NullFields);
         CheckRequiredColumns(Mapping, Catalogue, Findings);
         CheckKey(Mapping, Catalogue, Findings);
-    end;
-
-    local procedure CheckBatchColumn(Catalogue: Codeunit "ODBC Write Catalogue ori"; ColumnName: Text; ExpectedType: Text; MissingText: Text; TypeText: Text; var Findings: List of [Text])
-    begin
-        if ColumnName = '' then
-            exit;
-        if not Catalogue.HasColumn(ColumnName) then begin
-            Findings.Add(StrSubstNo(MissingText, ColumnName));
-            exit;
-        end;
-        if Catalogue.TypeName(ColumnName) <> ExpectedType then
-            Findings.Add(StrSubstNo(TypeText, ColumnName, Catalogue.TypeText(ColumnName)));
-        if Catalogue.IsFilledByServer(ColumnName) then
-            Findings.Add(StrSubstNo(ColumnGeneratedErr, ColumnName));
     end;
 
     local procedure CheckMappedColumns(Mapping: Record "ODBC Write Mapping ori"; SourceTableOk: Boolean; Catalogue: Codeunit "ODBC Write Catalogue ori"; var Findings: List of [Text]; var Notes: List of [Text]; var DataTypes: Dictionary of [Integer, Text]; var NullFields: List of [Integer])
@@ -408,9 +372,6 @@ codeunit 73741268 "ODBC Mapping Check ori"
         Mapped: List of [Text];
         ColumnName: Text;
     begin
-        // The app fills these two itself.
-        Mapped.Add(Mapping."Run ID Column");
-        Mapped.Add(Mapping."Batch No. Column");
         MappingField.SetRange("Mapping Code", Mapping.Code);
         if MappingField.FindSet() then
             repeat
@@ -468,16 +429,8 @@ codeunit 73741268 "ODBC Mapping Check ori"
         NotWriteSourceErr: Label 'The ODBC source %1 is not a write source.', Comment = '%1 = source code; is-IS=ODBC-uppsprettan %1 er ekki skrifuppspretta.';
         AliasRequiredErr: Label 'The write source %1 needs a database alias.', Comment = '%1 = source code; is-IS=Skrifuppsprettan %1 þarf gagnagrunnsalias.';
         NoExternalTableErr: Label 'Choose an external schema and table.', Comment = 'is-IS=Veldu ytra skema og ytri töflu.';
-        NoRunIdColumnErr: Label 'Choose the run ID column.', Comment = 'is-IS=Veldu dálk keyrslukennis.';
-        NoBatchColumnErr: Label 'Choose the batch number column.', Comment = 'is-IS=Veldu dálk bunkanúmers.';
-        SameColumnErr: Label 'The run ID and the batch number need two different columns.', Comment = 'is-IS=Keyrslukenni og bunkanúmer þurfa hvort sinn dálkinn.';
-        BatchColumnMappedErr: Label 'The column %1 is used for the run ID or the batch number and cannot be mapped to a field.', Comment = '%1 = column name; is-IS=Dálkurinn %1 er notaður fyrir keyrslukenni eða bunkanúmer og ekki er hægt að varpa reit í hann.';
         CheckNotMadeErr: Label 'The external table could not be checked: %1', Comment = '%1 = reason; is-IS=Ekki var hægt að athuga ytri töfluna: %1';
         ExternalTableMissingErr: Label 'The external table %1.%2 was not found, or the login may not see it.', Comment = '%1 = schema, %2 = table; is-IS=Ytri taflan %1.%2 fannst ekki, eða innskráningin má ekki sjá hana.';
-        RunIdMissingErr: Label 'The external table has no run ID column named %1.', Comment = '%1 = column name; is-IS=Ytri taflan er ekki með dálk fyrir keyrslukenni sem heitir %1.';
-        RunIdTypeErr: Label 'The run ID column %1 must have the type uniqueidentifier, not %2.', Comment = '%1 = column name, %2 = data type; is-IS=Dálkur keyrslukennis, %1, verður að vera af gerðinni uniqueidentifier, ekki %2.';
-        BatchMissingErr: Label 'The external table has no batch number column named %1.', Comment = '%1 = column name; is-IS=Ytri taflan er ekki með dálk fyrir bunkanúmer sem heitir %1.';
-        BatchTypeErr: Label 'The batch number column %1 must have the type int, not %2.', Comment = '%1 = column name, %2 = data type; is-IS=Dálkur bunkanúmers, %1, verður að vera af gerðinni int, ekki %2.';
         ColumnMissingErr: Label 'The external table has no column named %1. Upper and lower case must match.', Comment = '%1 = column name; is-IS=Ytri taflan er ekki með dálk sem heitir %1. Há- og lágstafir verða að stemma.';
         ColumnGeneratedErr: Label 'SQL Server fills the column %1 itself (identity, computed, rowversion or generated always). Choose another column.', Comment = '%1 = column name; is-IS=SQL Server fyllir sjálfur út dálkinn %1 (identity, computed, rowversion eða generated always). Veldu annan dálk.';
         RequiredColumnErr: Label 'The external column %1 needs a value but is not mapped and has no default.', Comment = '%1 = column name; is-IS=Ytri dálkurinn %1 þarf gildi en er ekki varpað og hefur ekkert sjálfgildi.';

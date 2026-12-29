@@ -20,12 +20,10 @@ codeunit 73741274 "ODBC Write Batches ori"
         RowIds: List of [Guid];
         FirstRows: List of [Integer];
         KeyOwners: Dictionary of [Text, Guid];
-        CurrentRunId: Guid;
         FixedSize: Integer;
         RowSqlSize: Integer;
         LoweredLimit: Integer;
         NotReleasedErr: Label 'The mapping %1 is not released.', Comment = '%1 = mapping code; is-IS=Vörpunin %1 hefur ekki verið gefin út.';
-        NoRunIdErr: Label 'A run needs a run ID.', Comment = 'is-IS=Keyrsla þarf keyrslukenni.';
         NotCompleteErr: Label 'The mapping %1 is not complete or no longer fits its source table. Run Check mapping again.', Comment = '%1 = mapping code; is-IS=Vörpunin %1 er ófullgerð eða passar ekki lengur við upprunatöfluna. Keyrðu Athuga vörpun aftur.';
         TooManyColumnsErr: Label 'The mapping %1 has %2 fields. One row can have at most %3.', Comment = '%1 = mapping code, %2 = number of fields, %3 = largest number of fields; is-IS=Vörpunin %1 er með %2 reiti. Ein lína getur í mesta lagi haft %3.';
         RefusedErr: Label '%1 of %2 records cannot be sent, so nothing is sent:%3', Comment = '%1 = number of refused records, %2 = number of records, %3 = list of records and reasons; is-IS=Ekki er hægt að senda %1 af %2 færslum og því er ekkert sent:%3';
@@ -66,42 +64,37 @@ codeunit 73741274 "ODBC Write Batches ori"
 
     /// <summary>Builds the batches of a run. Refuses the whole run when one record cannot be sent.</summary>
     /// <param name="MappingCode">A released mapping.</param>
-    /// <param name="RunId">The run ID that every row carries.</param>
     /// <param name="SystemIds">All records of the run. The batches keep this order.</param>
-    internal procedure Build(MappingCode: Code[20]; RunId: Guid; SystemIds: List of [Guid])
+    internal procedure Build(MappingCode: Code[20]; SystemIds: List of [Guid])
     var
         Mapping: Record "ODBC Write Mapping ori";
         Refused: Dictionary of [Guid, List of [Text]];
     begin
         Clear(FirstRows);
-        if IsNullGuid(RunId) then
-            Error(NoRunIdErr);
         Mapping.Get(MappingCode);
         if Mapping.Status <> Mapping.Status::Released then
             Error(NotReleasedErr, Mapping.Code);
         Check(Mapping, SystemIds, Refused);
         if Refused.Count() > 0 then
             Error(RefusedErr, Refused.Count(), SystemIds.Count(), ToLines(Refused));
-        CurrentRunId := RunId;
         Split(Statement.GetMaxRows(Mapping."Rows per Batch"));
     end;
 
-    /// <summary>Builds one stored batch again, with the current values of the same records and with its own number.</summary>
-    /// <param name="Batch">The batch. Its run and number go into every row.</param>
+    /// <summary>Builds one stored batch again, with the current values of the same records.</summary>
+    /// <param name="Batch">The batch.</param>
     /// <param name="MappingCode">A released mapping.</param>
     /// <param name="SystemIds">The records of the batch.</param>
     /// <param name="SqlText">The statement.</param>
-    /// <param name="Parameters">The run ID, the batch number and the values, in placeholder order.</param>
+    /// <param name="Parameters">The values, in placeholder order.</param>
     internal procedure Rebuild(Batch: Record "ODBC Write Batch ori"; MappingCode: Code[20]; SystemIds: List of [Guid]; var SqlText: Text; var Parameters: JsonArray)
     var
         BuiltIds: List of [Guid];
     begin
-        Build(MappingCode, Batch."Run ID", SystemIds);
-        // The values can have grown since the batch was made. A batch is never split later: its rows carry one number.
+        Build(MappingCode, SystemIds);
+        // The values can have grown since the batch was made. A stored batch is never split later: its number and rows are the record of what was sent.
         if Count() <> 1 then
             Error(BatchTooLargeErr, Batch."Batch No.");
         GetBatch(1, BuiltIds, SqlText, Parameters);
-        Parameters.Set(1, Batch."Batch No.");
     end;
 
     /// <summary>The number of batches.</summary>
@@ -115,7 +108,7 @@ codeunit 73741274 "ODBC Write Batches ori"
     /// <param name="BatchNo">The batch number, from 1.</param>
     /// <param name="SystemIds">The records of the batch.</param>
     /// <param name="SqlText">The statement.</param>
-    /// <param name="Parameters">The run ID, the batch number and the values, in placeholder order.</param>
+    /// <param name="Parameters">The values, in placeholder order.</param>
     internal procedure GetBatch(BatchNo: Integer; var SystemIds: List of [Guid]; var SqlText: Text; var Parameters: JsonArray)
     var
         RowToken: JsonToken;
@@ -128,8 +121,6 @@ codeunit 73741274 "ODBC Write Batches ori"
         LastRow := RowIds.Count();
         if BatchNo < FirstRows.Count() then
             LastRow := FirstRows.Get(BatchNo + 1) - 1;
-        Parameters.Add(Format(CurrentRunId, 0, 9));
-        Parameters.Add(BatchNo);
         for RowNo := FirstRows.Get(BatchNo) to LastRow do begin
             SystemIds.Add(RowIds.Get(RowNo));
             RowValues.Get(RowNo - 1, RowToken);
@@ -254,7 +245,7 @@ codeunit 73741274 "ODBC Write Batches ori"
         exit(AgentLimit);
     end;
 
-    // Covers the rest of the payload (alias, operation, limits, run ID and batch number) and of the envelope.
+    // Covers the rest of the payload (alias, operation and limits) and of the envelope.
     local procedure ReservedSize(): Integer
     begin
         exit(4096);

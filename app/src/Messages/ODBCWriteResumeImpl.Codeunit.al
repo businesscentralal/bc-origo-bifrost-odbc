@@ -9,7 +9,7 @@ codeunit 73741258 "ODBC Write Resume Impl ori" implements "Msg Interface ori", "
 
     var
         Contracts: Codeunit "ODBC Write Contract ori";
-        DescriptionLbl: Label 'Settles the unknown batches of an ODBC write run and sends the rows that are missing.', MaxLength = 250, Comment = 'is-IS=Gerir upp óþekkta bunka ODBC-skrifkeyrslu og sendir þær línur sem vantar.';
+        DescriptionLbl: Label 'Sends the batches of an ODBC write run that have not been sent. A batch with an unknown outcome is never sent again.', MaxLength = 250, Comment = 'is-IS=Sendir þá bunka ODBC-skrifkeyrslu sem hafa ekki verið sendir. Bunki með óþekkta útkomu er aldrei sendur aftur.';
 
     /// <summary>Reports availability.</summary>
     procedure IsEnabled(): Boolean

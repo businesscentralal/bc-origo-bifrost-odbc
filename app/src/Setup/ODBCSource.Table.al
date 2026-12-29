@@ -156,7 +156,7 @@ table 73741268 "ODBC Source ori"
         field(24; "Outcome Wait (min)"; Integer)
         {
             Caption = 'Outcome wait (min)', Comment = 'is-IS=Bið eftir útkomu (mín.)';
-            ToolTip = 'Specifies how many minutes must pass after a batch was sent before no rows in the external table prove that it was not written. It must cover the time that the Local SQL Agent may still work on the request. Raise it if MaxRequestAgeMinutes is raised on the agent.', Comment = 'is-IS=Tilgreinir hve margar mínútur þurfa að líða frá sendingu bunka þar til engar línur í ytri töflunni sanna að hann hafi ekki verið skrifaður. Biðin þarf að ná yfir þann tíma sem Local SQL Agent getur enn unnið að beiðninni. Hækkaðu gildið ef MaxRequestAgeMinutes er hækkað á miðlaranum.';
+            ToolTip = 'Specifies how many minutes no other rows are sent to the same external table after a batch that got no answer. It is a precaution: a shorter wait, or a higher MaxRequestAgeMinutes on the Local SQL Agent, can let an old value overwrite a newer one. The wait is never shorter than the timeout plus one minute.', Comment = 'is-IS=Tilgreinir í hve margar mínútur engar aðrar línur eru sendar í sömu ytri töflu eftir bunka sem fékk ekkert svar. Þetta er varúðarráðstöfun: styttri bið, eða hærra gildi á MaxRequestAgeMinutes á Local SQL Agent, getur orðið til þess að eldra gildi skrifist yfir nýrra. Biðin er aldrei styttri en tímamörkin að viðbættri einni mínútu.';
             InitValue = 15;
             MinValue = 1;
         }
