@@ -280,7 +280,7 @@ aliases, `ApplicationIntent=ReadOnly` routes a connection and grants or denies n
 4. **Row cap:** 1,000 rows per run by default and at most 1,000 in this version, set on the mapping. A lower cap is allowed. D4 requires
    the agent change (A1) before the cap is raised. Rows per batch: 100 by default and at least 1. More rows than the cap refuses the
    whole run. The app never sends a part of the selection silently.
-5. **One run at a time** for each external table, and none until the wait after the last send is over (section 5).
+5. **One run at a time** for each external table, and none while a run that is not Completed is inside its wait (section 5).
 
 The count alone does not prove that the same records are selected. Preview therefore stores the `SystemId` of every record.
 Run counts the stored list again: rows that still exist, are still inside both filters and still pass the row check. A record
@@ -362,8 +362,8 @@ One deadline is used for the block, `retryAfter`, the counts, Resume and retenti
 
 > **Sent at** + the longer of **Outcome wait (min)** and **Timeout (s)** + 1 minute
 
-- Until the deadline of the last send, no other run writes to the same external table. A run that has just started and has not
-  sent yet holds the table in the same way. The refusal is `PreconditionFailed` with `waiting` and `retryAfter`.
+- While a run is Running or Unknown, no other run writes to the same external table until the deadline of its last send. A run
+  that has just started and has not sent yet holds the table in the same way. A Completed run holds nothing back. The refusal is `PreconditionFailed` with `waiting` and `retryAfter`.
 - A run without an Unknown batch can itself be resumed at once.
 - A Sent batch counts as Unknown when the deadline has passed.
 - **The same table** means the same relay connection, alias, schema and table, without regard to case, inside one company.

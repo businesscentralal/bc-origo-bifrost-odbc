@@ -44,7 +44,7 @@ Farðu yfir þessi atriði með eiganda ytri töflunnar áður en þú gefur vö
 
 - **Business Central á alla dálka sem það sendir.** Keyrsla bætir við línum og uppfærir línur með sama lykli. Hún skrifar yfir það sem annað forrit hefur skrifað í vörpuðu dálkana. Hún breytir aldrei skilgreiningu töflunnar og eyðir aldrei línu, og taflan þarf enga aukadálka.
 - **Glatað svar er áfram óþekkt.** Bifrost ODBC les ekki ytri töfluna eftir skrif. Gerðu nýja forskoðun og keyrðu sömu færslurnar aftur; engin lína bætist við tvisvar.
-- **Biðin milli keyrslna** fer eftir **Bið eftir útkomu (mín.)** og er aldrei styttri en tímamörkin að viðbættri einni mínútu. Þar til henni lýkur skrifar engin önnur keyrsla í sömu töflu. Kerfið gerir ráð fyrir að fyrri tilrauninni sé þá lokið en getur ekki sannað það.
+- **Keyrsla sem lauk ekki heldur töflunni.** Engin önnur keyrsla skrifar í sömu töflu fyrr en **Bið eftir útkomu (mín.)** er liðin frá síðustu sendingu hennar og aldrei fyrr en eftir tímamörkin að viðbættri einni mínútu. Kerfið gerir ráð fyrir að fyrri tilrauninni sé þá lokið en getur ekki sannað það.
 - **Ein leið í hverja töflu.** Kerfið þekkir sömu töflu á relay-tengingu, gagnagrunnsalias, skema og töfluheiti innan eins fyrirtækis. Það sér ekki ef annað fyrirtæki, önnur relay-tenging eða annað alias skrifar í sömu töflu. Notaðu aðeins eina leið í hverja töflu.
 
 Forskoðanir og loknar keyrslur eru geymdar þar til kerfisstjóri setur upp [varðveislureglu fyrir skrifkeyrslur](../../Help/is-IS/odbc-write-runs.md#eyða-gömlum-keyrslum).

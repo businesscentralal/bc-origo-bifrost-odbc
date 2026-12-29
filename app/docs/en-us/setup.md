@@ -44,7 +44,7 @@ Agree on these points with the owner of the external table before you release a 
 
 - **Business Central owns every column it sends.** A run adds rows and updates rows with the same key. It overwrites what another program has written in the mapped columns. It never changes the table definition and never deletes a row, and the table needs no extra columns.
 - **A lost answer stays unknown.** Bifrost ODBC does not read the external table after a write. Make a new preview and run the same records again; no row is added twice.
-- **The wait between runs** follows **Outcome wait (min)** and is never shorter than the timeout plus one minute. Until it is over, no other run writes to the same table. The app assumes that the first attempt has ended by then, but cannot prove it.
+- **A run that did not complete holds the table.** No other run writes to the same table until **Outcome wait (min)** has passed since its last send, and never sooner than the timeout plus one minute. The app assumes that the first attempt has ended by then, but cannot prove it.
 - **One path to each table.** The app recognises the same table by relay connection, database alias, schema and table name, inside one company. It does not see that another company, relay connection or alias writes to the same table. Use only one of them for each table.
 
 Previews and finished runs are kept until an administrator sets up a [retention policy for write runs](../../Help/en-US/odbc-write-runs.md#delete-old-runs).
