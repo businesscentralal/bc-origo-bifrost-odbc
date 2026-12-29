@@ -277,6 +277,7 @@ codeunit 98103 "ODBC Role Refusal Tst ori"
         // [WHEN] The caller reads the run.
         Denied := Invoke(Enum::"Message Type ori"::"ODBC.WriteRun.Get", Request);
         DeniedCalls := MockCalls();
+        Mock.Reset();
         // [WHEN] The same request is sent after the write role is added.
         LowerPermissions.AddPermissionSet(WriteRoleTok);
         Allowed := Invoke(Enum::"Message Type ori"::"ODBC.WriteRun.Get", Request);
