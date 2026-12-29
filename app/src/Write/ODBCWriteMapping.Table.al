@@ -146,10 +146,9 @@ table 73741261 "ODBC Write Mapping ori"
 
     trigger OnDelete()
     var
-        MappingField: Record "ODBC Write Mapping Field ori";
+        MappingDelete: Codeunit "ODBC Mapping Delete ori";
     begin
-        MappingField.SetRange("Mapping Code", Code);
-        MappingField.DeleteAll(true);
+        MappingDelete.DeleteFieldLines(Rec);
     end;
 
     var

@@ -119,8 +119,13 @@ codeunit 73741267 "ODBC Mapping Guard ori"
 
     [EventSubscriber(ObjectType::Table, Database::"ODBC Write Mapping Field ori", OnBeforeDeleteEvent, '', false, false)]
     local procedure DraftOnFieldDelete(var Rec: Record "ODBC Write Mapping Field ori"; RunTrigger: Boolean)
+    var
+        IsDeletedWithMapping: Boolean;
     begin
-        if not Rec.IsTemporary() then
+        if Rec.IsTemporary() then
+            exit;
+        OnGetIsDeletedWithMapping(Rec, IsDeletedWithMapping);
+        if not IsDeletedWithMapping then
             DraftMappingOfField(Rec, Rec."Mapping Code");
     end;
 
@@ -208,6 +213,14 @@ codeunit 73741267 "ODBC Mapping Guard ori"
     /// <param name="IsReleasing">Set to true when this save is the release itself.</param>
     [InternalEvent(false)]
     local procedure OnGetIsReleasing(Mapping: Record "ODBC Write Mapping ori"; var IsReleasing: Boolean)
+    begin
+    end;
+
+    /// <summary>Answered only by ODBC Mapping Delete ori while the mapping of the line is being deleted.</summary>
+    /// <param name="MappingField">The field line being deleted.</param>
+    /// <param name="IsDeletedWithMapping">Set to true when the line goes together with its mapping.</param>
+    [InternalEvent(false)]
+    local procedure OnGetIsDeletedWithMapping(MappingField: Record "ODBC Write Mapping Field ori"; var IsDeletedWithMapping: Boolean)
     begin
     end;
 }
