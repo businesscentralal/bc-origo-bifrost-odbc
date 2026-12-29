@@ -29,7 +29,7 @@ All notable changes to Bifrost ODBC are documented here.
 ### Fixed
 
 - #147: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run` answer `PermissionDenied`, and name `BIFROST ODBCRead ori`, for a user who may not read **ODBC Source**. Before, `ODBC.Source.List` answered `PreconditionFailed` and the other three stopped with a platform error. The errors chapter of the four types lists it. Tests call these four types, `ODBC.Write.Run` and `ODBC.WriteRun.Get` without the ODBC role. No permission set changes. New test codeunit 98103.
-
+- #149: a released write mapping with field lines can be deleted in one step. Before, the deletion stopped with a message that the record was not up to date, because deleting each line stored the mapping as Draft while the mapping itself was being deleted. The lines that go with their mapping no longer do that; any other change of a field line sets the mapping back to Draft as before. New internal codeunit 73741223 `ODBC Mapping Delete ori`.
 - #137: `ODBC.Query.Run` now sends `ODBC-0001` and `OnCallCompleted` once also when the external source has answered and the result is then refused: a truncated result with `failOnTruncate`, a result that `format` `raw` cannot use, or a cell that `format` `csv` cannot write. The event has the outcome of the provider call and no `failureStage`. Before, the call was missing from telemetry and the hold stayed on in the session. The answer to the caller is unchanged. No new object IDs.
 
 ## [28.0.0] - 2026-12-22
