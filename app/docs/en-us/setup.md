@@ -32,13 +32,20 @@ Install Bifrost Foundation and Bifrost ODBC. Complete Foundation setup and its T
 | Read only | Enabled by default. The AL API refuses statements that change data. On a write source it also stops writes through released mappings. On a source with purpose Read, assistants can only read even if an administrator clears this field. |
 | Purpose | Read (default) or Write, fixed once the source is created. Read message types refuse a write source and `ODBC.Source.List` leaves it out. |
 | Writes enabled | Off by default. A user with `BIFROST ODBCAdm ori` can switch it on for a write source in the Web Client. A change of database alias, relay connection or transport switches it off. Assistants then write to the source only through a released write mapping. |
-| Outcome wait (min) | Positive value, default 15. Only for a write source. After a lost answer, no rows in the external table prove that a batch was not written only when this many minutes have passed since it was sent. It must cover the largest request age that the agent accepts plus the timeout. Raise it if `MaxRequestAgeMinutes` is raised on the agent. |
+| Outcome wait (min) | Positive value, default 15. Only for a write source. After a batch that got no answer, no other rows are sent to the same external table for this many minutes, and never for less than the timeout plus one minute. It is a precaution, not proof that the first attempt has ended: a shorter wait, or a higher `MaxRequestAgeMinutes` on the agent, can let an old value overwrite a newer one. Raise it if `MaxRequestAgeMinutes` is raised. |
 | Blocked | Prevents use of the source. The source may still appear in the source list. |
 | Row cap | Defaults to 10,000; must be positive. A query may ask for fewer rows but cannot raise the source cap. The bundled agent also caps results at 10,000. Inspect truncation before treating a result as complete. |
 | Timeout (s) | Defaults to 60; must be positive. The bundled agent limits each request to 60 seconds, so a larger source setting cannot extend that limit. |
 | Inline result limit (KB) | Defaults to 1,024; range 1–15,360. Larger results go to Foundation Blob Staging and return a reference. This is different from the optional Azure container used during transport. Agent size limits still apply. |
 
 An administrator with `BIFROST ODBCAdm ori` can prepare and check [write mappings](../../Help/en-US/odbc-write-mappings.md) for a write source. An ODBC administrator releases a mapping on its card in the Web Client. Users with `BIFROST ODBCWrt ori` can then preview and run it with the [write message types](message-types.md#writing). Nothing is written until a run.
+
+Agree on these points with the owner of the external table before you release a mapping:
+
+- **Business Central owns every column it sends.** A run adds rows and updates rows with the same key. It overwrites what another program has written in the mapped columns. It never changes the table definition and never deletes a row, and the table needs no extra columns.
+- **A lost answer stays unknown.** Bifrost ODBC does not read the external table after a write. Make a new preview and run the same records again; no row is added twice.
+- **The wait between runs** follows **Outcome wait (min)** and is never shorter than the timeout plus one minute. Until it is over, no other run writes to the same table. The app assumes that the first attempt has ended by then, but cannot prove it.
+- **One path to each table.** The app recognises the same table by relay connection, database alias, schema and table name, inside one company. It does not see that another company, relay connection or alias writes to the same table. Use only one of them for each table.
 
 Previews and finished runs are kept until an administrator sets up a [retention policy for write runs](../../Help/en-US/odbc-write-runs.md#delete-old-runs).
 

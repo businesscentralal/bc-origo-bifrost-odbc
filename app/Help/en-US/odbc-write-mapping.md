@@ -4,9 +4,10 @@ The card maps one Business Central table to one SQL Server table.
 
 1. Choose a source table, and set a table filter if only some records may be sent.
 2. Choose a write source: an [ODBC source](odbc-source.md) with the purpose Write and a database alias. Then choose the external table.
-3. Choose the run ID column (uniqueidentifier) and the batch number column (int). The external table must have both. The app fills them and uses them later to see whether a batch arrived.
-4. Add a line for each field, choose its external column and mark the key.
-5. Choose **Check mapping**.
+3. Add a line for each field, choose its external column and mark the key.
+4. Choose **Check mapping**.
+
+A run adds rows and updates rows with the same key. It never changes the external table itself, and the table needs no extra columns. Business Central must own every column that you map: a run overwrites what another program has written there.
 
 | Field | Use |
 | --- | --- |
@@ -22,7 +23,6 @@ The card maps one Business Central table to one SQL Server table.
 
 The check reads the catalogue of the external database and lists everything to correct at once. It writes nothing there. It reports, for example:
 
-- a missing run ID or batch number column, or one of the wrong type
 - a required column that is not mapped and has no default
 - a field that does not fit its column, or a column that SQL Server fills itself
 - calculated, BLOB and media fields, and tables and fields that Bifröst does not let messages read

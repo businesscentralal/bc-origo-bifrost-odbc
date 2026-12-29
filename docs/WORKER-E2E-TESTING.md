@@ -117,7 +117,7 @@ In the Web Client of your own tenant:
 3. **ODBC Source**: a dedicated code and description for this test, the relay connection, the optional blob container, and either **Database alias** or **Set connection string** (section 3). Then **Set agent encryption key** with `encryption.key`. Keep **Read only** = Yes and **Blocked** = No; keep the default row cap and timeout unless the test needs other values.
 4. **Validate setup**. It runs the local checks and then `ODBC.Source.Test` through the Foundation Dispatcher. On success the Database detection fields on the card are filled (kind, collation, code page, platform version, database role, company names). On failure it shows only the safe diagnostic.
 
-Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. Writes through message types need a released write mapping (`ODBC.Write.Preview`, `ODBC.Write.Run`); test them only against a disposable test table with its own run ID and batch number columns. `Execute` is AL only, on a source that is not read only.
+Then use the message types: `ODBC.Source.List`, `ODBC.Source.Test`, `ODBC.Schema.Get` and `ODBC.Query.Run`. `ODBC.Query.Run` is read-only: it accepts one `SELECT` (or read-only `WITH`) with positional `?` parameters and sends `readOnly=true`. Writes through message types need a released write mapping (`ODBC.Write.Preview`, `ODBC.Write.Run`); test them only against a disposable test table with a unique key. `Execute` is AL only, on a source that is not read only.
 
 **Troubleshooting.** If an existing BC source sends an alias that the agent does not know, `ODBC.Source.Test` returns the general `PreconditionFailed` answer "The ODBC read could not be completed." First check the source mode against the table in [section 3](#3-choose-the-source-mode): a caller connection string source must leave **Database alias** empty and use **Set connection string**. This general error can have other causes; it does not prove that the alias is unknown. A source code that does not exist in BC gives `RecordNotFound` instead.
 
@@ -180,6 +180,9 @@ Never include a secret, a connection string, a SAS token or the contents of the 
 
 ## 9. Live test of the write path (#130)
 
+The harness follows the rules of #150: the external tables have no marking columns, and rows are found by their keys. The live
+run is businesscentralal/bifrost-support#310.
+
 The test app holds the harness: page **ODBC Live Harness** (search for it in the Web Client). It needs the test app of
 the same version as the product app. A **mock** run (**Live run** off) answers every external call itself. It proves the
 harness, not the design. No test codeunit makes a live call.
@@ -190,8 +193,7 @@ Create three tables. Table B is the one that the write login may not write to.
 
 ```sql
 CREATE TABLE dbo.w8_a  (KeyNo nvarchar(20) NOT NULL PRIMARY KEY, Name nvarchar(100) NULL, IntValue int NULL,
-    DecValue decimal(38,20) NULL, DateValue date NULL, GuidValue uniqueidentifier NULL, EmptyValue datetime2(7) NULL,
-    BifrostRunId uniqueidentifier NULL, BifrostBatchNo int NULL);
+    DecValue decimal(38,20) NULL, DateValue date NULL, GuidValue uniqueidentifier NULL, EmptyValue datetime2(7) NULL);
 SELECT * INTO dbo.w8_a2 FROM dbo.w8_a WHERE 1 = 0;
 ALTER TABLE dbo.w8_a2 ADD PRIMARY KEY (KeyNo);
 SELECT * INTO dbo.w8_b FROM dbo.w8_a WHERE 1 = 0;
@@ -218,17 +220,25 @@ upgrade. Their codes are inputs.
 3. Set the agent encryption key on each of the sources `XW8W`, `XW8O`, `XW8L` and `XW8R` with **Set agent encryption
    key** on the source card. The harness never reads or copies a key.
 4. **Start** checks the inputs, the keys, the connections and the mappings before it sends test data. It then runs
-   cases 1, 3, 4, 5 and checks a and b. If it stops before that, for example on a wrong table name, correct the input and
+   cases 1, 3, 4, 5 and checks a and b. Cases 1 and 4 leave a batch Unknown on purpose. If it stops before that, for example on a wrong table name, correct the input and
    choose **Start** again. The keys stay.
-5. With the agent running, choose **Send case 2**. The harness creates the run, counts the external rows and then asks you
+5. After the outcome wait of case 1 (15 minutes by default), and with the agent running, choose **Send case 2**. Before that
+   the harness sends nothing and shows the time. The harness creates the run, counts the external rows and then asks you
    to stop the agent. Stop it, answer **Yes**, and start the agent again after the send. **No** sends nothing; choose
    **Send case 2** again later.
-6. After the outcome wait of the source (15 minutes by default), choose **Continue**. This settles cases 2 and 4. You can
-   close the page and do this in a later session.
+6. After the outcome wait of case 2, choose **Continue**. Resume must leave the batches of cases 2 and 4 Unknown. Case 2 then
+   sends the same records in a new run. You can close the page and do this in a later session.
 7. **Export results** downloads the table for #130 and section 8 of `docs/design/odbc-write-path.md`.
 
-In case 3 the harness sets its own Confirmed batch back to Not Written and sends it again, because the send code refuses a
-Confirmed batch. The result says so.
+| Case | What must hold |
+|---|---|
+| 1 | The answer is lost after the commit. The batch stays Unknown, and the harness finds the rows by key. |
+| 2 | The agent is stopped. The batch stays Unknown. After the wait a new run of the same records adds the rows once. |
+| 3 | The same records are sent in a second run. The number of rows does not change. |
+| 4 | The write login is refused on table B. The batch is Unknown and no row is there. |
+| 5 | A source from version 28.0.0 cannot write. |
+
+The harness counts and compares the rows through its own read source. The write path reads nothing back.
 
 ### Clean up
 

@@ -78,6 +78,10 @@ Next: discover the live contract in **Bifrost Message Types** and start with a s
 | `ODBC.Write.Preview` | Counts what a run would send and returns `previewId` and `rowCount`. |
 | `ODBC.Write.Run` | Sends the previewed rows. `previewId` and `expectedCount` are required. |
 | `ODBC.WriteRun.Get` | Returns the run and its batches. |
-| `ODBC.WriteRun.Resume` | Settles unknown batches and sends the missing rows. `runId` and `expectedCount` (`remainingCount`) are required. |
+| `ODBC.WriteRun.Resume` | Sends the batches that have not been sent. It never sends an Unknown batch again. `runId` and `expectedCount` (`remainingCount`) are required. |
 
-No type accepts SQL, a table or a column, and none deletes. `status` is Success or Error; `runStatus` is Previewed, Running, Completed, Unknown or Failed. Only one run at a time writes to an external table. A run takes at most 1,000 rows. These types need the permission set `BIFROST ODBCWrt ori`.
+No type accepts SQL, a table or a column, and none deletes. `status` is Success or Error; `runStatus` is Previewed, Running, Completed or Unknown. Only one run at a time writes to an external table. A run takes at most 1,000 rows. These types need the permission set `BIFROST ODBCWrt ori`.
+
+`remainingCount` is the number of rows that have not been sent. `needsAttentionCount` is the number of rows in Unknown batches: no usable answer came, so they may or may not have been written. To send those records, make a new preview and run it. Rows are updated by key, so no row is added twice.
+
+While an earlier batch may still be writing to the external table, Run and Resume send nothing and return `waiting` and `retryAfter`, the UTC time after which the table can be written to again.

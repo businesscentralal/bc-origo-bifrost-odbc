@@ -13,14 +13,16 @@ Runs are kept until an administrator sets up a retention policy. Open **Retentio
 | Runs | Period | Counted from |
 | --- | --- | --- |
 | Previews that were never run | 1 month | **Previewed at** |
-| Completed and failed runs | 1 month | The last change of the run |
+| Completed and unknown runs | 1 month | The last change of the run |
 
 The batches and the stored record IDs of a run are deleted with it. Write mappings and the external table are not touched. If the same records are sent again later, the rows with the same key are updated and not added again.
 
 These runs are never deleted, whatever their age and whatever the policy says:
 
-- A run with a batch that is Sent or Unknown. Use **Check outcome** on its [card](odbc-write-run.md).
-- A run that was started and still has rows to send (Pending or Not written). It stays even if its mapping has changed since, so that it can never be resumed.
+- A run that was started and still has Pending batches. It stays even if its mapping has changed since, so that it can never be resumed.
+- A run whose batch may still be writing: the wait after the last send is not over. The policy can delete it later.
+
+A run whose session ended can be stored as Running although nothing is left to send. The default lines do not select it. Choose **Resume** on its [card](odbc-write-run.md) to store its state; nothing is sent.
 
 The person who applies the policy, or the user of its job queue entry, needs the permission set `Retention Pol. Admin` and must be able to read the runs, for example with `BIFROST ODBCAdm ori`. No ODBC permission set gives the right to delete a run by hand.
 

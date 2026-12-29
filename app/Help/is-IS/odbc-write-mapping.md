@@ -4,9 +4,10 @@ Spjaldið varpar einni Business Central-töflu í eina SQL Server-töflu.
 
 1. Veldu upprunatöflu og stilltu töfluafmörkun ef aðeins má senda sumar færslur.
 2. Veldu skrifuppsprettu: [ODBC-uppsprettu](odbc-source.md) með tilganginn Skrif og gagnagrunnsalias. Veldu síðan ytri töfluna.
-3. Veldu dálk keyrslukennis (uniqueidentifier) og dálk bunkanúmers (int). Ytri taflan verður að hafa báða. Kerfið fyllir þá út og notar þá síðar til að sjá hvort bunki skilaði sér.
-4. Bættu við línu fyrir hvern reit, veldu ytri dálk hans og merktu lykilinn.
-5. Veldu **Athuga vörpun**.
+3. Bættu við línu fyrir hvern reit, veldu ytri dálk hans og merktu lykilinn.
+4. Veldu **Athuga vörpun**.
+
+Keyrsla bætir við línum og uppfærir línur með sama lykli. Hún breytir aldrei ytri töflunni sjálfri og taflan þarf enga aukadálka. Business Central verður að eiga alla dálka sem þú varpar: keyrsla skrifar yfir það sem annað forrit hefur skrifað í þá.
 
 | Reitur | Notkun |
 | --- | --- |
@@ -22,7 +23,6 @@ Spjaldið varpar einni Business Central-töflu í eina SQL Server-töflu.
 
 Athugunin les kerfisskrá ytri gagnagrunnsins og telur upp í einu allt sem þarf að laga. Hún skrifar ekkert þar. Hún segir til dæmis frá:
 
-- dálki keyrslukennis eða bunkanúmers sem vantar eða er af rangri gerð
 - nauðsynlegum dálki sem er ekki varpað og hefur ekkert sjálfgildi
 - reit sem passar ekki í dálkinn sinn eða dálki sem SQL Server fyllir sjálfur út
 - reiknuðum reitum, BLOB- og miðlareitum, og töflum og reitum sem Bifröst leyfir skeytum ekki að lesa

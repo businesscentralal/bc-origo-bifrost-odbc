@@ -7,7 +7,7 @@
 
 Bifrost ODBC lets an agent read data from any ODBC data source next to the customer's Business Central — SQL Server,
 Oracle, MySQL, PostgreSQL, DB2, Access, Excel and others — through the Bifröst local agent and Azure Relay. Business
-Central never opens a database connection itself, and agents read by default. They write only through write mappings that an administrator has released.
+Central never opens a database connection itself, and agents read by default. They write only through write mappings that an administrator has released. A write adds rows and updates rows by key. It never changes the external table itself, needs no extra columns there and reads nothing back.
 
 **Status:** setup, public AL API, the four read message types, the five write path message types and the local ODBC agent source are implemented. The integrated message-type path and on-premises agent are tracked under businesscentralal/bifrost-support#36; agent signing and Windows SQL Server verification remain pending there.
 The transport uses the JSON wire contract below; the matching agent must implement it.
