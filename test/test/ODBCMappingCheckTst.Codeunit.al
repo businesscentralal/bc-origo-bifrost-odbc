@@ -34,77 +34,20 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
         Lib.Cleanup();
     end;
 
-    /// <summary>AC2: each missing column is named, and both when both are missing.</summary>
+    /// <summary>Issue 150, AC1: the app fills no column of its own. A column with an old name for the run ID is like any other.</summary>
     [Test]
-    procedure RunAndBatchColumns_MissingAreNamed()
+    procedure NoColumnOfTheAppIsNeededOrFilled()
     var
         Findings: Text;
     begin
         Lib.CreateFixture();
-        Lib.RemoveColumn('BifrostRunId');
-        Findings := CheckNow();
-        AssertOnly(Findings, 1);
-        AssertHas(Findings, 'BifrostRunId');
-        Lib.ResetCatalogue();
-        Lib.RemoveColumn('BifrostBatchNo');
-        Findings := CheckNow();
-        AssertOnly(Findings, 1);
-        AssertHas(Findings, 'BifrostBatchNo');
-        Lib.RemoveColumn('BifrostRunId');
-        Findings := CheckNow();
-        AssertOnly(Findings, 2);
-        AssertHas(Findings, 'BifrostRunId');
-        AssertHas(Findings, 'BifrostBatchNo');
-        Lib.Cleanup();
-    end;
-
-    /// <summary>AC2: the two columns must have the right types, and may not be filled by SQL Server.</summary>
-    [Test]
-    procedure RunAndBatchColumns_WrongTypeOrGenerated()
-    var
-        Findings: Text;
-    begin
-        Lib.CreateFixture();
+        AssertOnly(CheckNow(), 0);
         Lib.AddColumn('BifrostRunId', 'nvarchar', 72, 'nullable');
-        Lib.AddColumn('BifrostBatchNo', 'bigint', 8, 'nullable');
-        Findings := CheckNow();
-        AssertOnly(Findings, 2);
-        AssertHas(Findings, 'nvarchar(36)');
-        AssertHas(Findings, 'bigint');
-        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, 'computed');
-        Lib.AddColumn('BifrostBatchNo', 'int', 4, 'identity');
-        Findings := CheckNow();
-        AssertOnly(Findings, 2);
-        AssertHas(Findings, 'BifrostRunId');
-        AssertHas(Findings, 'BifrostBatchNo');
-        Lib.Cleanup();
-    end;
-
-    /// <summary>AC2: the two columns must be chosen, be different, and not be mapped to a field.</summary>
-    [Test]
-    procedure RunAndBatchColumns_NotChosenSameOrMapped()
-    var
-        Mapping: Record "ODBC Write Mapping ori";
-        Customer: Record Customer;
-        Findings: Text;
-    begin
-        Lib.CreateFixture();
-        Mapping.Get(Lib.MappingCode());
-        Mapping."Run ID Column" := '';
-        Mapping."Batch No. Column" := '';
-        Mapping.Modify();
-        AssertOnly(CheckNow(), 2);
-        Mapping."Run ID Column" := 'BifrostBatchNo';
-        Mapping."Batch No. Column" := 'BifrostBatchNo';
-        Mapping.Modify();
-        // Same column, and it is not a uniqueidentifier.
-        AssertOnly(CheckNow(), 2);
-        Mapping."Run ID Column" := 'BifrostRunId';
-        Mapping.Modify();
-        Lib.AddField(Lib.MappingCode(), Customer.FieldNo("Statistics Group"), 'BifrostBatchNo', false);
+        AssertOnly(CheckNow(), 0);
+        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, '');
         Findings := CheckNow();
         AssertOnly(Findings, 1);
-        AssertHas(Findings, 'BifrostBatchNo');
+        AssertHas(Findings, 'BifrostRunId');
         Lib.Cleanup();
     end;
 
@@ -138,14 +81,13 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
         Lib.Cleanup();
     end;
 
-    /// <summary>A required column must be mapped, unless SQL Server or the app fills it.</summary>
+    /// <summary>A required column must be mapped, unless SQL Server fills it.</summary>
     [Test]
     procedure RequiredColumn_ReportedUnlessFilled()
     var
         Findings: Text;
     begin
         Lib.CreateFixture();
-        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, '');
         Lib.AddColumn('Filled1', 'int', 4, 'identity');
         Lib.AddColumn('Filled2', 'int', 4, 'computed');
         Lib.AddColumn('Filled3', 'timestamp', 8, '');
@@ -415,12 +357,10 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
         Lib.TruncateColumns();
         Findings := CheckNow();
         AssertOnly(Findings, 1);
-        Assert.IsFalse(Findings.Contains('BifrostRunId'), Findings);
         Lib.ResetCatalogue();
         Mock.SetReplyFor('FROM sys.columns', '{"columns":["x"],"rows":[{"x":1}]}');
         Findings := CheckNow();
         AssertOnly(Findings, 1);
-        Assert.IsFalse(Findings.Contains('BifrostRunId'), Findings);
         Mock.Fail();
         AssertOnly(CheckNow(), 1);
         // An empty answer: the table is missing or the login may not see it.
@@ -464,15 +404,15 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
         Icelandic: Text;
     begin
         Lib.CreateFixture();
-        Lib.RemoveColumn('BifrostRunId');
+        Lib.AddColumn('MustHave', 'int', 4, '');
         Previous := GlobalLanguage();
         GlobalLanguage(1033);
         English := CheckNow();
         GlobalLanguage(1039);
         Icelandic := CheckNow();
         GlobalLanguage(Previous);
-        AssertHas(English, 'has no run ID column named BifrostRunId');
-        AssertHas(Icelandic, 'keyrslukenni sem heitir BifrostRunId');
+        AssertHas(English, 'The external column MustHave needs a value');
+        AssertHas(Icelandic, 'Ytri dálkurinn MustHave þarf gildi');
         Lib.Cleanup();
     end;
 

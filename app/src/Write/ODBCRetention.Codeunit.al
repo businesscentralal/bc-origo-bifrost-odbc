@@ -23,8 +23,9 @@ codeunit 73741220 "ODBC Retention ori"
     begin
         WriteRun.SetRange(Status, WriteRun.Status::Previewed);
         AddDefaultLine(TableFilters, WriteRun, WriteRun.FieldNo("Previewed At"));
-        // The change to Completed or Failed is the last change of a run, so a long run is not old when it ends.
-        WriteRun.SetFilter(Status, '%1|%2', WriteRun.Status::Completed, WriteRun.Status::Failed);
+        // The change to Completed or Unknown is the last change of a run, so a long run is not old when it ends.
+        // A run whose session was lost stays Running until Resume stores its state, so these lines do not select it before.
+        WriteRun.SetFilter(Status, '%1|%2', WriteRun.Status::Completed, WriteRun.Status::Unknown);
         AddDefaultLine(TableFilters, WriteRun, WriteRun.FieldNo(SystemModifiedAt));
         AllowedTables.AddAllowedTable(Database::"ODBC Write Run ori", WriteRun.FieldNo(SystemModifiedAt), 0, Enum::"Reten. Pol. Filtering"::Default, Enum::"Reten. Pol. Deleting"::"ODBC Write Run ori", TableFilters);
     end;

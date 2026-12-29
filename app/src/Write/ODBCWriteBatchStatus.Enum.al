@@ -16,29 +16,14 @@ enum 73741263 "ODBC Write Batch Status ori"
     {
         Caption = 'Sent', Comment = 'is-IS=Sent';
     }
-    /// <summary>The rows are in the external table.</summary>
+    /// <summary>The agent answered success.</summary>
     value(2; Confirmed)
     {
         Caption = 'Confirmed', Comment = 'is-IS=Staðfest';
     }
-    /// <summary>No answer, or an answer that proves nothing.</summary>
+    /// <summary>No answer, an error or an unreadable answer. The run never sends it again.</summary>
     value(3; Unknown)
     {
         Caption = 'Unknown', Comment = 'is-IS=Óþekkt';
-    }
-    /// <summary>It is certain that nothing was written.</summary>
-    value(4; "Not Written")
-    {
-        Caption = 'Not written', Comment = 'is-IS=Ekki skrifað';
-    }
-    /// <summary>Three attempts without success.</summary>
-    value(5; Failed)
-    {
-        Caption = 'Failed', Comment = 'is-IS=Mistókst';
-    }
-    /// <summary>Only some of the rows carry the mark of this batch.</summary>
-    value(6; Conflict)
-    {
-        Caption = 'Conflict', Comment = 'is-IS=Árekstur';
     }
 }

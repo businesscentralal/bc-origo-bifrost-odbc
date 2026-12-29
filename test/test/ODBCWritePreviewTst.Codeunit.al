@@ -107,7 +107,7 @@ codeunit 98183 "ODBC Write Preview Tst ori"
         repeat
             Ids.Add(BatchRecord."Record SystemId");
         until BatchRecord.Next() = 0;
-        Batches.Build(Lib.MappingCode(), PreviewId, Ids);
+        Batches.Build(Lib.MappingCode(), Ids);
         Assert.AreEqual(1, Batches.Count(), 'The builder accepts every counted row');
         Finish();
     end;
@@ -518,8 +518,6 @@ codeunit 98183 "ODBC Write Preview Tst ori"
         Lib.ClearCatalogue();
         Lib.AddColumn('Entry', 'int', 4, 'nullable');
         Lib.AddColumn('Name', 'nvarchar', 4096, '');
-        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, 'nullable');
-        Lib.AddColumn('BifrostBatchNo', 'int', 4, 'nullable');
         Lib.AddIndexColumn(1, 'Name');
     end;
 

@@ -2,7 +2,7 @@ namespace Origo.Bifrost.ODBC;
 
 using System.DataAdministration;
 
-/// <summary>Adds the deletion of write runs, which keeps every run with an open outcome or unsent rows.</summary>
+/// <summary>Adds the deletion of write runs, which keeps every run with unsent rows or a batch inside its outcome wait.</summary>
 enumextension 73741220 "ODBC Reten. Pol. Deleting ori" extends "Reten. Pol. Deleting"
 {
     /// <summary>Deletes finished write runs and unused previews with their batches and stored record IDs.</summary>

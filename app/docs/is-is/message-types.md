@@ -80,6 +80,10 @@ Næst: skoðaðu gildandi skilgreiningu í **Bifrost Message Types** og byrjaðu
 | `ODBC.Write.Preview` | Telur það sem keyrsla myndi senda og skilar `previewId` og `rowCount`. |
 | `ODBC.Write.Run` | Sendir forskoðuðu línurnar. `previewId` og `expectedCount` eru nauðsynleg. |
 | `ODBC.WriteRun.Get` | Skilar keyrslunni og bunkum hennar. |
-| `ODBC.WriteRun.Resume` | Gerir upp óþekkta bunka og sendir línur sem vantar. `runId` og `expectedCount` (`remainingCount`) eru nauðsynleg. |
+| `ODBC.WriteRun.Resume` | Sendir þá bunka sem hafa ekki verið sendir. Óþekktur bunki er aldrei sendur aftur. `runId` og `expectedCount` (`remainingCount`) eru nauðsynleg. |
 
-Engin tegund tekur við SQL, töflu eða dálki og engin eyðir. `status` er Success eða Error; `runStatus` er Previewed, Running, Completed, Unknown eða Failed. Aðeins ein keyrsla í einu skrifar í ytri töflu. Keyrsla tekur mest 1.000 línur. Tegundirnar þurfa heimildasafnið `BIFROST ODBCWrt ori`.
+Engin tegund tekur við SQL, töflu eða dálki og engin eyðir. `status` er Success eða Error; `runStatus` er Previewed, Running, Completed eða Unknown. Aðeins ein keyrsla í einu skrifar í ytri töflu. Keyrsla tekur mest 1.000 línur. Tegundirnar þurfa heimildasafnið `BIFROST ODBCWrt ori`.
+
+`remainingCount` er fjöldi lína sem hafa ekki verið sendar. `needsAttentionCount` er fjöldi lína í óþekktum bunkum: ekkert nothæft svar barst og því er óvíst hvort þær voru skrifaðar. Gerðu nýja forskoðun og keyrðu hana til að senda þær færslur. Línur eru uppfærðar eftir lykli og því bætist engin lína við tvisvar.
+
+Meðan fyrri bunki gæti enn verið að skrifa í ytri töfluna senda Run og Resume ekkert og skila `waiting` og `retryAfter`, UTC-tímanum þegar aftur er hægt að skrifa í töfluna.

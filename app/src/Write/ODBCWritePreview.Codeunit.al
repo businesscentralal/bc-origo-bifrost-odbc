@@ -561,7 +561,7 @@ codeunit 73741295 "ODBC Write Preview ori"
         end;
         PreviewId := CreateGuid();
         // The builder of a run accepts what is counted here, and gives the number of batches.
-        Batches.Build(Mapping.Code, PreviewId, SendableIds);
+        Batches.Build(Mapping.Code, SendableIds);
         Response.Add('status', 'Success');
         Response.Add('previewId', GuidText(PreviewId));
         Response.Add('mapping', Mapping.Code);

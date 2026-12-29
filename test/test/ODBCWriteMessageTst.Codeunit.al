@@ -55,7 +55,7 @@ codeunit 98184 "ODBC Write Message Tst ori"
         AssertRefusal(Response, 'InvalidParameterFormat');
         AssertNothingSent();
         // A refusal does not use up the preview.
-        SetReplies(3, 3);
+        SetReplies(3);
         Response := Run(PreviewId, 3);
         Assert.AreEqual('Success', Response.GetText('status'), Text(Response));
         RequireConfirm(true);
@@ -123,7 +123,7 @@ codeunit 98184 "ODBC Write Message Tst ori"
         AssertNothingSent();
         WriteRun."Mapping Version" += 1;
         WriteRun.Modify();
-        SetReplies(2, 2);
+        SetReplies(2);
         Assert.AreEqual('Success', Run(PreviewId, 2).GetText('status'), 'Run');
         AssertRefusal(Run(PreviewId, 2), 'PreconditionFailed');
         Finish();
@@ -170,7 +170,7 @@ codeunit 98184 "ODBC Write Message Tst ori"
         AssertRefusal(Run(PreviewId, 1000), 'LimitExceeded');
         AssertNothingSent();
         BatchRecord.Delete();
-        SetReplies(100, 100);
+        SetReplies(100);
         Response := Run(PreviewId, 1000);
         Assert.AreEqual('Success', Response.GetText('status'), Text(Response));
         Fixture.Init();
@@ -182,7 +182,7 @@ codeunit 98184 "ODBC Write Message Tst ori"
         Finish();
     end;
 
-    /// <summary>AC2: an unknown outcome answers JSON, Resume waits, then settles and sends what is missing.</summary>
+    /// <summary>AC2: an unknown outcome answers JSON, Resume waits, then sends what is Pending. The next step is then a new run.</summary>
     [Test]
     procedure AC2_UnknownOutcomeThenResume()
     begin
@@ -215,7 +215,59 @@ codeunit 98184 "ODBC Write Message Tst ori"
         Response := Run(Second, 2);
         AssertRefusal(Response, 'PreconditionFailed');
         Assert.IsTrue(Response.GetText('error').Contains(First), Text(Response));
+        Assert.IsTrue(Response.GetBoolean('waiting'), Text(Response));
+        AssertRetryAfter(Response, First);
         AssertNothingSent();
+        // The preview is still unused, so the same call works after the wait.
+        Backdate(First, 1);
+        SetReplies(2);
+        Response := Run(Second, 2);
+        Assert.AreEqual('Success', Response.GetText('status'), Text(Response));
+        Assert.IsFalse(Response.Contains('waiting'), Text(Response));
+        Finish();
+    end;
+
+    /// <summary>AC5 of issue 150: Resume is refused with retryAfter while another run on the table may still be writing.</summary>
+    [Test]
+    procedure ResumeWaitsForAnotherRun()
+    var
+        First: Text;
+        Second: Text;
+        Response: JsonObject;
+    begin
+        Initialize(4, 2);
+        First := NewPreview();
+        Mock.Fail();
+        Run(First, 4);
+        Backdate(First, 1);
+        Second := NewPreview();
+        Mock.Fail();
+        Run(Second, 4);
+        SetReplies(2);
+        Response := Send(2, '{"runId":"' + First + '","expectedCount":2}');
+        AssertRefusal(Response, 'PreconditionFailed');
+        Assert.IsTrue(Response.GetText('error').Contains(Second), Text(Response));
+        Assert.IsTrue(Response.GetBoolean('waiting'), Text(Response));
+        AssertRetryAfter(Response, Second);
+        Assert.AreEqual(First, Response.GetText('runId'), Text(Response));
+        Assert.AreEqual(2, Response.GetInteger('remainingCount'), Text(Response));
+        AssertNothingSent();
+        Finish();
+    end;
+
+    /// <summary>Clarification 1 of issue 150: when the run is deleted before its answer comes, the message still answers JSON.</summary>
+    [Test]
+    procedure RunDeletedBeforeItsAnswer()
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        PreviewId: Text;
+    begin
+        Initialize(2, 2);
+        PreviewId := NewPreview();
+        SetReplies(2);
+        GetRun(PreviewId, WriteRun);
+        Mock.SetDuringCall('deleted', WriteRun."Run ID");
+        AssertRefusal(Run(PreviewId, 2), 'RecordNotFound');
         Finish();
     end;
 
@@ -240,7 +292,7 @@ codeunit 98184 "ODBC Write Message Tst ori"
         Mock.Reset();
         LowerPermissions.SetExactPermissionSet('BIFROST ODBCWrt ori');
         LowerPermissions.AddPermissionSet('ODBC Write Test ori');
-        AssertRefusal(Send(2, '{"runId":"' + PreviewId + '","expectedCount":4}'), 'PermissionDenied');
+        AssertRefusal(Send(2, '{"runId":"' + PreviewId + '","expectedCount":2}'), 'PermissionDenied');
         LowerPermissions.SetOutsideO365Scope();
         AssertNothingSent();
         OpenFields();
@@ -259,7 +311,7 @@ codeunit 98184 "ODBC Write Message Tst ori"
         LowerPermissions.SetExactPermissionSet('BIFROST ODBCWrt ori');
         LowerPermissions.AddPermissionSet('ODBC Write Test ori');
         PreviewId := NewPreview();
-        SetReplies(2, 2);
+        SetReplies(2);
         Response := Run(PreviewId, 2);
         Read := Send(1, '{"runId":"' + PreviewId + '"}');
         LowerPermissions.SetOutsideO365Scope();
@@ -278,9 +330,7 @@ codeunit 98184 "ODBC Write Message Tst ori"
         Original := GlobalLanguage();
         GlobalLanguage(Language);
         PreviewId := NewPreview();
-        SetReplies(2, 2);
-        // The last batch holds one row, so its answer differs and the table is counted.
-        Mock.SetReplyFor('COUNT(*)', '{"rows":[{"row_count":1}]}');
+        SetReplies(2);
         Response := Run(PreviewId, 5);
         GlobalLanguage(Original);
         Assert.AreEqual('Success', Response.GetText('status'), Text(Response));
@@ -298,6 +348,8 @@ codeunit 98184 "ODBC Write Message Tst ori"
     local procedure VerifyUnknownThenResume(Language: Integer)
     var
         PreviewId: Text;
+        WaitThenResume: Text;
+        WaitThenNewRun: Text;
         Response: JsonObject;
         Original: Integer;
     begin
@@ -308,26 +360,80 @@ codeunit 98184 "ODBC Write Message Tst ori"
         Mock.Reset();
         Mock.Fail();
         Response := Run(PreviewId, 4);
-        AssertRefusal(Response, 'Retryable');
-        Assert.AreEqual(PreviewId, Response.GetText('runId'), Text(Response));
-        Assert.AreEqual('Unknown', Response.GetText('runStatus'), Text(Response));
-        Assert.AreEqual(4, Response.GetInteger('remainingCount'), Text(Response));
-        Assert.AreNotEqual('', Response.GetText('nextStep'), Text(Response));
+        AssertRunAnswer(Response, PreviewId, 'Running', 2, 2, true);
+        WaitThenResume := Response.GetText('nextStep');
+        Assert.IsTrue(WaitThenResume.Contains('ODBC.WriteRun.Resume') and WaitThenResume.Contains('retryAfter'), WaitThenResume);
 
-        SetReplies(2, 0);
-        Response := Send(2, '{"runId":"' + PreviewId + '","expectedCount":4}');
-        Assert.IsTrue(Response.GetBoolean('waiting'), Text(Response));
-        Assert.IsTrue(Response.Contains('retryAfter'), Text(Response));
-        AssertRefusal(Send(2, '{"runId":"' + PreviewId + '","expectedCount":2}'), 'ConfirmationMismatch');
+        // Inside the wait Resume sends nothing and gives the same answer.
+        SetReplies(2);
+        Response := Send(2, '{"runId":"' + PreviewId + '","expectedCount":2}');
+        AssertRunAnswer(Response, PreviewId, 'Running', 2, 2, true);
+        Assert.AreEqual(WaitThenResume, Response.GetText('nextStep'), 'Next step inside the wait');
+        AssertNothingSent();
+        AssertRefusal(Send(2, '{"runId":"' + PreviewId + '","expectedCount":4}'), 'ConfirmationMismatch');
 
+        // After the wait a new Unknown batch is the last one, so only a new run is left.
         Backdate(PreviewId, 1);
-        SetReplies(2, 0);
-        Response := Send(2, '{"runId":"' + PreviewId + '","expectedCount":4}');
+        Mock.Reset();
+        Mock.Fail();
+        Response := Send(2, '{"runId":"' + PreviewId + '","expectedCount":2}');
+        AssertRunAnswer(Response, PreviewId, 'Unknown', 0, 4, true);
+        WaitThenNewRun := Response.GetText('nextStep');
+        Assert.IsTrue(WaitThenNewRun.Contains('ODBC.Write.Preview') and WaitThenNewRun.Contains('retryAfter'), WaitThenNewRun);
+        Assert.IsFalse(WaitThenNewRun.Contains('ODBC.WriteRun.Resume'), WaitThenNewRun);
+
+        Backdate(PreviewId, 2);
+        SetReplies(2);
+        Response := Send(2, '{"runId":"' + PreviewId + '","expectedCount":0}');
+        AssertRunAnswer(Response, PreviewId, 'Unknown', 0, 4, false);
+        Assert.IsTrue(Response.GetText('nextStep').Contains('ODBC.Write.Preview'), Text(Response));
+        Assert.IsFalse(Response.GetText('nextStep').Contains('retryAfter'), Text(Response));
+        AssertNothingSent();
+        AssertRefusal(Send(2, '{"runId":"' + PreviewId + '","expectedCount":4}'), 'ConfirmationMismatch');
+
+        // The same records in a new run.
+        PreviewId := NewPreview();
+        SetReplies(2);
+        Response := Run(PreviewId, 4);
         GlobalLanguage(Original);
         Assert.AreEqual('Success', Response.GetText('status'), Text(Response));
         Assert.AreEqual('Completed', Response.GetText('runStatus'), Text(Response));
-        Assert.AreEqual(0, Response.GetInteger('remainingCount'), Text(Response));
+        Assert.AreEqual(0, Response.GetInteger('needsAttentionCount'), Text(Response));
         Finish();
+    end;
+
+    // An answer of a run that is not completed.
+    local procedure AssertRunAnswer(Response: JsonObject; RunId: Text; RunStatus: Text; Remaining: Integer; NeedsAttention: Integer; Waits: Boolean)
+    begin
+        AssertRefusal(Response, 'Retryable');
+        Assert.AreEqual(RunId, Response.GetText('runId'), Text(Response));
+        Assert.AreEqual(RunStatus, Response.GetText('runStatus'), Text(Response));
+        Assert.AreEqual(Remaining, Response.GetInteger('remainingCount'), Text(Response));
+        Assert.AreEqual(NeedsAttention, Response.GetInteger('needsAttentionCount'), Text(Response));
+        Assert.AreEqual(Waits, Response.Contains('waiting'), Text(Response));
+        if Waits then
+            AssertRetryAfter(Response, RunId)
+        else
+            Assert.IsFalse(Response.Contains('retryAfter'), Text(Response));
+    end;
+
+    // The deadline of the last batch that was sent by the run that holds back the table.
+    local procedure AssertRetryAfter(Response: JsonObject; RunId: Text)
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        Batch: Record "ODBC Write Batch ori";
+        Ledger: Codeunit "ODBC Write Ledger ori";
+        Expected: DateTime;
+    begin
+        Expected := 0DT;
+        GetRun(RunId, WriteRun);
+        Batch.SetRange("Run ID", WriteRun."Run ID");
+        Batch.FindSet();
+        repeat
+            if Batch."Sent At" > Expected then
+                Expected := Batch."Sent At";
+        until Batch.Next() = 0;
+        Assert.AreEqual(Format(Ledger.Deadline(WriteRun, Expected), 0, 9), Response.GetText('retryAfter'), Text(Response));
     end;
 
     local procedure NewPreview(): Text
@@ -405,14 +511,15 @@ codeunit 98184 "ODBC Write Message Tst ori"
         Batch.Get(WriteRun."Run ID", BatchNo);
         Batch."Sent At" := CurrentDateTime() - Age;
         Batch.Modify();
+        WriteRun."Started At" := Batch."Sent At";
+        WriteRun.Modify();
         Commit();
     end;
 
-    local procedure SetReplies(AffectedRows: Integer; CountedRows: Integer)
+    local procedure SetReplies(AffectedRows: Integer)
     begin
         Mock.Reset();
         Mock.SetReplyFor('MERGE INTO', '{"affectedRows":' + Format(AffectedRows, 0, 9) + '}');
-        Mock.SetReplyFor('COUNT(*)', '{"rows":[{"row_count":' + Format(CountedRows, 0, 9) + '}]}');
     end;
 
     local procedure RequireConfirm(Value: Boolean)
@@ -501,8 +608,6 @@ codeunit 98184 "ODBC Write Message Tst ori"
         Lib.ClearCatalogue();
         Lib.AddColumn('Entry', 'int', 4, '');
         Lib.AddColumn('Name', 'nvarchar', 4096, 'nullable');
-        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, 'nullable');
-        Lib.AddColumn('BifrostBatchNo', 'int', 4, 'nullable');
         Lib.AddIndexColumn(1, 'Entry');
     end;
 

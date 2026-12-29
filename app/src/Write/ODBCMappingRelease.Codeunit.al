@@ -77,8 +77,6 @@ codeunit 73741269 "ODBC Mapping Release ori"
         Parts.Add(Mapping."Table Filter");
         Parts.Add(Mapping."External Schema");
         Parts.Add(Mapping."External Table");
-        Parts.Add(Mapping."Run ID Column");
-        Parts.Add(Mapping."Batch No. Column");
         Parts.Add(Mapping."Rows per Batch");
         Parts.Add(Mapping."Row Cap");
         MappingField.SetRange("Mapping Code", Mapping.Code);

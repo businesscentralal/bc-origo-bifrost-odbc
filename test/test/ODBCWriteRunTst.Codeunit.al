@@ -5,7 +5,8 @@ using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 /// <summary>
-/// Tests issue 127: the records of a write run, the states of a batch, finding out whether a batch arrived, and resume.
+/// Tests issues 127 and 150: the records of a write run, the states of a batch, the wait after a batch without an answer,
+/// and resume. The number in a test name is the acceptance criterion of issue 150.
 /// Every call goes to the mock transport. Tests commit, because the product does, and remove their own runs.
 /// </summary>
 codeunit 98182 "ODBC Write Run Tst ori"
@@ -47,7 +48,7 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Assert.AreEqual(UserId(), WriteRun."User ID", 'User');
         Assert.AreEqual(5, WriteRun."Expected Count", 'Rows');
         Assert.AreEqual(3, WriteRun."Batch Count", 'Batches');
-        Assert.AreEqual('write-alias|dbo|Customer|BifrostRunId|BifrostBatchNo', StrSubstNo('%1|%2|%3|%4|%5', WriteRun."Database Alias", WriteRun."External Schema", WriteRun."External Table", WriteRun."Run ID Column", WriteRun."Batch No. Column"), 'Target');
+        Assert.AreEqual('write-alias|dbo|Customer', StrSubstNo('%1|%2|%3', WriteRun."Database Alias", WriteRun."External Schema", WriteRun."External Table"), 'Target');
         for BatchNo := 1 to 3 do begin
             Batch.Get(WriteRun."Run ID", BatchNo);
             Assert.AreEqual(Batch.Status::Pending, Batch.Status, 'Batch status');
@@ -95,9 +96,9 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Finish();
     end;
 
-    /// <summary>AC1: the batch is committed as Sent before the call, so an error in the call cannot undo it.</summary>
+    /// <summary>The batch is committed as Sent before the call, so an error in the call cannot undo it.</summary>
     [Test]
-    procedure AC1_SentIsCommittedBeforeTheCall()
+    procedure SentIsCommittedBeforeTheCall()
     var
         Batch: Record "ODBC Write Batch ori";
         WriteSend: Codeunit "ODBC Write Send ori";
@@ -107,6 +108,8 @@ codeunit 98182 "ODBC Write Run Tst ori"
         RunId := CreateRun();
         Mock.Reset();
         Mock.Fail();
+        WriteSend.SetClaim(Ledger.Claim(RunId), CurrentDateTime() + Minutes(1));
+        Commit();
         Batch.Get(RunId, 1);
         asserterror WriteSend.Run(Batch);
         AssertCalls(1);
@@ -117,35 +120,58 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Finish();
     end;
 
-    /// <summary>AC1: a batch that a lost session left as Sent is treated as Unknown and is not sent again.</summary>
+    /// <summary>AC4: a batch that a lost session left as Sent is not sent again. Inside the wait nothing changes; after it Resume stores Unknown.</summary>
     [Test]
-    procedure AC1_LeftSentIsTreatedAsUnknown()
+    procedure AC4_LeftSentCountsAsUnknownAfterTheDeadline()
     var
         Batch: Record "ODBC Write Batch ori";
-        WriteSend: Codeunit "ODBC Write Send ori";
+        WriteRun: Record "ODBC Write Run ori";
+        RunId: Guid;
+    begin
+        Initialize(4, 2);
+        RunId := CreateRun();
+        SetState(RunId, 1, Enum::"ODBC Write Batch Status ori"::Sent);
+        SetReplies(2);
+
+        // Five seconds before the deadline of 15 minutes.
+        BackdateSeconds(RunId, 1, 15 * 60 - 5);
+        RunMgt.Resume(RunId);
+        AssertCalls(0);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Sent, 1);
+        WriteRun.Get(RunId);
+        Batch.Get(RunId, 1);
+        Assert.AreEqual(Ledger.Deadline(WriteRun, Batch."Sent At"), RunMgt.WaitUntil(WriteRun), 'Wait of a Sent batch');
+        Assert.AreEqual(0, RunMgt.RowsUnknown(WriteRun), 'Rows inside the wait');
+
+        BackdateSeconds(RunId, 1, 15 * 60 + 1);
+        Assert.AreEqual(0DT, RunMgt.WaitUntil(WriteRun), 'No wait after the deadline');
+        Assert.AreEqual(2, RunMgt.RowsUnknown(WriteRun), 'Counts as Unknown before it is stored');
+        RunMgt.Resume(RunId);
+        AssertCalls(1);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 2);
+        Finish();
+    end;
+
+    /// <summary>AC4: when the last batch was left as Sent, Resume has nothing to send and only stores the state.</summary>
+    [Test]
+    procedure AC4_LeftSentWithoutPendingIsStored()
+    var
         RunId: Guid;
     begin
         Initialize(2, 2);
         RunId := CreateRun();
-        Batch.Get(RunId, 1);
-        Mock.Reset();
-        Mock.Fail();
-        asserterror WriteSend.Run(Batch);
-        SetReplies(2, 0);
-        // A batch that is already claimed cannot be claimed again.
-        asserterror WriteSend.Run(Batch);
-        AssertCalls(0);
+        SetState(RunId, 1, Enum::"ODBC Write Batch Status ori"::Sent);
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 0);
         RunMgt.Resume(RunId);
-        AssertCalls(1);
+        AssertCalls(0);
         AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
-        SetReplies(2, 2);
-        RunMgt.CheckOutcome(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
-        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Completed, 2);
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 0);
         Finish();
     end;
 
-    /// <summary>A success answer with the row count of the batch confirms it without reading the external table.</summary>
+    /// <summary>A success answer confirms every batch without reading the external table.</summary>
     [Test]
     procedure Start_AllConfirmed()
     var
@@ -153,7 +179,7 @@ codeunit 98182 "ODBC Write Run Tst ori"
     begin
         Initialize(4, 2);
         RunId := CreateRun();
-        SetReplies(2, 0);
+        SetReplies(2);
         RunMgt.Start(RunId);
         AssertCalls(2);
         AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
@@ -180,9 +206,43 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Finish();
     end;
 
-    /// <summary>AC2: no HTTP status proves anything. The batch is Unknown and the run stops.</summary>
+    /// <summary>
+    /// AC2: a run that succeeds, one that gets no answer, and every kind of Resume send nothing but the batches. The mock
+    /// records each operation, and a read would be Query, TestConnection or GetSchema.
+    /// </summary>
     [Test]
-    procedure AC2_HttpStatusIsUnknown()
+    procedure AC2_NothingIsReadDuringOrAfterARun()
+    var
+        Operations: List of [Text];
+        Operation: Text;
+        RunId: Guid;
+    begin
+        Initialize(6, 2);
+        RunId := CreateRun();
+        Mock.FailRelayFrom(2, true, 504);
+        Mock.SetReplyFor('MERGE INTO', '{"affectedRows":2}');
+        RunMgt.Start(RunId);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        // Inside the wait, after it, and when nothing is left.
+        RunMgt.Resume(RunId);
+        AssertCalls(2);
+        Backdate(RunId, 2, 16);
+        RunMgt.Resume(RunId);
+        AssertBatch(RunId, 3, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        Backdate(RunId, 3, 16);
+        RunMgt.Resume(RunId);
+        Operations := Mock.GetOperations();
+        Assert.AreEqual(3, Operations.Count(), 'One call per batch');
+        foreach Operation in Operations do
+            Assert.AreEqual('Execute', Operation, 'Only writes');
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 2);
+        Finish();
+    end;
+
+    /// <summary>AC3: no HTTP status proves anything. The batch is Unknown and the run stops there with the rest Pending.</summary>
+    [Test]
+    procedure AC3_HttpStatusIsUnknown()
     var
         Batch: Record "ODBC Write Batch ori";
         RunId: Guid;
@@ -197,78 +257,104 @@ codeunit 98182 "ODBC Write Run Tst ori"
             AssertCalls(1);
             AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
             AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
-            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 0);
+            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 0);
             Batch.Get(RunId, 1);
             Assert.AreEqual('relayStatus', Batch."Failure Stage", 'Stage');
             Assert.AreEqual(HttpStatus, Batch."Failure HTTP Status", 'HTTP status');
             Assert.AreEqual(0DT, Batch."Settled At", 'Not settled');
-            SetReplies(2, 0);
-            RunMgt.Resume(RunId);
-            AssertCalls(1);
-            AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
         end;
         Finish();
     end;
 
-    /// <summary>AC2: the count of the marked rows decides, and only for the run and batch it was asked about.</summary>
+    /// <summary>AC3: a success answer confirms the batch whatever count it carries. The count is kept as information.</summary>
     [Test]
-    procedure AC2_CountDecides()
+    procedure AC3_AnyAffectedRowsConfirms()
+    var
+        Batch: Record "ODBC Write Batch ori";
+        RunId: Guid;
+        AffectedRows: Integer;
+        Counts: List of [Integer];
     begin
-        AssertCountGives(2, false, Enum::"ODBC Write Batch Status ori"::Confirmed);
-        AssertCountGives(1, true, Enum::"ODBC Write Batch Status ori"::Conflict);
-        AssertCountGives(3, false, Enum::"ODBC Write Batch Status ori"::Conflict);
-        AssertCountGives(0, false, Enum::"ODBC Write Batch Status ori"::Unknown);
-        AssertCountGives(0, true, Enum::"ODBC Write Batch Status ori"::"Not Written");
+        Counts.AddRange(0, 1, 2, 5);
+        foreach AffectedRows in Counts do begin
+            Initialize(4, 2);
+            RunId := CreateRun();
+            SetReplies(AffectedRows);
+            RunMgt.Start(RunId);
+            AssertCalls(2);
+            AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
+            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Completed, 4);
+            Batch.Get(RunId, 1);
+            Assert.AreEqual(AffectedRows, Batch."Affected Rows", 'Affected rows');
+            Assert.AreNotEqual(0DT, Batch."Settled At", 'Settled');
+        end;
         Finish();
     end;
 
-    /// <summary>AC2: a count that fails or cannot be read leaves the batch Unknown, also after the wait.</summary>
+    /// <summary>AC3: an answer that cannot be read is Unknown, and the run stops.</summary>
     [Test]
-    procedure AC2_UnreadableCountStaysUnknown()
+    procedure AC3_UnreadableAnswerIsUnknown()
     var
         RunId: Guid;
         Answer: Text;
     begin
-        foreach Answer in '{"rows":[]}|{"rows":[{"row_count":null}]}|{"rows":[{"row_count":"none"}]}|{"rows":[{"row_count":-1}]}|{"rows":[{"other":0}]}|{"error":"no permission"}|{"affectedRows":0}'.Split('|') do begin
-            RunId := LoseAnswer(2, 2);
-            Backdate(RunId, 1, 60);
-            Mock.Reset();
-            Mock.SetReplyFor('COUNT(*)', Answer);
-            RunMgt.CheckOutcome(RunId);
+        foreach Answer in '{}|{"affectedRows":null}|{"affectedRows":"none"}|{"affectedRows":-1}|{"affectedRows":[2]}|{"rows":[]}|{"error":"no permission"}'.Split('|') do begin
+            Initialize(4, 2);
+            RunId := CreateRun();
+            Mock.SetReplyFor('MERGE INTO', Answer);
+            RunMgt.Start(RunId);
             AssertCalls(1);
             AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+            AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 0);
         end;
-        Mock.Reset();
-        Mock.Fail();
-        RunMgt.CheckOutcome(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
         Finish();
     end;
 
-    /// <summary>AC2: the wait of the write source decides how long no rows prove nothing.</summary>
+    /// <summary>AC3: the transport reports a timeout as relaySend too, so a call that seems not sent is Unknown as well.</summary>
     [Test]
-    procedure AC2_WaitOfTheSource()
+    procedure AC3_NoAnswerIsUnknown()
     var
-        Source: Record "ODBC Source ori";
+        Batch: Record "ODBC Write Batch ori";
         RunId: Guid;
     begin
-        RunId := LoseAnswer(2, 2);
-        SetWait(30);
-        SetReplies(2, 0);
-        Backdate(RunId, 1, 29);
-        RunMgt.CheckOutcome(RunId);
+        Initialize(2, 2);
+        RunId := CreateRun();
+        Mock.FailRelay(false, 0);
+        RunMgt.Start(RunId);
         AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
-        Assert.IsTrue(RunMgt.MayStillArrive(RunId), 'Inside the wait');
-        Backdate(RunId, 1, 31);
-        RunMgt.CheckOutcome(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written", 1);
-        Assert.IsFalse(RunMgt.MayStillArrive(RunId), 'After the wait');
+        Batch.Get(RunId, 1);
+        Assert.AreEqual('relaySend', Batch."Failure Stage", 'Stage');
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 0);
+        Finish();
+    end;
 
+    /// <summary>One deadline: the outcome wait of the source, and never less than its timeout plus one minute.</summary>
+    [Test]
+    procedure Deadline_WaitOrTimeout()
+    var
+        Source: Record "ODBC Source ori";
+        WriteRun: Record "ODBC Write Run ori";
+        SentAt: DateTime;
+    begin
+        Initialize(2, 2);
+        WriteRun.Get(CreateRun());
+        SentAt := CreateDateTime(DMY2Date(1, 6, 2026), 120000T);
+        SetWait(30, 60);
+        Assert.AreEqual(Minutes(30), Ledger.Deadline(WriteRun, SentAt) - SentAt, 'Wait of the source');
+        SetWait(1, 60);
+        Assert.AreEqual(Minutes(2), Ledger.Deadline(WriteRun, SentAt) - SentAt, 'Timeout of one minute plus one');
+        SetWait(15, 1200);
+        Assert.AreEqual(Minutes(21), Ledger.Deadline(WriteRun, SentAt) - SentAt, 'Timeout of 20 minutes plus one');
+        // Equal: a timeout of 14 minutes plus one is the wait.
+        SetWait(15, 840);
+        Assert.AreEqual(Minutes(15), Ledger.Deadline(WriteRun, SentAt) - SentAt, 'Both are the same');
         // A source from before the field existed can hold 0, which stands for 15.
-        SetWait(0);
-        Source.Get(Lib.SourceCode());
-        Assert.AreEqual(15, Source.GetOutcomeWait(), 'Stored 0');
-        Clear(Source);
+        SetWait(0, 60);
+        Assert.AreEqual(Minutes(15), Ledger.Deadline(WriteRun, SentAt) - SentAt, 'Stored 0');
+        Assert.AreEqual(0DT, Ledger.Deadline(WriteRun, 0DT), 'Never sent');
+        WriteRun."ODBC Source Code" := 'XGONE';
+        Assert.AreEqual(Minutes(15), Ledger.Deadline(WriteRun, SentAt) - SentAt, 'Source is gone');
         Source.Init();
         Assert.AreEqual(15, Source."Outcome Wait (min)", 'New source');
         Assert.AreEqual(Source.Purpose::Read, Source.Purpose, 'Purpose');
@@ -276,203 +362,347 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Finish();
     end;
 
-    /// <summary>AC2: a success answer with another count proves nothing, so the external table is read at once.</summary>
+    /// <summary>AC4, AC5: a timeout that is longer than the wait holds back Resume and another run.</summary>
     [Test]
-    procedure AC2_SuccessWithAnotherCount()
+    procedure AC4_AC5_TimeoutLongerThanTheWait()
     var
-        Batch: Record "ODBC Write Batch ori";
         RunId: Guid;
+        OtherRunId: Guid;
     begin
-        Initialize(2, 2);
-        RunId := CreateRun();
-        SetReplies(0, 2);
-        RunMgt.Start(RunId);
+        RunId := LoseAnswer(4, 2);
+        SetWait(1, 1200);
+        SetReplies(2);
+        Backdate(RunId, 1, 20);
+        RunMgt.Resume(RunId);
+        OtherRunId := CreateRun();
+        asserterror RunMgt.Start(OtherRunId);
+        AssertCalls(0);
+        Backdate(RunId, 1, 22);
+        RunMgt.Start(OtherRunId);
         AssertCalls(2);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
-
-        Initialize(2, 2);
-        RunId := CreateRun();
-        SetReplies(5, 0);
-        RunMgt.Start(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
-        Batch.Get(RunId, 1);
-        Assert.AreEqual(5, Batch."Affected Rows", 'Affected rows');
         Finish();
     end;
 
-    /// <summary>A batch that never reached the agent is Not written once the count proves it, and Failed after three attempts.</summary>
+    /// <summary>AC4: Resume waits, and then sends the Pending batches with the current values and never the Unknown one.</summary>
     [Test]
-    procedure NotSent_ThreeAttemptsThenFailed()
-    var
-        RunId: Guid;
-    begin
-        Initialize(4, 2);
-        RunId := CreateRun();
-        Mock.Reset();
-        Mock.FailRelay(false, 0);
-        RunMgt.Start(RunId);
-        AssertCalls(1);
-        AssertProvenNotSent(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written");
-        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 0);
-
-        Mock.Reset();
-        Mock.FailRelay(false, 0);
-        RunMgt.Resume(RunId);
-        AssertCalls(1);
-        AssertProvenNotSent(RunId, 2, Enum::"ODBC Write Batch Status ori"::"Not Written");
-
-        Mock.Reset();
-        Mock.FailRelay(false, 0);
-        RunMgt.Resume(RunId);
-        AssertCalls(1);
-        AssertProvenNotSent(RunId, 3, Enum::"ODBC Write Batch Status ori"::Failed);
-        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
-        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Failed, 0);
-
-        // A failed batch is never sent again. The batches after it are.
-        SetReplies(2, 0);
-        RunMgt.Resume(RunId);
-        AssertCalls(1);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Failed, 3);
-        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
-        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Failed, 2);
-        Finish();
-    end;
-
-    /// <summary>AC2: the transport reports a timeout as relaySend too, so relaySend is always Unknown and Resume waits.</summary>
-    [Test]
-    procedure AC2_TimeoutIsNotProofOfNotSent()
-    var
-        Batch: Record "ODBC Write Batch ori";
-        RunId: Guid;
-    begin
-        Initialize(4, 2);
-        RunId := CreateRun();
-        Mock.Reset();
-        Mock.FailRelay(false, 0);
-        RunMgt.Start(RunId);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
-        Batch.Get(RunId, 1);
-        Assert.AreEqual('relaySend', Batch."Failure Stage", 'Stage');
-
-        // Inside the wait only the count goes out, and no batch.
-        SetReplies(2, 0);
-        RunMgt.Resume(RunId);
-        AssertCalls(1);
-        AssertCountRequest(RunId, 1);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
-        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
-        Finish();
-    end;
-
-    /// <summary>AC3: nothing is sent while a batch may still arrive. After that the batch goes out with its own number and current values.</summary>
-    [Test]
-    procedure AC3_ResumeSendsOnlyProvenNotWritten()
+    procedure AC4_ResumeSendsOnlyPending()
     var
         Request: JsonObject;
         RunId: Guid;
     begin
-        RunId := LoseAnswer(4, 2);
-        SetReplies(2, 0);
+        RunId := LoseAnswer(6, 2);
+        SetReplies(2);
         RunMgt.Resume(RunId);
-        // Only the count was sent, and batch 2 waits although it is pending.
-        AssertCalls(1);
-        AssertCountRequest(RunId, 1);
+        AssertCalls(0);
         AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
-        Assert.AreEqual(2, RunMgt.RowsToSend(RunId), 'Rows of batch 2');
+        Assert.AreEqual(4, RunMgt.RowsPending(RunId), 'Rows of batches 2 and 3');
 
-        Fixture.Get(1);
+        Fixture.Get(3);
         Fixture."Text Value" := 'changed';
         Fixture.Modify();
         Backdate(RunId, 1, 16);
         Mock.Reset();
-        Mock.SetReplyFor('COUNT(*)', '{"rows":[{"row_count":0}]}');
         Mock.SetReplyFor('MERGE INTO', '{"error":"stop after the first"}');
         RunMgt.Resume(RunId);
-        Assert.AreEqual(2, Mock.GetRequest(Request), 'One count and one batch');
-        AssertParameters(Request, RunId, '1,1,"changed",2,"T2"');
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 2);
+        Assert.AreEqual(1, Mock.GetRequest(Request), 'Batch 2 only');
+        AssertParameters(Request, '3,"changed",4,"T4"');
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 0);
 
-        Backdate(RunId, 1, 16);
-        SetReplies(2, 0);
+        // The new Unknown batch starts a new wait.
+        SetReplies(2);
         RunMgt.Resume(RunId);
-        Assert.AreEqual(3, Mock.GetRequest(Request), 'One count and both batches');
-        AssertParameters(Request, RunId, '2,3,"T3",4,"T4"');
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 3);
-        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
+        AssertCalls(0);
+        Backdate(RunId, 2, 16);
+        RunMgt.Resume(RunId);
+        Assert.AreEqual(1, Mock.GetRequest(Request), 'Batch 3 only');
+        AssertParameters(Request, '5,"T5",6,"T6"');
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 2);
+
+        // Nothing is left, however often it is resumed.
+        Backdate(RunId, 3, 16);
+        RunMgt.Resume(RunId);
+        AssertCalls(1);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        Finish();
+    end;
+
+    /// <summary>AC5: another run to the same table waits for the deadline, also from another mapping. Another table is not blocked.</summary>
+    [Test]
+    procedure AC5_SameTableWaitsAnotherTableDoesNot()
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        BlockingRunId: Guid;
+        BlockedUntil: DateTime;
+        RunId: Guid;
+        OtherMappingRunId: Guid;
+        OtherTableRunId: Guid;
+    begin
+        RunId := LoseAnswer(2, 2);
+        // The run keeps its own target, so these two stand for runs of other mappings. Upper and lower case are the same.
+        OtherMappingRunId := CreateRun();
+        WriteRun.Get(OtherMappingRunId);
+        WriteRun."External Schema" := 'DBO';
+        WriteRun."External Table" := 'CUSTOMER';
+        WriteRun.Modify();
+        OtherTableRunId := CreateRun();
+        WriteRun.Get(OtherTableRunId);
+        WriteRun."External Table" := 'Vendor';
+        WriteRun.Modify();
+        Commit();
+
+        Assert.IsFalse(RunMgt.IsBlocked(OtherTableRunId, BlockingRunId, BlockedUntil), 'Another table');
+        Assert.IsTrue(RunMgt.IsBlocked(OtherMappingRunId, BlockingRunId, BlockedUntil), 'Same table');
+        Assert.AreEqual(RunId, BlockingRunId, 'Blocking run');
+        WriteRun.Get(RunId);
+        Assert.AreEqual(RunMgt.WaitUntil(WriteRun), BlockedUntil, 'Until its deadline');
+        SetReplies(2);
+        Commit();
+        asserterror RunMgt.Start(OtherMappingRunId);
+        AssertCalls(0);
+        AssertBatch(OtherMappingRunId, 1, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+
+        // After the wait the Unknown batch blocks nothing.
+        Backdate(RunId, 1, 16);
+        RunMgt.Start(OtherMappingRunId);
+        AssertCalls(1);
+        AssertRun(OtherMappingRunId, Enum::"ODBC Write Run Status ori"::Completed, 2);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        Finish();
+    end;
+
+    /// <summary>AC5: two real mappings to one external table share the wait.</summary>
+    [Test]
+    procedure AC5_TwoMappingsToOneTable()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        MappingField: Record "ODBC Write Mapping Field ori";
+        SecondRunId: Guid;
+        RunId: Guid;
+    begin
+        RunId := LoseAnswer(2, 2);
+        Lib.CreateMapping(Lib.OtherMappingCode(), Mapping);
+        MappingField.SetRange("Mapping Code", Lib.OtherMappingCode());
+        MappingField.DeleteAll();
+        Lib.AddField(Lib.OtherMappingCode(), Fixture.FieldNo("Entry No."), 'Entry', true);
+        Mapping.Get(Lib.OtherMappingCode());
+        Mapping."Source Table ID" := Database::"ODBC Write Fixture ori";
+        Mapping.Modify();
+        Lib.ResetCatalogue();
+        PublishColumns();
+        ReleaseCode(Lib.OtherMappingCode(), 2);
+        SecondRunId := Ledger.CreateRun(Lib.OtherMappingCode(), '', AllIds());
+        Commit();
+        SetReplies(2);
+        asserterror RunMgt.Start(SecondRunId);
+        AssertCalls(0);
+        Backdate(RunId, 1, 16);
+        RunMgt.Start(SecondRunId);
+        AssertCalls(1);
+        AssertRun(SecondRunId, Enum::"ODBC Write Run Status ori"::Completed, 2);
+        Finish();
+    end;
+
+    /// <summary>Clarification 4: a run that sent a moment ago and has Pending batches holds back others, but can be resumed at once.</summary>
+    [Test]
+    procedure AC5_RecentRunWithoutUnknown()
+    var
+        Batch: Record "ODBC Write Batch ori";
+        RunId: Guid;
+        OtherRunId: Guid;
+        BlockingRunId: Guid;
+        BlockedUntil: DateTime;
+    begin
+        Initialize(4, 2);
+        RunId := CreateRun();
+        SetState(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed);
+        Backdate(RunId, 1, 14);
+        OtherRunId := CreateRun();
+        Assert.IsTrue(RunMgt.IsBlocked(OtherRunId, BlockingRunId, BlockedUntil), 'Sent 14 minutes ago');
+        Batch.Get(RunId, 1);
+        Assert.AreEqual(Batch."Sent At" + Minutes(15), BlockedUntil, 'Last send plus the wait');
+        Backdate(RunId, 1, 16);
+        Assert.IsFalse(RunMgt.IsBlocked(OtherRunId, BlockingRunId, BlockedUntil), 'Sent 16 minutes ago');
+        Commit();
+        Backdate(RunId, 1, 1);
+        SetReplies(2);
+        RunMgt.Resume(RunId);
+        AssertCalls(1);
         AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Completed, 4);
         Finish();
     end;
 
-    /// <summary>AC3: Resume never sends a batch that is Confirmed, Unknown, in Conflict or Failed.</summary>
+    /// <summary>AC5: Resume is held back by another run on the table in the same way.</summary>
     [Test]
-    procedure AC3_ResumeSkipsEveryOtherState()
+    procedure AC5_ResumeWaitsForAnotherRun()
     var
-        Request: JsonObject;
         RunId: Guid;
+        OtherRunId: Guid;
     begin
-        Initialize(10, 2);
-        RunId := CreateRun();
-        SetState(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed);
-        SetState(RunId, 2, Enum::"ODBC Write Batch Status ori"::Unknown);
-        SetState(RunId, 3, Enum::"ODBC Write Batch Status ori"::Conflict);
-        SetState(RunId, 4, Enum::"ODBC Write Batch Status ori"::Failed);
+        RunId := LoseAnswer(4, 2);
+        Backdate(RunId, 1, 16);
+        OtherRunId := CreateRun();
         Mock.Reset();
-        Mock.SetReplyFor('COUNT(*)', '{"error":"no permission"}');
-        Mock.SetReplyFor('MERGE INTO', '{"affectedRows":2}');
+        Mock.Fail();
+        RunMgt.Start(OtherRunId);
+        SetReplies(2);
+        asserterror RunMgt.Resume(RunId);
+        AssertCalls(0);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+        Backdate(OtherRunId, 1, 16);
         RunMgt.Resume(RunId);
-        Assert.AreEqual(2, Mock.GetRequest(Request), 'One count and one batch');
-        AssertParameters(Request, RunId, '5,9,"T9",10,"T10"');
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
-        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
-        AssertBatch(RunId, 3, Enum::"ODBC Write Batch Status ori"::Conflict, 1);
-        AssertBatch(RunId, 4, Enum::"ODBC Write Batch Status ori"::Failed, 1);
-        AssertBatch(RunId, 5, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
-        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 4);
+        AssertCalls(1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
         Finish();
     end;
 
-    /// <summary>AC3: the same batch sent twice carries the same marks and keys, gives the same count and has one row in the ledger.</summary>
+    /// <summary>AC6: a new run of the same records sends the same statement with the same keys. An INSERT happens only for a key that is not there.</summary>
     [Test]
-    procedure AC3_SameBatchTwice()
+    procedure AC6_SameRecordsInANewRun()
     var
-        Batch: Record "ODBC Write Batch ori";
-        WriteSend: Codeunit "ODBC Write Send ori";
+        FirstBatch: Record "ODBC Write Batch ori";
+        SecondBatch: Record "ODBC Write Batch ori";
         First: JsonObject;
         Second: JsonObject;
+        FirstRunId: Guid;
+        SecondRunId: Guid;
+        SqlText: Text;
+    begin
+        FirstRunId := LoseAnswer(2, 2);
+        Mock.GetRequest(First);
+        Backdate(FirstRunId, 1, 16);
+        SecondRunId := CreateRun();
+        SetReplies(2);
+        RunMgt.Start(SecondRunId);
+        Assert.AreEqual(1, Mock.GetRequest(Second), 'Sent once');
+        SqlText := Second.GetText('query');
+        Assert.AreEqual(First.GetText('query'), SqlText, 'Same statement');
+        AssertParameters(First, '1,"T1",2,"T2"');
+        AssertParameters(Second, '1,"T1",2,"T2"');
+        Assert.IsTrue(SqlText.StartsWith('MERGE INTO [dbo].[Customer] '), SqlText);
+        Assert.IsTrue(SqlText.Contains(' ON t.[Entry] = s.[c1] WHEN MATCHED THEN UPDATE SET '), SqlText);
+        Assert.AreEqual(2, SqlText.Split('INSERT').Count(), 'One INSERT');
+        Assert.IsTrue(SqlText.Contains(' WHEN NOT MATCHED THEN INSERT '), SqlText);
+        FirstBatch.Get(FirstRunId, 1);
+        SecondBatch.Get(SecondRunId, 1);
+        Assert.AreEqual(FirstBatch."Content Hash", SecondBatch."Content Hash", 'Same content');
+        AssertRun(SecondRunId, Enum::"ODBC Write Run Status ori"::Completed, 2);
+        AssertRun(FirstRunId, Enum::"ODBC Write Run Status ori"::Unknown, 0);
+        Finish();
+    end;
+
+    /// <summary>Clarification 1: a late answer settles its own attempt, also when it is stored as Unknown, and the session sends no more.</summary>
+    [Test]
+    procedure Late_AnswerConfirmsAndSendsNoMore()
+    var
         RunId: Guid;
-        FirstText: Text;
-        SecondText: Text;
-        FirstHash: Text;
+        DuringCall: Text;
+    begin
+        foreach DuringCall in 'late|unknown'.Split('|') do begin
+            Initialize(4, 2);
+            RunId := CreateRun();
+            SetReplies(2);
+            Mock.SetDuringCall(DuringCall, RunId);
+            RunMgt.Start(RunId);
+            AssertCalls(1);
+            AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
+            AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 2);
+            // Resume takes over.
+            RunMgt.Resume(RunId);
+            AssertCalls(2);
+            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Completed, 4);
+        end;
+        Finish();
+    end;
+
+    /// <summary>Clarification 1: a late error leaves the batch Unknown, and the session sends no more.</summary>
+    [Test]
+    procedure Late_ErrorStaysUnknown()
+    var
+        RunId: Guid;
+    begin
+        Initialize(4, 2);
+        RunId := CreateRun();
+        Mock.FailRelay(true, 504);
+        Mock.SetDuringCall('unknown', RunId);
+        RunMgt.Start(RunId);
+        AssertCalls(1);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+        Finish();
+    end;
+
+    /// <summary>Clarification 1: when another session has continued the run, this one settles its batch and stops.</summary>
+    [Test]
+    procedure Late_AnotherSessionHasContinued()
+    var
+        RunId: Guid;
+    begin
+        Initialize(4, 2);
+        RunId := CreateRun();
+        SetReplies(2);
+        Mock.SetDuringCall('continued', RunId);
+        RunMgt.Start(RunId);
+        AssertCalls(1);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+        Finish();
+    end;
+
+    /// <summary>Clarification 1: an answer or an error after the run was deleted is ignored without an error.</summary>
+    [Test]
+    procedure Late_RunIsDeleted()
+    var
+        WriteRun: Record "ODBC Write Run ori";
+        Batch: Record "ODBC Write Batch ori";
+        RunId: Guid;
+        Fails: Boolean;
+    begin
+        foreach Fails in BothValues() do begin
+            Initialize(2, 2);
+            RunId := CreateRun();
+            SetReplies(2);
+            if Fails then
+                Mock.FailRelay(true, 504);
+            Mock.SetDuringCall('deleted', RunId);
+            RunMgt.Start(RunId);
+            AssertCalls(1);
+            Assert.IsFalse(WriteRun.Get(RunId), 'Run');
+            Batch.SetRange("Run ID", RunId);
+            Assert.IsTrue(Batch.IsEmpty(), 'Batches');
+        end;
+        Finish();
+    end;
+
+    /// <summary>A claim and a deadline that no longer hold stop a batch before it is marked, and each claim has its own time.</summary>
+    [Test]
+    procedure Claim_StopsAnOldSession()
+    var
+        Batch: Record "ODBC Write Batch ori";
+        FirstClaim: DateTime;
+        SecondClaim: DateTime;
+        RunId: Guid;
     begin
         Initialize(2, 2);
         RunId := CreateRun();
-        SetReplies(2, 2);
+        FirstClaim := Ledger.Claim(RunId);
+        SecondClaim := Ledger.Claim(RunId);
+        Assert.IsTrue(SecondClaim > FirstClaim, 'A new time for every claim');
         Batch.Get(RunId, 1);
-        WriteSend.Run(Batch);
+        Assert.IsFalse(Ledger.MarkSent(Batch, 'x', FirstClaim, CurrentDateTime() + Minutes(1)), 'Old claim');
+        Assert.IsFalse(Ledger.MarkSent(Batch, 'x', SecondClaim, CurrentDateTime() - 1), 'After the deadline');
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+        Assert.IsTrue(Ledger.MarkSent(Batch, 'x', SecondClaim, CurrentDateTime() + Minutes(1)), 'Own claim');
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Sent, 1);
         Commit();
-        Mock.GetRequest(First);
-        FirstHash := Batch."Content Hash";
-        // As if the outcome had been judged wrongly: the statement itself must not add rows.
-        SetState(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written");
-        Batch.Get(RunId, 1);
-        WriteSend.Run(Batch);
-        Commit();
-        Assert.AreEqual(2, Mock.GetRequest(Second), 'Sent twice');
-        First.WriteTo(FirstText);
-        Second.WriteTo(SecondText);
-        Assert.AreEqual(FirstText, SecondText, 'Same request');
-        Assert.IsTrue(Second.GetText('query').StartsWith('MERGE INTO '), 'Upsert on the key');
-        Assert.AreEqual(FirstHash, Batch."Content Hash", 'Same hash');
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 2);
-        Assert.AreEqual(2, Batch."Affected Rows", 'Affected rows');
-        Batch.SetRange("Run ID", RunId);
-        Assert.AreEqual(1, Batch.Count(), 'Ledger rows');
-        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Completed, 2);
+        asserterror Ledger.MarkSent(Batch, 'x', SecondClaim, CurrentDateTime() + Minutes(1));
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Sent, 1);
         Finish();
     end;
 
-    /// <summary>A record that is gone stops the batch, and the run shows which one it was.</summary>
+    /// <summary>A record that is gone stops the batch before it is sent, and the run shows which one it was.</summary>
     [Test]
     procedure Resume_RecordIsGone()
     var
@@ -480,62 +710,55 @@ codeunit 98182 "ODBC Write Run Tst ori"
         RunId: Guid;
         MissingId: Text;
     begin
-        RunId := LoseAnswer(2, 2);
+        RunId := LoseAnswer(4, 2);
         Backdate(RunId, 1, 16);
-        SetReplies(2, 0);
-        Fixture.Get(2);
+        SetReplies(2);
+        Fixture.Get(3);
         MissingId := Format(Fixture.SystemId, 0, 4);
         Fixture.Delete();
         Commit();
         asserterror RunMgt.Resume(RunId);
         Assert.IsTrue(GetLastErrorText().Contains(MissingId), GetLastErrorText());
-        AssertCalls(1);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written", 1);
-        Batch.Get(RunId, 1);
+        AssertCalls(0);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
+        Batch.Get(RunId, 2);
         Assert.IsTrue(Batch."Stop Reason".Contains(MissingId), Batch."Stop Reason");
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Running, 0);
         Finish();
     end;
 
-    /// <summary>A new version of the mapping cannot send the rest of an old run, but the outcome is still found in the old table.</summary>
+    /// <summary>A new version of the mapping, or a source that points elsewhere, cannot send the rest of an old run.</summary>
     [Test]
-    procedure Resume_MappingHasChanged()
+    procedure Resume_MappingOrSourceHasChanged()
     var
         Mapping: Record "ODBC Write Mapping ori";
-        Request: JsonObject;
+        Source: Record "ODBC Source ori";
         RunId: Guid;
     begin
         RunId := LoseAnswer(4, 2);
+        Backdate(RunId, 1, 16);
         Lib.ResetCatalogue();
         PublishColumns();
         Mapping.Get(Lib.MappingCode());
         Mapping.Description := 'Another version';
         Mapping.Modify();
         Release(2);
-        SetReplies(2, 2);
+        SetReplies(2);
         asserterror RunMgt.Resume(RunId);
-        Assert.AreEqual(1, Mock.GetRequest(Request), 'Only the count');
-        Assert.IsTrue(Request.GetText('query').Contains('FROM [dbo].[Customer] '), 'Table of the run');
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Confirmed, 1);
+        AssertCalls(0);
+        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
         AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
-        Finish();
-    end;
 
-    /// <summary>AC2: a source that points at another database cannot prove anything about this run.</summary>
-    [Test]
-    procedure AC2_SourcePointsElsewhere()
-    var
-        Source: Record "ODBC Source ori";
-        RunId: Guid;
-    begin
-        RunId := LoseAnswer(2, 2);
+        RunId := LoseAnswer(4, 2);
         Backdate(RunId, 1, 60);
         Source.Get(Lib.SourceCode());
         Source."Database Alias" := 'another-alias';
         Source.Modify();
-        SetReplies(2, 0);
-        RunMgt.CheckOutcome(RunId);
+        Commit();
+        SetReplies(2);
+        asserterror RunMgt.Resume(RunId);
         AssertCalls(0);
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+        AssertBatch(RunId, 2, Enum::"ODBC Write Batch Status ori"::Pending, 0);
         Finish();
     end;
 
@@ -569,10 +792,10 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Finish();
     end;
 
-    /// <summary>The card checks the outcome, asks before it sends, and answers in English and Icelandic.</summary>
+    /// <summary>The card waits, asks before it sends, sends only what is Pending, and answers in English and Icelandic.</summary>
     [Test]
     [HandlerFunctions('KeepMessage,AnswerQuestion')]
-    procedure Card_CheckOutcomeAndResume()
+    procedure Card_Resume()
     var
         Card: TestPage "ODBC Write Run Card ori";
         English: List of [Text];
@@ -587,35 +810,38 @@ codeunit 98182 "ODBC Write Run Tst ori"
         foreach Language in LanguageIds() do begin
             Clear(Texts);
             RunId := LoseAnswer(4, 2);
-            SetReplies(2, 0);
+            SetReplies(2);
             GlobalLanguage(Language);
             Card.OpenView();
             Card.GoToKey(RunId);
             Assert.IsFalse(Card.Status.Editable(), 'Read-only');
-            Assert.IsTrue(Card.CheckOutcome.Enabled(), 'Check outcome');
-            Card.CheckOutcome.Invoke();
-            AssertCalls(1);
-            Texts.Add(LastMessage);
-            // Inside the wait the card does not even ask.
+            // Inside the wait the card does not even ask, and the message says until when.
             LastQuestion := '';
             Card.Resume.Invoke();
             Assert.AreEqual('', LastQuestion, 'No question');
-            AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, 1);
+            AssertCalls(0);
+            Texts.Add(LastMessage);
             Backdate(RunId, 1, 16);
             ConfirmReply := false;
             Card.Resume.Invoke();
-            Assert.IsTrue(LastQuestion.Contains('4') and LastQuestion.Contains('Customer'), LastQuestion);
-            AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::"Not Written", 1);
+            Assert.IsTrue(LastQuestion.Contains('2') and LastQuestion.Contains('Customer'), LastQuestion);
+            AssertCalls(0);
             ConfirmReply := true;
             Card.Resume.Invoke();
+            AssertCalls(1);
             Texts.Add(LastQuestion);
             Texts.Add(LastMessage);
             Card.Batches.First();
             Assert.AreEqual('1', Card.Batches."Batch No.".Value(), 'Batch');
             Texts.Add(Card.Batches.Status.Value());
             Texts.Add(Card.Status.Caption());
+            // Nothing is left to send, so there is no question.
+            LastQuestion := '';
+            Card.Resume.Invoke();
+            Assert.AreEqual('', LastQuestion, 'No question without rows');
             Card.Close();
-            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Completed, 4);
+            AssertCalls(1);
+            AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 2);
             Commit();
             asserterror RunMgt.Start(RunId);
             Texts.Add(GetLastErrorText());
@@ -646,7 +872,6 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Runs.Close();
         Card.OpenView();
         Card.GoToKey(RunId);
-        Assert.IsFalse(Card.CheckOutcome.Enabled(), 'Check outcome');
         Assert.IsFalse(Card.Resume.Enabled(), 'Resume');
         Card.Close();
         Finish();
@@ -667,9 +892,12 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Mock.Reset();
         Mock.FailRelay(true, 504);
         RunMgt.Start(RunId);
-        SetReplies(2, 2);
+        SetReplies(2);
         RunMgt.Resume(RunId);
-        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Completed, 4);
+        AssertCalls(0);
+        Backdate(RunId, 1, 16);
+        RunMgt.Resume(RunId);
+        AssertRun(RunId, Enum::"ODBC Write Run Status ori"::Unknown, 2);
 
         LowerPermissions.SetExactPermissionSet('BIFROST ODBCAdm ori');
         WriteRun.Get(RunId);
@@ -742,17 +970,20 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Lib.ClearCatalogue();
         Lib.AddColumn('Entry', 'int', 4, '');
         Lib.AddColumn('Name', 'nvarchar', 4096, 'nullable');
-        Lib.AddColumn('BifrostRunId', 'uniqueidentifier', 16, 'nullable');
-        Lib.AddColumn('BifrostBatchNo', 'int', 4, 'nullable');
         Lib.AddIndexColumn(1, 'Entry');
     end;
 
     local procedure Release(RowsPerBatch: Integer)
+    begin
+        ReleaseCode(Lib.MappingCode(), RowsPerBatch);
+    end;
+
+    local procedure ReleaseCode(MappingCode: Code[20]; RowsPerBatch: Integer)
     var
         Mapping: Record "ODBC Write Mapping ori";
         MappingRelease: Codeunit "ODBC Mapping Release ori";
     begin
-        Mapping.Get(Lib.MappingCode());
+        Mapping.Get(MappingCode);
         Mapping."Rows per Batch" := RowsPerBatch;
         Mapping.Modify();
         ClientTypeStub.SetClientType(ClientType::Web);
@@ -769,7 +1000,7 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Batch: Record "ODBC Write Batch ori";
         BatchRecord: Record "ODBC Write Batch Record ori";
     begin
-        WriteRun.SetRange("Mapping Code", Lib.MappingCode());
+        WriteRun.SetFilter("Mapping Code", '%1|%2', Lib.MappingCode(), Lib.OtherMappingCode());
         if WriteRun.FindSet() then
             repeat
                 Batch.SetRange("Run ID", WriteRun."Run ID");
@@ -811,33 +1042,50 @@ codeunit 98182 "ODBC Write Run Tst ori"
             until AllRows.Next() = 0;
     end;
 
-    local procedure SetReplies(AffectedRows: Integer; CountedRows: Integer)
+    local procedure SetReplies(AffectedRows: Integer)
     begin
         Mock.Reset();
         Mock.SetReplyFor('MERGE INTO', '{"affectedRows":' + Format(AffectedRows, 0, 9) + '}');
-        Mock.SetReplyFor('COUNT(*)', '{"rows":[{"row_count":' + Format(CountedRows, 0, 9) + '}]}');
     end;
 
-    local procedure SetWait(Minutes: Integer)
+    local procedure SetWait(WaitMinutes: Integer; TimeoutSeconds: Integer)
     var
         Source: Record "ODBC Source ori";
     begin
         Source.Get(Lib.SourceCode());
-        Source."Outcome Wait (min)" := Minutes;
+        Source."Outcome Wait (min)" := WaitMinutes;
+        Source."Timeout (s)" := TimeoutSeconds;
         Source.Modify();
         Commit();
     end;
 
-    local procedure Backdate(RunId: Guid; BatchNo: Integer; Minutes: Integer)
+    local procedure Minutes(Number: Integer) Result: Duration
+    begin
+        Result := Number * 60000;
+    end;
+
+    local procedure Backdate(RunId: Guid; BatchNo: Integer; AgeInMinutes: Integer)
+    begin
+        BackdateSeconds(RunId, BatchNo, AgeInMinutes * 60);
+    end;
+
+    // The run was started and the batch was sent this long ago.
+    local procedure BackdateSeconds(RunId: Guid; BatchNo: Integer; Seconds: Integer)
     var
+        WriteRun: Record "ODBC Write Run ori";
         Batch: Record "ODBC Write Batch ori";
         Age: Duration;
     begin
-        Age := Minutes * 60000;
+        Age := Seconds * 1000;
         Batch.Get(RunId, BatchNo);
         Batch."Sent At" := CurrentDateTime() - Age;
         Batch.Modify();
+        WriteRun.Get(RunId);
+        WriteRun."Started At" := Batch."Sent At";
+        WriteRun.Modify();
         Commit();
+        // The times as they are stored, which can differ by some milliseconds.
+        SelectLatestVersion();
     end;
 
     // One attempt long ago that ended in this state.
@@ -856,49 +1104,12 @@ codeunit 98182 "ODBC Write Run Tst ori"
         Backdate(RunId, BatchNo, 60);
     end;
 
-    local procedure AssertCountGives(CountedRows: Integer; AfterWait: Boolean; Expected: Enum "ODBC Write Batch Status ori")
-    var
-        RunId: Guid;
-    begin
-        RunId := LoseAnswer(2, 2);
-        if AfterWait then
-            Backdate(RunId, 1, 16);
-        SetReplies(2, CountedRows);
-        RunMgt.CheckOutcome(RunId);
-        AssertCalls(1);
-        AssertCountRequest(RunId, 1);
-        AssertBatch(RunId, 1, Expected, 1);
-    end;
-
-    // Batch 1 is Unknown after the failed send. After the wait, a count of 0 settles it.
-    local procedure AssertProvenNotSent(RunId: Guid; Attempts: Integer; Expected: Enum "ODBC Write Batch Status ori")
-    begin
-        AssertBatch(RunId, 1, Enum::"ODBC Write Batch Status ori"::Unknown, Attempts);
-        Backdate(RunId, 1, 16);
-        SetReplies(2, 0);
-        RunMgt.CheckOutcome(RunId);
-        AssertCalls(1);
-        AssertCountRequest(RunId, 1);
-        AssertBatch(RunId, 1, Expected, Attempts);
-    end;
-
-    local procedure AssertCountRequest(RunId: Guid; BatchNo: Integer)
-    var
-        Request: JsonObject;
-    begin
-        Mock.GetRequest(Request);
-        Assert.AreEqual('SELECT COUNT(*) AS row_count FROM [dbo].[Customer] WHERE [BifrostRunId] = CAST(? AS uniqueidentifier) AND [BifrostBatchNo] = CAST(? AS int)', Request.GetText('query'), 'Count');
-        Assert.IsTrue(Request.GetBoolean('readOnly'), 'Sent as a read');
-        AssertParameters(Request, RunId, Format(BatchNo, 0, 9));
-    end;
-
-    // Expected is everything after the run ID.
-    local procedure AssertParameters(Request: JsonObject; RunId: Guid; Expected: Text)
+    local procedure AssertParameters(Request: JsonObject; Expected: Text)
     var
         Actual: Text;
     begin
         Request.GetArray('parameters').WriteTo(Actual);
-        Assert.AreEqual('["' + Format(RunId, 0, 9) + '",' + Expected + ']', Actual, 'Parameters');
+        Assert.AreEqual('[' + Expected + ']', Actual, 'Parameters');
     end;
 
     local procedure AssertCalls(Expected: Integer)
@@ -929,6 +1140,11 @@ codeunit 98182 "ODBC Write Run Tst ori"
     local procedure StatusCodes() Codes: List of [Integer]
     begin
         Codes.AddRange(400, 413, 500, 503, 504);
+    end;
+
+    local procedure BothValues() Values: List of [Boolean]
+    begin
+        Values.AddRange(false, true);
     end;
 
     local procedure LanguageIds() Ids: List of [Integer]

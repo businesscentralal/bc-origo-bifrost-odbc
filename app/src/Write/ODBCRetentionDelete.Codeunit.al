@@ -4,8 +4,8 @@ using System.DataAdministration;
 
 /// <summary>
 /// Deletes the write runs that a retention policy has selected, with their batches and stored record IDs. The filters of
-/// a policy can be changed, so the protection is here: a run that was or may have been sent without a known outcome, or
-/// that still has rows to send, is skipped without an error, whatever its age.
+/// a policy can be changed, so the protection is here: a run that still has rows to send, or a batch
+/// without an answer that may still be written, is skipped without an error, whatever its age.
 /// It is the only code that may delete run records. No permission set grants that right.
 /// </summary>
 codeunit 73741221 "ODBC Retention Delete ori" implements "Reten. Pol. Deleting"
@@ -82,6 +82,7 @@ codeunit 73741221 "ODBC Retention Delete ori" implements "Reten. Pol. Deleting"
     local procedure MayDelete(WriteRun: Record "ODBC Write Run ori"): Boolean
     var
         Batch: Record "ODBC Write Batch ori";
+        Ledger: Codeunit "ODBC Write Ledger ori";
     begin
         Batch.SetRange("Run ID", WriteRun."Run ID");
         case WriteRun.Status of
@@ -94,10 +95,12 @@ codeunit 73741221 "ODBC Retention Delete ori" implements "Reten. Pol. Deleting"
                     Batch.SetFilter(Attempts, '<>0');
                     exit(Batch.IsEmpty());
                 end;
-            WriteRun.Status::Completed, WriteRun.Status::Failed:
+            WriteRun.Status::Running, WriteRun.Status::Completed, WriteRun.Status::Unknown:
                 begin
-                    Batch.SetFilter(Status, '<>%1&<>%2&<>%3', Batch.Status::Confirmed, Batch.Status::Failed, Batch.Status::Conflict);
-                    exit(Batch.IsEmpty());
+                    Batch.SetFilter(Status, '<>%1&<>%2&<>%3', Batch.Status::Confirmed, Batch.Status::Sent, Batch.Status::Unknown);
+                    if not Batch.IsEmpty() then
+                        exit(false);
+                    exit(Ledger.WaitUntil(WriteRun) = 0DT);
                 end;
             else
                 exit(false);

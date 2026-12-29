@@ -98,7 +98,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741274 | ODBC Write Batches ori (#126, checks all records and splits them) |
 | Codeunit | 73741275 | ODBC Write Send ori (#127, commits Sent and then sends one batch) |
 | Codeunit | 73741278 | ODBC Write Ledger ori (#127, the only code that changes run records) |
-| Codeunit | 73741279 | ODBC Write Run Mgt ori (#127, start, check outcome, resume) |
+| Codeunit | 73741279 | ODBC Write Run Mgt ori (#127, start and resume; #150, the wait between runs) |
 | Page | 73741264 | ODBC Write Runs ori (#127) |
 | Page | 73741265 | ODBC Write Run Card ori (#127) |
 | Page | 73741266 | ODBC Write Run Batches ori (#127) |

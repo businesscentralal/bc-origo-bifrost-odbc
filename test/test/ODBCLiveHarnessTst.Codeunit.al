@@ -53,13 +53,13 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         StartHarness();
         Harness.RunCase(1);
         Result.Get(1);
-        Assert.AreEqual('Unknown -> Confirmed, sends 1', Result."Batch States", Result.Note);
+        Assert.AreEqual('Unknown, sends 1', Result."Batch States", Result.Note);
         Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
         AssertCleanAfterCleanup();
     end;
 
     [Test]
-    procedure AC2_SameBatchTwiceIsResetByTheHarness()
+    procedure AC2_SameRecordsInANewRun()
     var
         Result: Record "ODBC Live Result ori";
     begin
@@ -67,13 +67,13 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         StartHarness();
         Harness.RunCase(3);
         Result.Get(3);
-        Assert.AreEqual('Confirmed -> Not Written (reset by the harness) -> Confirmed, sends 2', Result."Batch States", Result.Note);
+        Assert.AreEqual('Confirmed -> new run Confirmed', Result."Batch States", Result.Note);
         Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
         AssertCleanAfterCleanup();
     end;
 
     [Test]
-    procedure AC4_Case2NotWrittenThenConfirmed()
+    procedure AC4_Case2UnknownThenNewRun()
     var
         Result: Record "ODBC Live Result ori";
     begin
@@ -84,7 +84,7 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         Assert.AreEqual(Format(Result.Outcome::Waiting), Format(Result.Outcome), Result.Note);
         Harness.ContinueWaiting();
         Result.Get(2);
-        Assert.AreEqual('Unknown -> Not Written -> Confirmed, sends 2', Result."Batch States", Result.Note);
+        Assert.AreEqual('Unknown -> new run Confirmed', Result."Batch States", Result.Note);
         Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
         AssertCleanAfterCleanup();
     end;
@@ -99,7 +99,7 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         Harness.RunCase(4);
         Harness.ContinueWaiting();
         Result.Get(4);
-        Assert.AreEqual('Unknown -> Not Written', Result."Batch States", Result.Note);
+        Assert.AreEqual('Unknown -> Unknown after Resume, sends 1', Result."Batch States", Result.Note);
         Assert.AreEqual(Format(Result.Outcome::Pass), Format(Result.Outcome), Result.Note);
         AssertCleanAfterCleanup();
     end;
@@ -172,7 +172,7 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         Setup.Modify();
         Commit();
         Mock.SetReplyFor('w8_total', '{"columns":["w8_total"],"rows":[{"w8_total":0}]}');
-        Mock.SetReplyFor('w8_run', '{"columns":["w8_run"],"rows":[{"w8_run":0}]}');
+        Mock.SetReplyFor('w8_keys', '{"columns":["w8_keys"],"rows":[{"w8_keys":0}]}');
 
         AgentStopped := false;
         Harness.RunCase(2);
@@ -314,7 +314,7 @@ codeunit 98193 "ODBC Live Harness Tst ori"
         StartHarness();
         Harness.RunCase(2);
         Result.Get(2);
-        // The outcome wait is over, but the agent still does not answer. Live run keeps the scripted relay failure.
+        // The outcome wait is over, but the agent still does not answer the new run. Live run keeps the scripted relay failure.
         Batch.Get(Result."Run ID", 1);
         Batch."Sent At" := CurrentDateTime() - 24 * 60 * 60 * 1000;
         Batch.Modify();

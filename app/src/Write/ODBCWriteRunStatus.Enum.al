@@ -11,7 +11,7 @@ enum 73741262 "ODBC Write Run Status ori"
     {
         Caption = 'Previewed', Comment = 'is-IS=Forskoðuð';
     }
-    /// <summary>Batches are being sent.</summary>
+    /// <summary>At least one batch has not been sent, or its answer is not stored yet.</summary>
     value(1; Running)
     {
         Caption = 'Running', Comment = 'is-IS=Í keyrslu';
@@ -21,14 +21,9 @@ enum 73741262 "ODBC Write Run Status ori"
     {
         Caption = 'Completed', Comment = 'is-IS=Lokið';
     }
-    /// <summary>The outcome of at least one batch is not known.</summary>
+    /// <summary>Nothing is left to send, and the outcome of at least one batch is not known.</summary>
     value(3; Unknown)
     {
         Caption = 'Unknown', Comment = 'is-IS=Óþekkt';
-    }
-    /// <summary>At least one batch failed or is in conflict.</summary>
-    value(4; Failed)
-    {
-        Caption = 'Failed', Comment = 'is-IS=Mistókst';
     }
 }

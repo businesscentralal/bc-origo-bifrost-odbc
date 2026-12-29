@@ -38,23 +38,13 @@ codeunit 73741271 "ODBC Mapping Lookup ori"
     internal procedure LookupColumn(MappingCode: Code[20]; var ColumnName: Text): Boolean
     var
         Mapping: Record "ODBC Write Mapping ori";
-    begin
-        Mapping.Get(MappingCode);
-        exit(LookupColumn(Mapping, ColumnName));
-    end;
-
-    /// <summary>Lets the administrator choose a column of the external table named on the card.</summary>
-    /// <param name="Mapping">The mapping as shown.</param>
-    /// <param name="ColumnName">Receives the column name.</param>
-    /// <returns>True when a column was chosen.</returns>
-    internal procedure LookupColumn(Mapping: Record "ODBC Write Mapping ori"; var ColumnName: Text): Boolean
-    var
         Selected: Record "Name/Value Buffer";
         Catalogue: Codeunit "ODBC Write Catalogue ori";
         ColumnList: Page "Name/Value Lookup";
         Name: Text;
         Reason: Text;
     begin
+        Mapping.Get(MappingCode);
         Mapping.TestField("ODBC Source Code");
         Mapping.TestField("External Schema");
         Mapping.TestField("External Table");

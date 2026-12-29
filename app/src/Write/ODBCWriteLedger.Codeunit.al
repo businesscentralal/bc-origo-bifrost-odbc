@@ -26,7 +26,7 @@ codeunit 73741278 "ODBC Write Ledger ori"
         BatchNo: Integer;
     begin
         WriteRun."Run ID" := CreateGuid();
-        Batches.Build(MappingCode, WriteRun."Run ID", SystemIds);
+        Batches.Build(MappingCode, SystemIds);
         Mapping.Get(MappingCode);
         Source.Get(Mapping."ODBC Source Code");
         SetRunFields(WriteRun, Mapping, Source, CallerFilter, SystemIds.Count());
@@ -48,7 +48,7 @@ codeunit 73741278 "ODBC Write Ledger ori"
     begin
         WriteRun.ReadIsolation := IsolationLevel::UpdLock;
         WriteRun.Get(RunId);
-        Batches.Build(WriteRun."Mapping Code", RunId, SystemIds);
+        Batches.Build(WriteRun."Mapping Code", SystemIds);
         WriteRun."Batch Count" := Batches.Count();
         WriteRun."Expected Count" := SystemIds.Count();
         WriteRun.Modify(true);
@@ -58,9 +58,11 @@ codeunit 73741278 "ODBC Write Ledger ori"
 
     /// <summary>Stores that the run is being started or resumed now, so that another run on the same target waits.</summary>
     /// <param name="RunId">The run.</param>
-    internal procedure Claim(RunId: Guid)
+    /// <returns>Started At as stored. It differs for every claim of a run, so it shows whether another session has continued the run.</returns>
+    internal procedure Claim(RunId: Guid): DateTime
     var
         WriteRun: Record "ODBC Write Run ori";
+        ClaimedAt: DateTime;
     begin
         WriteRun.ReadIsolation := IsolationLevel::UpdLock;
         WriteRun.Get(RunId);
@@ -68,20 +70,13 @@ codeunit 73741278 "ODBC Write Ledger ori"
             WriteRun.Status := WriteRun.Status::Completed
         else
             WriteRun.Status := WriteRun.Status::Running;
-        WriteRun."Started At" := CurrentDateTime();
+        // Whole seconds are stored exactly. A time with milliseconds can be rounded when it is stored.
+        ClaimedAt := RoundDateTime(CurrentDateTime(), 1000, '<');
+        if ClaimedAt <= WriteRun."Started At" then
+            ClaimedAt := WriteRun."Started At" + 1000;
+        WriteRun."Started At" := ClaimedAt;
         WriteRun.Modify(true);
-    end;
-
-    /// <summary>Sets the status of the run from its batches again.</summary>
-    /// <param name="RunId">The run.</param>
-    internal procedure Refresh(RunId: Guid)
-    var
-        WriteRun: Record "ODBC Write Run ori";
-    begin
-        WriteRun.ReadIsolation := IsolationLevel::UpdLock;
-        WriteRun.Get(RunId);
-        if WriteRun."Batch Count" > 0 then
-            UpdateRun(RunId);
+        exit(ClaimedAt);
     end;
 
     /// <summary>
@@ -126,8 +121,6 @@ codeunit 73741278 "ODBC Write Ledger ori"
         WriteRun.Transport := Source.Transport;
         WriteRun."External Schema" := Mapping."External Schema";
         WriteRun."External Table" := Mapping."External Table";
-        WriteRun."Run ID Column" := Mapping."Run ID Column";
-        WriteRun."Batch No. Column" := Mapping."Batch No. Column";
     end;
 
     local procedure InsertBatch(RunId: Guid; BatchNo: Integer; var Batches: Codeunit "ODBC Write Batches ori")
@@ -168,13 +161,24 @@ codeunit 73741278 "ODBC Write Ledger ori"
             until BatchRecord.Next() = 0;
     end;
 
-    /// <summary>Claims a batch for one attempt. The caller commits before the call leaves Business Central.</summary>
+    /// <summary>
+    /// Claims a batch for its one attempt. The caller commits before the call leaves Business Central. The run is read
+    /// under its lock, so a session that got a late answer never sends beside the session that took over.
+    /// </summary>
     /// <param name="Batch">The batch, returned as stored.</param>
     /// <param name="ContentHash">The hash of what is sent.</param>
-    internal procedure MarkSent(var Batch: Record "ODBC Write Batch ori"; ContentHash: Text)
+    /// <param name="ClaimedAt">What Claim returned for this session.</param>
+    /// <param name="SendBefore">The time after which another run may use the same external table.</param>
+    /// <returns>False when this session may not send: another session has continued the run, or SendBefore has passed.</returns>
+    internal procedure MarkSent(var Batch: Record "ODBC Write Batch ori"; ContentHash: Text; ClaimedAt: DateTime; SendBefore: DateTime): Boolean
+    var
+        WriteRun: Record "ODBC Write Run ori";
     begin
-        GetLocked(Batch);
-        if not (Batch.Status in [Batch.Status::Pending, Batch.Status::"Not Written"]) then
+        if not GetLocked(WriteRun, Batch) then
+            exit(false);
+        if (WriteRun."Started At" <> ClaimedAt) or (CurrentDateTime() >= SendBefore) then
+            exit(false);
+        if Batch.Status <> Batch.Status::Pending then
             Error(NotOpenErr, Batch."Batch No.");
         Batch.Status := Batch.Status::Sent;
         Batch.Attempts += 1;
@@ -187,58 +191,140 @@ codeunit 73741278 "ODBC Write Ledger ori"
         Batch."Content Hash" := CopyStr(ContentHash, 1, MaxStrLen(Batch."Content Hash"));
         Batch.Modify(true);
         UpdateRun(Batch."Run ID");
+        exit(true);
     end;
 
-    /// <summary>Stores what is known about a sent batch. An attempt that another session has settled or sent again is left alone.</summary>
+    /// <summary>
+    /// Stores the answer to a sent batch. A late answer still settles its own attempt, so Unknown can become Confirmed.
+    /// Nothing happens when the batch is already confirmed or the run has been deleted.
+    /// </summary>
     /// <param name="Batch">The batch as the caller read it, with the affected rows and the failure it wants to keep. Returned as stored.</param>
-    /// <param name="NewStatus">The state. Not written becomes Failed after the last attempt.</param>
+    /// <param name="NewStatus">Confirmed or Unknown.</param>
     internal procedure Settle(var Batch: Record "ODBC Write Batch ori"; NewStatus: Enum "ODBC Write Batch Status ori")
     var
+        WriteRun: Record "ODBC Write Run ori";
         Known: Record "ODBC Write Batch ori";
     begin
         Known := Batch;
-        GetLocked(Batch);
-        if (Batch.Attempts <> Known.Attempts) or not (Batch.Status in [Batch.Status::Sent, Batch.Status::Unknown]) then
+        if not GetLocked(WriteRun, Batch) then
             exit;
-        if (NewStatus = NewStatus::"Not Written") and (Batch.Attempts >= MaxAttempts()) then
-            NewStatus := NewStatus::Failed;
+        if not (Batch.Status in [Batch.Status::Sent, Batch.Status::Unknown]) then
+            exit;
         Batch.Status := NewStatus;
         Batch."Affected Rows" := Known."Affected Rows";
         Batch."Failure Stage" := Known."Failure Stage";
         Batch."Failure HTTP Status" := Known."Failure HTTP Status";
-        if NewStatus <> NewStatus::Unknown then
+        if NewStatus = NewStatus::Confirmed then
             Batch."Settled At" := CurrentDateTime();
         Batch.Modify(true);
         UpdateRun(Batch."Run ID");
     end;
 
-    /// <summary>Stores why a batch could not be made ready. Nothing was sent, so its state stays as it is.</summary>
+    /// <summary>Stores why a batch could not be made ready. Nothing was sent, so it stays Pending.</summary>
     /// <param name="Batch">The batch.</param>
     /// <param name="Reason">The reason, without field values.</param>
     internal procedure NoteNotSent(var Batch: Record "ODBC Write Batch ori"; Reason: Text)
+    var
+        WriteRun: Record "ODBC Write Run ori";
     begin
-        GetLocked(Batch);
-        if not (Batch.Status in [Batch.Status::Pending, Batch.Status::"Not Written"]) then
+        if not GetLocked(WriteRun, Batch) then
+            exit;
+        if Batch.Status <> Batch.Status::Pending then
             exit;
         Batch."Stop Reason" := CopyStr(Reason, 1, MaxStrLen(Batch."Stop Reason"));
         Batch.Modify(true);
     end;
 
-    /// <summary>Attempts per batch.</summary>
-    /// <returns>The number.</returns>
-    internal procedure MaxAttempts(): Integer
-    begin
-        exit(3);
-    end;
-
-    local procedure GetLocked(var Batch: Record "ODBC Write Batch ori")
+    /// <summary>Stores every batch that is still Sent after its wait as Unknown.</summary>
+    /// <param name="RunId">The run.</param>
+    internal procedure StoreAbandoned(RunId: Guid)
     var
         WriteRun: Record "ODBC Write Run ori";
+        Batch: Record "ODBC Write Batch ori";
+        Abandoned: Record "ODBC Write Batch ori";
+        IsChanged: Boolean;
     begin
         WriteRun.ReadIsolation := IsolationLevel::UpdLock;
-        WriteRun.Get(Batch."Run ID");
+        WriteRun.Get(RunId);
+        Batch.SetRange("Run ID", RunId);
+        Batch.SetRange(Status, Batch.Status::Sent);
+        if Batch.FindSet() then
+            repeat
+                if IsWaitOver(WriteRun, Batch) then begin
+                    Abandoned := Batch;
+                    Abandoned.Status := Abandoned.Status::Unknown;
+                    Abandoned.Modify(true);
+                    IsChanged := true;
+                end;
+            until Batch.Next() = 0;
+        if IsChanged then
+            UpdateRun(RunId);
+    end;
+
+    /// <summary>
+    /// The one deadline of a batch: from then on it is taken that the attempt has ended, which is an assumption and not a
+    /// proof. The wait is never shorter than the timeout of the source plus one minute, so a call that Business Central
+    /// itself still waits for is not taken as ended. Every rule about waiting uses this procedure.
+    /// </summary>
+    /// <param name="WriteRun">The run, which names the source.</param>
+    /// <param name="SentAt">When the batch was sent, or when the run was started.</param>
+    /// <returns>The time. 0DT when SentAt is empty.</returns>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"ODBC Source ori", 'R', InherentPermissionsScope::Both)]
+    internal procedure Deadline(WriteRun: Record "ODBC Write Run ori"; SentAt: DateTime): DateTime
+    var
+        Source: Record "ODBC Source ori";
+        Wait: Duration;
+        CallTime: Duration;
+    begin
+        if SentAt = 0DT then
+            exit(0DT);
+        // A source that is gone leaves the default values.
+        if not Source.Get(WriteRun."ODBC Source Code") then
+            Source.Init();
+        Wait := Source.GetOutcomeWait();
+        Wait := Wait * 60000;
+        CallTime := Source."Timeout (s)";
+        CallTime := CallTime * 1000 + 60000;
+        if CallTime > Wait then
+            Wait := CallTime;
+        exit(SentAt + Wait);
+    end;
+
+    /// <summary>Whether the deadline of a batch has passed.</summary>
+    /// <param name="WriteRun">The run.</param>
+    /// <param name="Batch">A batch that is Sent or Unknown.</param>
+    /// <returns>True when the batch no longer blocks anything.</returns>
+    internal procedure IsWaitOver(WriteRun: Record "ODBC Write Run ori"; Batch: Record "ODBC Write Batch ori"): Boolean
+    begin
+        exit(CurrentDateTime() >= Deadline(WriteRun, Batch."Sent At"));
+    end;
+
+    /// <summary>Until when a run must wait for its own batches that are Sent or Unknown.</summary>
+    /// <param name="WriteRun">The run.</param>
+    /// <returns>The latest deadline. 0DT when none is ahead.</returns>
+    internal procedure WaitUntil(WriteRun: Record "ODBC Write Run ori") Result: DateTime
+    var
+        Batch: Record "ODBC Write Batch ori";
+    begin
+        Result := 0DT;
+        Batch.SetRange("Run ID", WriteRun."Run ID");
+        Batch.SetFilter(Status, '%1|%2', Batch.Status::Sent, Batch.Status::Unknown);
+        if Batch.FindSet() then
+            repeat
+                if not IsWaitOver(WriteRun, Batch) then
+                    if Deadline(WriteRun, Batch."Sent At") > Result then
+                        Result := Deadline(WriteRun, Batch."Sent At");
+            until Batch.Next() = 0;
+    end;
+
+    // The run first, then the batch. False when the run has been deleted.
+    local procedure GetLocked(var WriteRun: Record "ODBC Write Run ori"; var Batch: Record "ODBC Write Batch ori"): Boolean
+    begin
+        WriteRun.ReadIsolation := IsolationLevel::UpdLock;
+        if not WriteRun.Get(Batch."Run ID") then
+            exit(false);
         Batch.ReadIsolation := IsolationLevel::UpdLock;
-        Batch.Get(Batch."Run ID", Batch."Batch No.");
+        exit(Batch.Get(Batch."Run ID", Batch."Batch No."));
     end;
 
     // The run is already locked by the caller.
@@ -247,7 +333,6 @@ codeunit 73741278 "ODBC Write Ledger ori"
         WriteRun: Record "ODBC Write Run ori";
         Batch: Record "ODBC Write Batch ori";
         IsUnknown: Boolean;
-        IsFailed: Boolean;
         IsOpen: Boolean;
     begin
         WriteRun.Get(RunId);
@@ -260,19 +345,15 @@ codeunit 73741278 "ODBC Write Ledger ori"
                         WriteRun."Confirmed Rows" += Batch."Row Count";
                     Batch.Status::Unknown:
                         IsUnknown := true;
-                    Batch.Status::Failed, Batch.Status::Conflict:
-                        IsFailed := true;
                     else
                         IsOpen := true;
                 end;
             until Batch.Next() = 0;
         case true of
-            IsUnknown:
-                WriteRun.Status := WriteRun.Status::Unknown;
-            IsFailed:
-                WriteRun.Status := WriteRun.Status::Failed;
             IsOpen:
                 WriteRun.Status := WriteRun.Status::Running;
+            IsUnknown:
+                WriteRun.Status := WriteRun.Status::Unknown;
             else
                 WriteRun.Status := WriteRun.Status::Completed;
         end;

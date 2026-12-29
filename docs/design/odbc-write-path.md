@@ -4,6 +4,18 @@
 The stories in section 8 build it. The rule in `AGENTS.md` (no message type writes to an ODBC source) changes with
 #129 and stays in force until then. The copy merged in PR #116 is the first draft, not the approved design.
 
+**Changed on 28.12.2026 (#150): write by key without marking columns.** Gunnar decided that a write changes only rows of
+the external table and never its definition. The run ID and batch number columns are gone, and nothing is read back after
+a write. D2, sections 1 to 5 and section 9 describe the new rules. The live results in section 8 are from the
+earlier design and are kept as history. The live test of the new design is businesscentralal/bifrost-support#310.
+
+| | Before #150 | Now |
+|---|---|---|
+| External table | two extra columns for run ID and batch number | only its own columns and one unique key |
+| Lost answer | the app counted the marked rows | the batch stays Unknown and the run never sends it again |
+| Another attempt | Resume sent the same batch, up to three times | a new preview and run of the same records, after the wait |
+| Batch states | Pending, Sent, Confirmed, Unknown, Not written, Failed, Conflict | Pending, Sent, Confirmed, Unknown |
+
 ## Summary for Gunnar
 
 The write stays in the ODBC app. Copy Table Mapping does not gain an external target.
@@ -42,8 +54,8 @@ An assistant can preview a released mapping and run it, and can narrow which rec
 never names a table or column.
 
 Rows go out in batches. Each batch is one `MERGE` on a business key, so sending a batch twice gives the same result as
-sending it once. Every batch is recorded in Business Central before it is sent. After a timeout, the app asks the external table
-whether the batch arrived before it sends anything again.
+sending it once. Every batch is recorded in Business Central before it is sent. After a timeout the outcome is unknown, and the
+records can be sent again in a new run once a waiting time has passed.
 
 The smallest useful version is **Upsert to SQL Server, up to 1,000 rows per run**, and it needs no change to the Local
 SQL Agent. One change in Foundation is needed first (see 1.4).
@@ -56,7 +68,7 @@ call it.
 | # | Question | Recommendation |
 |---|---|---|
 | D1 | May ODBC get message types that write, under the limits in this document? | Yes, replacing the rule in `AGENTS.md:17` with the text in section 7. |
-| D2 | Must the external table have two extra columns for the run ID and batch number? | Yes. Without them the app cannot tell whether a batch arrived after a timeout. A table that cannot be changed is written through a staging table in the customer's database. |
+| D2 | Must the external table have two extra columns for the run ID and batch number? | **No (changed 28.12.2026, #150).** A write changes only rows, never the table definition. The app cannot tell whether a batch arrived after a timeout, so the batch stays Unknown and the records are sent again by key in a new run. Until then the answer was yes. |
 | D3 | Is `expectedCount` always required, even where Bifrost Setup makes confirmation optional? | Yes. The other database has no Business Central undo. A playbook meets it with a preview step and then this count. It does not use `@preview` on the write call (section 9). |
 | D4 | Should the first version wait for an agent change that switches writes on per alias? | No. The database login protects the first version. File the agent change now and require it before the row cap is raised. |
 | D5 | Upsert only in the first version? | Yes. Insert and Update follow. Delete is never offered. |
@@ -71,7 +83,7 @@ call it.
 | `ODBC.Write.Preview` | read | Counts the rows and batches a run would send, lists refusals, and returns `previewId` and `rowCount`. Sends nothing to the external database. |
 | `ODBC.Write.Run` | write | Sends the previewed rows. |
 | `ODBC.WriteRun.Get` | read | Returns the status of a run and its batches. |
-| `ODBC.WriteRun.Resume` | write | Settles batches with an unknown outcome, then sends the ones that are missing. |
+| `ODBC.WriteRun.Resume` | write | Sends the batches that are Pending. Never sends an Unknown batch. |
 
 Foundation reserves the effect `irreversible` for posting, so these types declare `write`
 (`MsgContractMgt.Codeunit.al:111,509`). Foundation's confirmation gate only covers `irreversible` types, so ODBC has to
@@ -87,7 +99,7 @@ enforce the confirmation itself (section 4).
 | Run | `previewId` | yes | The preview to carry out. Usable once, by the same user, for 30 minutes. |
 | Run | `expectedCount` | yes | Must equal the number of rows counted again when the run starts. |
 | Get, Resume | `runId` | yes | The run. |
-| Resume | `expectedCount` | yes | `remainingCount` of the run: rows in batches that are Pending, Sent, Unknown or Not written. |
+| Resume | `expectedCount` | yes | `remainingCount` of the run: rows in batches that are Pending. |
 
 Unknown parameters are refused. A parameter named `sql`, `table` or `columns` therefore gives an error and is not ignored.
 
@@ -95,7 +107,7 @@ Unknown parameters are refused. A parameter named `sql`, `table` or `columns` th
 
 | Table | Content |
 |---|---|
-| ODBC Write Mapping | Code, description, write source, source table, table filter, external schema and table, run ID column, batch column, rows per batch, row cap, status (Draft or Released), released by and at. |
+| ODBC Write Mapping | Code, description, write source, source table, table filter, external schema and table, rows per batch, row cap, status (Draft or Released), released by and at. |
 | ODBC Write Mapping Field | Business Central field, external column, key yes/no, filterable yes/no, external data type read from the catalogue. |
 | ODBC Write Run | Run ID, mapping, mapping version, user, filter, preview time, expected count, status, totals. |
 | ODBC Write Batch | Run ID, batch number, status, row count, attempts, sent at, settled at, affected rows, failure stage, content hash. |
@@ -107,7 +119,7 @@ NULL" to Write Mapping Field.
 Table IDs: 73741261 Write Mapping, 73741262 Write Mapping Field, 73741263 Write Run, 73741264 Write Batch and
 73741265 Write Batch Record.
 
-Pages: a list and a card for mappings, and a read-only list and card for runs. The run card has **Check outcome** and
+Pages: a list and a card for mappings, and a read-only list and card for runs. The run card has
 **Resume**. The existing ODBC source card gets the fields in section 3. Object IDs are assigned at build time from
 73741220..73741299. IDs count per object type, so there is room for these tables and pages.
 
@@ -138,7 +150,7 @@ The administrator works on the mapping card:
 
 1. Choose a write source and a Business Central table, and set the table filter.
 2. Choose the external table from the list the agent returns. Column names and data types come from the catalogue.
-3. Map fields to columns, mark the key, and choose the run ID and batch columns.
+3. Map fields to columns and mark the key.
 4. Choose **Check mapping**, then **Release**. Any later change sets the mapping back to Draft.
 
 **Check mapping** refuses:
@@ -161,8 +173,6 @@ Built in W3 (#125, ruling of 23.12.2026):
   parameters. The database must be SQL Server, by the DBMS name the agent returns. If the catalogue cannot be read, the
   check says so and does not call a column missing.
 - **The key** must be exactly the columns of one enabled, unfiltered unique index.
-- **Run ID and batch number** need two different columns of the types uniqueidentifier and int, not mapped to a field and
-  not filled by SQL Server.
 - **Column names** must match the catalogue exactly, also in upper and lower case.
 - **Data types:** Code and Text to (n)char or (n)varchar that is long enough; Integer to int or bigint; BigInteger to
   bigint; Decimal to decimal or numeric; Boolean to bit; Date to date or datetime2; Time to time; DateTime to datetime2 or
@@ -194,14 +204,14 @@ Values are always parameters.
 
 ```sql
 MERGE INTO [dbo].[Customer] WITH (HOLDLOCK) AS t
-USING (SELECT v.*, CAST(? AS uniqueidentifier) AS [c3], CAST(? AS int) AS [c4]
-       FROM (VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(100))), (...)) AS v ([c1], [c2])) AS s
+USING (VALUES (CAST(? AS nvarchar(20)), CAST(? AS nvarchar(100))), (...)) AS s ([c1], [c2])
 ON t.[No] = s.[c1]
-WHEN MATCHED THEN UPDATE SET [Name] = s.[c2], [BifrostRunId] = s.[c3], [BifrostBatchNo] = s.[c4]
-WHEN NOT MATCHED THEN INSERT ([No], [Name], [BifrostRunId], [BifrostBatchNo]) VALUES (s.[c1], s.[c2], s.[c3], s.[c4]);
+WHEN MATCHED THEN UPDATE SET [Name] = s.[c2]
+WHEN NOT MATCHED THEN INSERT ([No], [Name]) VALUES (s.[c1], s.[c2]);
 ```
 
-The app writes it on one line. Source columns have generated aliases (`c1`, `c2`, ...), so an external column can have any
+The statement holds mapped columns only. When all of them are key columns there is nothing to update, and `WHEN MATCHED` is
+left out. The app writes it on one line. Source columns have generated aliases (`c1`, `c2`, ...), so an external column can have any
 name.
 
 The casts are needed because dates, GUIDs and NULL travel as JSON text or NULL. The form follows the rules in both agent
@@ -270,7 +280,7 @@ aliases, `ApplicationIntent=ReadOnly` routes a connection and grants or denies n
 4. **Row cap:** 1,000 rows per run by default and at most 1,000 in this version, set on the mapping. A lower cap is allowed. D4 requires
    the agent change (A1) before the cap is raised. Rows per batch: 100 by default and at least 1. More rows than the cap refuses the
    whole run. The app never sends a part of the selection silently.
-5. **One run at a time** for each external table.
+5. **One run at a time** for each external table, and none while a run that is not Completed is inside its wait (section 5).
 
 The count alone does not prove that the same records are selected. Preview therefore stores the `SystemId` of every record.
 Run counts the stored list again: rows that still exist, are still inside both filters and still pass the row check. A record
@@ -278,9 +288,9 @@ that starts to match after the preview is not added. If the count differs from `
 own batches with real numbers; the batch 0 rows stay as the frozen set.
 
 **Batch size.** The agent allows 1,024 parameters per statement and by default a 1 MiB request
-(`OperationRequest.cs`, `ConfigModels.cs`). Two parameters carry the run ID and batch number, so ten columns give at most 102 rows
+(`OperationRequest.cs`, `ConfigModels.cs`). All of them are values of mapped columns, so ten columns give at most 102 rows
 per batch. The app also splits a batch before the sealed request passes 1 MiB. Both limits are fixed in this version. A mapping with
-more than 1,022 fields, or one record that is too large alone, is refused.
+more than 1,024 fields, or one record that is too large alone, is refused.
 
 **Audit.** The run table shows who ran what, when, with which filter, and what happened to each batch. It holds no field
 values and no SQL. Telemetry gets the same metadata. The agent already logs each request with a hash of the SQL.
@@ -289,11 +299,13 @@ values and no SQL. Telemetry gets the same metadata. The agent already logs each
 upgrade. The app creates and enables no policy: an administrator does that on the page Retention Policies.
 
 - **Default lines**, both 1 month, enabled and open for changes: status Previewed by `Previewed At`, and status Completed or
-  Failed by `SystemModifiedAt`. The change to its last status starts the clock of a run, so a long run is not old when it ends.
-- **What may go:** a Completed or Failed run whose batches are all Confirmed, Failed or Conflict, and a preview without batches
-  or with only Pending batches and no attempt.
-- **What never goes:** every other run. That covers a batch that is Sent or Unknown, and a started run with Pending or Not
-  written batches, also when its mapping has changed and it can no longer be resumed.
+  Unknown by `SystemModifiedAt`. The change to its last status starts the clock of a run, so a long run is not old when it ends.
+- **What may go (changed in #150):** a started run without Pending batches whose wait is over, also with an Unknown batch, and
+  a preview without batches or with only Pending batches and no attempt.
+- **What never goes:** a started run with Pending batches, also when its mapping has changed and it can no longer be resumed,
+  and a run whose wait is not over yet.
+- **A run stored as Running** with only Confirmed and abandoned Sent batches is not selected by the default lines until Resume
+  has stored its state.
 - The protection is in the deletion (`ODBC Retention Delete ori`), not in the filters, because an administrator can change the
   filters or choose "Apply to all records". It locks the run first, as the ledger does, and skips it when it has changed since
   it was selected. A skipped run does not stop the policy. Each run is one transaction with its batches and record IDs.
@@ -320,73 +332,60 @@ Two more facts from the agent code:
 
 ### Batch states
 
+Changed in #150. The answer to the send decides the state, and nothing is looked up in the external table.
+
 | State | Meaning | Next |
 |---|---|---|
-| Pending | Not sent. | Send. |
-| Sent | Committed to the ledger before the call leaves Business Central. | Settle from the answer. |
-| Confirmed | The rows are in the external table. | Finished. |
-| Unknown | No answer, or an answer that proves nothing. | Look in the external table. |
-| Not written | It is certain that nothing was written. | Send again, at most three attempts. |
-| Failed | Three attempts without success. | A person decides. |
-| Conflict | Only some of the rows carry this batch's mark. | A person decides. |
-
-If the session dies after Sent was committed, the batch is still Sent when the run is opened again. It is then treated
-as Unknown.
-
-### Which answers prove something
+| Pending | Not sent. | Run or Resume sends it. |
+| Sent | Committed to the ledger before the call leaves Business Central. | Settle from the answer. After the deadline it counts as Unknown. |
+| Confirmed | The agent answered success. | Finished. |
+| Unknown | No answer, or an answer that is not a success. | Never sent again by this run. A new preview and run sends the records again. |
 
 | Answer | State |
 |---|---|
-| Success, and `affectedRows` equals the batch row count | Confirmed |
-| Success with any other count | Unknown |
-| 400 (statement or request refused), 413 or 503 (no free slot) from the agent | Not written |
-| 504, 500, any other status, no answer, or an unreadable answer | Unknown |
+| Success, with any `affectedRows` | Confirmed |
+| 400, 413, 500, 503, 504, any other status, no answer, or an unreadable answer | Unknown |
 
-The status code alone cannot always show whether the agent or Azure Relay answered. The build must verify that for 400,
-413 and 503. A code that cannot be told apart is treated as Unknown.
+The agent and Azure Relay cannot be told apart in the transport, so no status proves that nothing was written. `relaySend`
+does not prove it either: `HttpClient.Send` also returns false when the time runs out, and the agent may have the request by
+then.
 
-### Finding out
+- A run stops at the first batch that is not Confirmed. It is Running while any batch is Pending, Completed when all are
+  Confirmed, and Unknown when none is Pending and at least one is Unknown.
+- **Resume** sends only Pending batches, needs the same version of the mapping and sends each batch once.
+- **A batch that cannot be made ready** (a deleted record, a refused value, a source that may not write) stays Pending. The
+  reason is stored on the batch.
 
-The app counts the rows in the external table that carry the run ID and batch number:
+### The wait
 
-- **All rows are there:** Confirmed.
-- **No rows are there, and the waiting time has passed:** Not written.
-- **Some rows are there:** Conflict. One batch is one transaction, so another program has changed the rows since.
+One deadline is used for the block, `retryAfter`, the counts, Resume and retention:
 
-**Waiting time.** "No rows" proves nothing while the agent may still be working. The agent checks the age of a request
-after it gets a slot, and the default limit is 5 minutes. A request therefore cannot start later than that, and it is
-stopped after its SQL timeout plus 5 seconds. With a 60-second timeout this gives just over 6 minutes, or just over
-11 minutes if the agent's clock is 5 minutes behind, which the agent still accepts. The proposed default is
-**15 minutes**, set on the write source. It must be raised if the agent's `MaxRequestAgeMinutes` is raised.
+> **Sent at** + the longer of **Outcome wait (min)** and **Timeout (s)** + 1 minute
 
-**Read from the primary database.** Reads on a SQL Server alias use `ApplicationIntent=ReadOnly`. In an availability
-group they can reach a replica that is behind, and "no rows" would then be wrong. The write alias must point directly at
-the primary server and not at a listener with read-only routing.
+- While a run is Running or Unknown, no other run writes to the same external table until the deadline of its last send. A run
+  that has just started and has not sent yet holds the table in the same way. A Completed run holds nothing back. The refusal is `PreconditionFailed` with `waiting` and `retryAfter`.
+- A run without an Unknown batch can itself be resumed at once.
+- A Sent batch counts as Unknown when the deadline has passed.
+- **The same table** means the same relay connection, alias, schema and table, without regard to case, inside one company.
+  Another company, relay connection or alias is not detected.
 
-### Built in W5 (#127, clarifications of 24.12.2026)
+**Why 15 minutes.** The agent checks the age of a request after it gets a slot, and the default limit is 5 minutes. It stops a
+request after its SQL timeout plus 5 seconds. With a 60-second timeout this gives just over 6 minutes, or just over 11 minutes
+if the agent's clock is 5 minutes behind, which the agent still accepts. The default is therefore 15 minutes and the minimum 1.
 
-- **HTTP status.** The agent and Azure Relay cannot be told apart in the transport, so 400, 413, 503 and every other
-  status are Unknown.
-- **Not sent.** `relaySend` does not prove that the request was not sent. `HttpClient.Send` also returns false when the
-  time runs out, and the agent may have the request by then. The batch is Unknown, and the external table decides after
-  the waiting time. Resume therefore also waits when the relay could not be reached.
-- **Another count.** After a success answer with another count the external table is read at once.
-- **More rows than the batch has** are a Conflict, like fewer rows.
-- **The run keeps its target** (source, alias, relay connection, transport, schema, table and both columns). The
-  outcome is looked for there, also when the mapping has changed. If the source points elsewhere, the batch stays Unknown.
-- **Resume** needs the same version of the mapping, makes one attempt per batch and stops at the first batch that is not
-  confirmed. It sends nothing while an Unknown batch is inside the waiting time.
-- **A batch that cannot be made ready** (a deleted record, a refused value, a source that may not write) keeps its state
-  and its number of attempts. The reason is stored on the batch.
+**The wait is a precaution.** It is an assumption and not proof that the first attempt has ended. A shorter wait, or a higher
+`MaxRequestAgeMinutes` on the agent, can let an old value overwrite a newer one. It cannot add a row twice.
 
-### Why a resend is safe
+**A late answer** settles only its own batch: an Unknown batch can become Confirmed. It sends nothing, and it is ignored when
+the run has been deleted. A session sends no more batches after the deadline of its own last batch, or when another session has
+continued the run. It reads the run again under a lock before each batch is marked Sent.
 
-- The batch keeps its number and its list of records.
+### Why a new run is safe
+
 - `MERGE` on a unique key updates a row that already arrived and does not add a second one.
-- The values are read again, so a resend carries the current values from Business Central. If a record has been deleted
-  since, the batch stops and the run shows which record is missing.
-- A resend can overwrite a change that another program made to the same row in the meantime. The mapped columns must
-  therefore be owned by Business Central, and the setup guide must say so.
+- The values are read again, so a new run carries the current values from Business Central.
+- It can overwrite a change that another program made to the same row in the meantime. Business Central must therefore own
+  every column it sends, and the setup guide says so.
 
 **What is not promised:** a run is not all or nothing. Batches that are confirmed stay when a later batch fails. Customers
 that need all or nothing write to a staging table and move the rows with their own job.
@@ -444,7 +443,7 @@ because customers accept the app on that promise.
 | W2 | Purpose and Writes enabled on the source, upgrade test, read types refuse a Write source | ODBC | none (approved 23.12.2026) |
 | W3 | Mapping tables, pages, **Check mapping**, Release, new permission sets, protection from Data.Records.Set | ODBC | W2 |
 | W4 | Statement builder and batch splitting, tested with the mock transport | ODBC | W3 |
-| W5 | Ledger, batch states, outcome check and resume in AL, no message types | ODBC | W4 |
+| W5 | Ledger, batch states, outcome check (removed in #150) and resume in AL, no message types | ODBC | W4 |
 | W6 | `ODBC.WriteMapping.List` and `ODBC.Write.Preview` | ODBC | W1, W3 |
 | W7 | `ODBC.Write.Run`, `ODBC.WriteRun.Get`, `ODBC.WriteRun.Resume`, and the text changes in this repository | ODBC | W5, W6 |
 | W8 | Live test on a worker's own database, with a cut connection and a stopped agent | ODBC | W7 |
@@ -459,7 +458,7 @@ common case of keeping a customer, item or price table in another system up to d
 
 W2 to W6 can be merged one by one, because no message type can write until W7. The Release action can be hidden until then.
 
-**W8 decides whether the design holds.** It must show these cases with row counts from both databases:
+**W8 decided whether the first design held.** It had to show these cases with row counts from both databases:
 
 1. The answer is lost after the commit: the batch becomes Confirmed and is not sent again.
 2. The agent stops before the commit: the batch becomes Not written, and the resend adds the rows once.
@@ -472,6 +471,9 @@ story and it is not an Orchestrator change. Projecting collected objects into an
 A sample playbook asset waits until W8 has shown that the ledger holds.
 
 ### Live test results (W8, #130)
+
+History: these results belong to the design before #150, with a run ID and a batch number on every external row. They do not
+prove the design without them. That live test is businesscentralal/bifrost-support#310.
 
 Filled in from **Export results** of the harness (#141, `docs/WORKER-E2E-TESTING.md` section 9).
 
@@ -505,12 +507,12 @@ What works as it is:
 - A run can be atomic. `ExecuteInGroup` writes inside the caller's transaction and never commits on its own. The run row rolls back with that transaction.
 - Resume continues from a checkpoint, which is the last source `SystemId` stored after a Business Central batch commit (`SaveCheckpoint`). It does not ask another database whether a statement arrived.
 
-What is missing for an external table: there is no destination that is not a Business Central object, no statement builder, no agent call, and no way to settle an unknown outcome from the external table.
+What is missing for an external table: there is no destination that is not a Business Central object, no statement builder, no agent call, and no state for an unknown outcome.
 
 What would have to be different:
 
 - **Keys.** Copy Table matches a Business Central key or a key map of `SystemId` values. An external table needs a unique index that the mapping names, and a key that allows NULL has to be refused. RecordRef cannot open that table.
-- **Duplicates after a timeout.** Copy Table's checkpoint means "these source rows are already in the destination", because the destination commit and the checkpoint are one Business Central transaction. An ODBC batch can commit on the other database while Business Central has already given up. The ledger has to look for the run id and batch number on the external table before it sends the batch again. Copy Table has no such look-up.
+- **Duplicates after a timeout.** Copy Table's checkpoint means "these source rows are already in the destination", because the destination commit and the checkpoint are one Business Central transaction. An ODBC batch can commit on the other database while Business Central has already given up. The ledger has to keep that batch as Unknown and hold back other runs until the wait is over. Copy Table has no such state.
 - **No shared transaction.** An external `MERGE` commits on its own. If a playbook group then rolls back, the Copy Table run row would disappear and the external rows would stay, or the opposite if the ledger committed first. `Atomic` would no longer mean all or nothing with the caller's other writes. Triggers and Validate would not run on the external table.
 
 ### 9.2 How a playbook step writes
@@ -552,7 +554,7 @@ design and is not hidden work in W6 or W7. With this limit, no Orchestrator obje
 
 **Confirmation for a person** is unchanged: preview, then run with `expectedCount`. The mapping card has no Preview or Run action in this version.
 
-**Resend after a failed step.** Run always answers with JSON, including when the run is failed or still unknown. `status` is Success only when every batch is confirmed, otherwise Error with `code`, `error` and `nextStep`; the playbook step therefore needs the Success condition `status` Equals Success. `runStatus` holds the state of the run (Previewed, Running, Completed, Unknown or Failed). The answer carries `runId`, `runStatus`, `remainingCount` and `needsAttentionCount`. The runner stores the result log paths from that JSON even when the step fails (`ExecuteSingleStep`), then follows Next Step No. (Failure). That step is `ODBC.WriteRun.Resume` with `runId` from `@20.runId` and `expectedCount` from `@20.remainingCount`. Resume compares the count, settles first and then sends. Batches already confirmed are not sent again. If the waiting time has not passed, Resume answers Error with `runStatus` Unknown, `waiting` true and `retryAfter`, and sends nothing; the playbook stops, and a person or a later run calls Resume again. There is no loop in the first version. If Business Central dies before any JSON is returned, the run card is the way back: Check outcome, then Resume.
+**Resend after a failed step.** Run always answers with JSON, including when the run is failed or still unknown. `status` is Success only when every batch is confirmed, otherwise Error with `code`, `error` and `nextStep`; the playbook step therefore needs the Success condition `status` Equals Success. `runStatus` holds the state of the run (Previewed, Running, Completed or Unknown). The answer carries `runId`, `runStatus`, `remainingCount` and `needsAttentionCount`. The runner stores the result log paths from that JSON even when the step fails (`ExecuteSingleStep`), then follows Next Step No. (Failure). That step is `ODBC.WriteRun.Resume` with `runId` from `@20.runId` and `expectedCount` from `@20.remainingCount`. Resume compares the count and sends the Pending batches. Confirmed and Unknown batches are not sent again. If the wait is not over, Resume answers Error with `waiting` true and `retryAfter`, and sends nothing; the playbook stops, and a person or a later run calls Resume again. When nothing is left to send and a batch is Unknown, the way on is a new preview and run of the same records. There is no loop in the first version. If Business Central dies before any JSON is returned, the run card is the way back: Resume, and then a new run if a batch is Unknown.
 
 Run and Resume commit the ledger before each batch, and the other database commits on its own. They cannot sit in a Commit After Step group. `Playbook Effect Guard ori.CommitsOnExecute` is a fixed list of Orchestrator types and does not know these two, so the guard would allow Omit Commit. The two message types refuse the call themselves when Omit Commit is set, and they write nothing in that case. No Orchestrator change is required for that refusal.
 
@@ -560,7 +562,7 @@ Run and Resume commit the ledger before each batch, and the other database commi
 
 | What | Owner | Depends on |
 |---|---|---|
-| Write mapping, write source, ledger, the `MERGE` and the outcome check | ODBC | Foundation, and the Local SQL Agent at run time |
+| Write mapping, write source, ledger and the `MERGE` | ODBC | Foundation, and the Local SQL Agent at run time |
 | Copy Table mapping, its field rules and its run | Orchestrator | Foundation |
 | Playbook, workspace, conditions, local transform | Orchestrator | Foundation |
 | The decision to call a write from a playbook | The playbook author, as a message step | ODBC, only when that message type is installed |
@@ -574,9 +576,9 @@ Orchestrator keeps working with ODBC absent: Copy Table and playbooks as today. 
 | | (a) ODBC owns the mapping, as in sections 1 to 8 | (b) Copy Table Mapping gains an external target |
 |---|---|---|
 | What is reused | Playbook steps, workspace, conditions, transforms, the confirm gate the playbook already has | Field rules, value maps, BC transforms, preview and run history |
-| What is new | The ODBC mapping card, the ledger and the statement builder | A destination that is not a Business Central table, a second write engine, and a ledger that can see the other database |
+| What is new | The ODBC mapping card, the ledger and the statement builder | A destination that is not a Business Central table, a second write engine, and a ledger for unknown outcomes |
 | Transaction | Stated as it is: one batch on the other database, no rollback with Business Central | The atomic promise would have to be withdrawn for that target, or it would be false |
-| Timeout | The ledger looks at the external table | Copy Table's `SystemId` checkpoint cannot answer this |
+| Timeout | The ledger keeps the batch as Unknown, and a new run sends by key | Copy Table's `SystemId` checkpoint cannot answer this |
 | App dependency | None either way | Orchestrator would have to call ODBC, so one app would depend on the other, or both would grow a shared contract |
 | ODBC without Orchestrator | Works | The write would live behind Copy Table, so it would not |
 
@@ -587,7 +589,7 @@ Orchestrator keeps working with ODBC absent: Copy Table and playbooks as today. 
 | Item | After this reading |
 |---|---|
 | D1 | No change. Write message types, under these limits, approved 23.12.2026. |
-| D2 | No change. The external table still needs the run id and batch columns, or a staging table. Copy Table cannot supply them. |
+| D2 | No change at the time. Withdrawn on 28.12.2026 (#150): the external table needs no extra columns. |
 | D3 | The answer stays yes. The way a playbook meets it changes: preview step, Start condition, then Run. Not `@preview`. |
 | D4 | No change. The database login still protects the first version. |
 | D5 | No change. Upsert only. Delete is never offered. |

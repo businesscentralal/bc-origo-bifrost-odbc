@@ -81,8 +81,6 @@ codeunit 73741267 "ODBC Mapping Guard ori"
             (Mapping."Table Filter" <> Stored."Table Filter") or
             (Mapping."External Schema" <> Stored."External Schema") or
             (Mapping."External Table" <> Stored."External Table") or
-            (Mapping."Run ID Column" <> Stored."Run ID Column") or
-            (Mapping."Batch No. Column" <> Stored."Batch No. Column") or
             (Mapping."Rows per Batch" <> Stored."Rows per Batch") or
             (Mapping."Row Cap" <> Stored."Row Cap"));
     end;

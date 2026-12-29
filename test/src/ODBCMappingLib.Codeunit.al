@@ -82,8 +82,6 @@ codeunit 98178 "ODBC Mapping Lib ori"
         Mapping."Source Table ID" := Database::Customer;
         Mapping."External Schema" := 'dbo';
         Mapping."External Table" := 'Customer';
-        Mapping."Run ID Column" := 'BifrostRunId';
-        Mapping."Batch No. Column" := 'BifrostBatchNo';
         Mapping.Insert(true);
         AddField(NewCode, Customer.FieldNo("No."), 'No', true);
         AddField(NewCode, Customer.FieldNo(Name), 'Name', false);
@@ -113,8 +111,6 @@ codeunit 98178 "ODBC Mapping Lib ori"
         ClearCatalogue();
         AddColumn('No', 'nvarchar', 40, '');
         AddColumn('Name', 'nvarchar', 200, 'nullable');
-        AddColumn('BifrostRunId', 'uniqueidentifier', 16, 'nullable');
-        AddColumn('BifrostBatchNo', 'int', 4, 'nullable');
         AddIndexColumn(1, 'No');
         SetDatabase('Microsoft SQL Server');
         Publish();

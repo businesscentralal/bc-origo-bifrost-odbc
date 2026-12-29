@@ -120,7 +120,7 @@ page 98192 "ODBC Live Harness ori"
             {
                 Caption = 'Send case 2', Locked = true;
                 Image = SendTo;
-                ToolTip = 'In a live run, asks you to stop the agent before the batch is sent. Start it again before you choose Continue.', Locked = true;
+                ToolTip = 'In a live run, waits until the outcome wait of case 1 has passed, and asks you to stop the agent before the batch is sent. Start it again before you choose Continue.', Locked = true;
 
                 trigger OnAction()
                 begin
@@ -132,7 +132,7 @@ page 98192 "ODBC Live Harness ori"
             {
                 Caption = 'Continue', Locked = true;
                 Image = Continue;
-                ToolTip = 'Settles cases 2 and 4 after the outcome wait. Cleans up when all cases are done.', Locked = true;
+                ToolTip = 'Goes on with cases 2 and 4 after the outcome wait: case 2 sends the same records in a new run. Cleans up when all cases are done.', Locked = true;
 
                 trigger OnAction()
                 begin

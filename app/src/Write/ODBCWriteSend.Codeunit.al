@@ -4,7 +4,8 @@ using System.Security.Encryption;
 
 /// <summary>
 /// Sends one batch. The batch is stored as Sent and committed before the call leaves Business Central, so an error or a
-/// lost session after that leaves a Sent batch behind. An error before that leaves the batch as it was.
+/// lost session after that leaves a Sent batch behind. An error before that leaves the batch as it was, and so does a
+/// session that may no longer send for the run.
 /// </summary>
 codeunit 73741275 "ODBC Write Send ori"
 {
@@ -13,6 +14,8 @@ codeunit 73741275 "ODBC Write Send ori"
     TableNo = "ODBC Write Batch ori";
 
     var
+        ClaimedAt: DateTime;
+        SendBefore: DateTime;
         Committed: Boolean;
         MappingChangedErr: Label 'The mapping %1 is not the version that the run was made with. Make a new run for the rows that are missing.', Comment = '%1 = mapping code; is-IS=Vörpunin %1 er ekki í þeirri útgáfu sem keyrslan var gerð með. Gerðu nýja keyrslu fyrir línurnar sem vantar.';
         ReadOnlyErr: Label 'The write source %1 is set to Read only.', Comment = '%1 = source code; is-IS=Skrifuppsprettan %1 er stillt á Eingöngu lestur.';
@@ -28,15 +31,22 @@ codeunit 73741275 "ODBC Write Send ori"
         Committed := false;
         WriteRun.Get(Rec."Run ID");
         Prepare(WriteRun, Rec, SqlText, Parameters);
-        Ledger.MarkSent(Rec, Hash(SqlText, Parameters));
+        if not Ledger.MarkSent(Rec, Hash(SqlText, Parameters), ClaimedAt, SendBefore) then
+            exit;
         Commit();
         Committed := true;
         Rec."Affected Rows" := Client.Execute(WriteRun."ODBC Source Code", SqlText, Parameters);
-        // The agent reports an unknown count as 0, and a trigger can change it, so only an equal count proves anything.
-        if Rec."Affected Rows" = Rec."Row Count" then
-            Ledger.Settle(Rec, Rec.Status::Confirmed)
-        else
-            Ledger.Settle(Rec, Rec.Status::Unknown);
+        // A trigger can change the count and the agent reports an unknown count as 0, so it decides nothing.
+        Ledger.Settle(Rec, Rec.Status::Confirmed);
+    end;
+
+    /// <summary>Sets what must still hold when the batch is marked as sent.</summary>
+    /// <param name="NewClaimedAt">What Claim returned for this session.</param>
+    /// <param name="NewSendBefore">The time after which another run may use the same external table.</param>
+    internal procedure SetClaim(NewClaimedAt: DateTime; NewSendBefore: DateTime)
+    begin
+        ClaimedAt := NewClaimedAt;
+        SendBefore := NewSendBefore;
     end;
 
     /// <summary>Whether the last run got as far as storing Sent, so the request may have left Business Central.</summary>

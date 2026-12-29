@@ -67,10 +67,10 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
     begin
         Initialize();
         BindAs(ClientType::Web);
-        Lib.RemoveColumn('BifrostRunId');
+        Lib.AddColumn('MustHave', 'int', 4, '');
         Lib.ClearIndexes();
         asserterror MappingRelease.Release(Lib.MappingCode());
-        Assert.IsTrue(GetLastErrorText().Contains('BifrostRunId'), GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains('MustHave'), GetLastErrorText());
         Assert.AreEqual(2, GetLastErrorText().Split('- ').Count() - 1, GetLastErrorText());
         AssertDraft('Not released');
         // A refused release leaves nothing behind that lets another save store Released.
@@ -193,6 +193,7 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
     procedure MappingChange_SetsDraft()
     var
         Mapping: Record "ODBC Write Mapping ori";
+        Existing: RecordRef;
         MappingRef: RecordRef;
         Changed: FieldRef;
         FieldNo: Integer;
@@ -211,9 +212,11 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Assert.AreEqual(1, Mapping.Version, 'Version is kept');
         Assert.AreEqual(UserId(), Mapping."Released By", 'Released by is kept');
 
+        // Field numbers 9 and 10 are no longer used.
+        Existing.Open(Database::"ODBC Write Mapping ori");
         foreach WithTrigger in BothValues() do
             for FieldNo := Mapping.FieldNo(Description) to Mapping.FieldNo("Row Cap") do
-                if FieldNo <> Mapping.FieldNo("Source Table Caption") then begin
+                if Existing.FieldExist(FieldNo) and (FieldNo <> Mapping.FieldNo("Source Table Caption")) then begin
                     ReleaseNow();
                     MappingRef.Open(Database::"ODBC Write Mapping ori");
                     Mapping.Get(Lib.MappingCode());
@@ -460,12 +463,12 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Assert.IsTrue(Card.ReleaseMapping.Visible(), 'Release is shown');
         Assert.IsTrue(Card.CheckMapping.Visible(), 'Check mapping is shown');
         Card.CheckMapping.Invoke();
-        Assert.IsFalse(LastMessage.Contains('BifrostRunId'), LastMessage);
+        Assert.IsFalse(LastMessage.Contains('MustHave'), LastMessage);
         Card.MappingFields.First();
         Assert.AreEqual('nvarchar(20)', Card.MappingFields."External Data Type".Value(), 'Data type shown');
-        Lib.RemoveColumn('BifrostRunId');
+        Lib.AddColumn('MustHave', 'int', 4, '');
         Card.CheckMapping.Invoke();
-        Assert.IsTrue(LastMessage.Contains('BifrostRunId'), LastMessage);
+        Assert.IsTrue(LastMessage.Contains('MustHave'), LastMessage);
         Card.Close();
         Lib.ResetCatalogue();
         ReleaseNow();

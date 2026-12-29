@@ -14,12 +14,10 @@ codeunit 73741272 "ODBC Write Statement ori"
         ColumnCasts: List of [Text];
         KeyColumns: List of [Boolean];
         TargetName: Text;
-        RunIdColumn: Text;
-        BatchColumn: Text;
         CastTok: Label 'CAST(? AS %1)', Locked = true;
-        MergeTok: Label 'MERGE INTO %1 WITH (HOLDLOCK) AS t USING (SELECT v.*, CAST(? AS uniqueidentifier) AS %2, CAST(? AS int) AS %3 FROM (VALUES %4) AS v (%5)) AS s ON %6', Locked = true;
-        CountTok: Label 'SELECT COUNT(*) AS row_count FROM %1 WHERE %2 = CAST(? AS uniqueidentifier) AND %3 = CAST(? AS int)', Locked = true;
-        MatchedTok: Label ' WHEN MATCHED THEN UPDATE SET %1 WHEN NOT MATCHED THEN INSERT (%2) VALUES (%3);', Locked = true;
+        MergeTok: Label 'MERGE INTO %1 WITH (HOLDLOCK) AS t USING (VALUES %2) AS s (%3) ON %4', Locked = true;
+        UpdateTok: Label ' WHEN MATCHED THEN UPDATE SET %1', Locked = true;
+        InsertTok: Label ' WHEN NOT MATCHED THEN INSERT (%1) VALUES (%2);', Locked = true;
 
     /// <summary>Loads the names and data types of a mapping.</summary>
     /// <param name="Mapping">The mapping.</param>
@@ -32,11 +30,9 @@ codeunit 73741272 "ODBC Write Statement ori"
         Clear(ColumnNames);
         Clear(ColumnCasts);
         Clear(KeyColumns);
-        if (Mapping."External Schema" = '') or (Mapping."External Table" = '') or (Mapping."Run ID Column" = '') or (Mapping."Batch No. Column" = '') then
+        if (Mapping."External Schema" = '') or (Mapping."External Table" = '') then
             exit(false);
         TargetName := QuoteName(Mapping."External Schema") + '.' + QuoteName(Mapping."External Table");
-        RunIdColumn := QuoteName(Mapping."Run ID Column");
-        BatchColumn := QuoteName(Mapping."Batch No. Column");
         MappingField.SetRange("Mapping Code", Mapping.Code);
         if not MappingField.FindSet() then
             exit(false);
@@ -51,7 +47,7 @@ codeunit 73741272 "ODBC Write Statement ori"
         exit(KeyColumns.Contains(true));
     end;
 
-    /// <summary>The statement for a number of rows. The first two placeholders are the run ID and the batch number; the values follow row by row, in field number order.</summary>
+    /// <summary>The statement for a number of rows. It names the mapped columns only. The values follow row by row, in field number order.</summary>
     /// <param name="RowCount">Number of rows, at least 1.</param>
     /// <returns>One statement with a single semicolon at the end.</returns>
     internal procedure GetSql(RowCount: Integer): Text
@@ -63,8 +59,7 @@ codeunit 73741272 "ODBC Write Statement ori"
         Names: TextBuilder;
         Values: TextBuilder;
         RowText: Text;
-        RunIdAlias: Text;
-        BatchAlias: Text;
+        SqlText: Text;
         Index: Integer;
     begin
         RowText := GetRowSql();
@@ -79,25 +74,11 @@ codeunit 73741272 "ODBC Write Statement ori"
             else
                 AppendItem(Assignments, ', ', ColumnNames.Get(Index) + ' = s.' + SourceAlias(Index));
         end;
-        RunIdAlias := SourceAlias(ColumnNames.Count() + 1);
-        BatchAlias := SourceAlias(ColumnNames.Count() + 2);
-        AppendItem(Assignments, ', ', RunIdColumn + ' = s.' + RunIdAlias);
-        AppendItem(Assignments, ', ', BatchColumn + ' = s.' + BatchAlias);
-        AppendItem(Names, ', ', RunIdColumn);
-        AppendItem(Names, ', ', BatchColumn);
-        AppendItem(Values, ', ', 's.' + RunIdAlias);
-        AppendItem(Values, ', ', 's.' + BatchAlias);
-        exit(
-            StrSubstNo(MergeTok, TargetName, RunIdAlias, BatchAlias, Rows.ToText(), Aliases.ToText(), Match.ToText()) +
-            StrSubstNo(MatchedTok, Assignments.ToText(), Names.ToText(), Values.ToText()));
-    end;
-
-    /// <summary>The query that counts the rows with the mark of one batch. Its parameters are the run ID and the batch number, and its column is row_count.</summary>
-    /// <param name="WriteRun">The run, which holds the names of the table and of both columns.</param>
-    /// <returns>One SELECT.</returns>
-    internal procedure GetCountSql(WriteRun: Record "ODBC Write Run ori"): Text
-    begin
-        exit(StrSubstNo(CountTok, QuoteName(WriteRun."External Schema") + '.' + QuoteName(WriteRun."External Table"), QuoteName(WriteRun."Run ID Column"), QuoteName(WriteRun."Batch No. Column")));
+        SqlText := StrSubstNo(MergeTok, TargetName, Rows.ToText(), Aliases.ToText(), Match.ToText());
+        // With key columns only there is nothing to update, and an empty SET is not valid.
+        if Assignments.Length() > 0 then
+            SqlText += StrSubstNo(UpdateTok, Assignments.ToText());
+        exit(SqlText + StrSubstNo(InsertTok, Names.ToText(), Values.ToText()));
     end;
 
     /// <summary>The placeholders of one row.</summary>
@@ -112,7 +93,7 @@ codeunit 73741272 "ODBC Write Statement ori"
         exit('(' + Row.ToText() + ')');
     end;
 
-    /// <summary>How many rows fit in one statement: every value is one parameter, and the run ID and the batch number take two.</summary>
+    /// <summary>How many rows fit in one statement: every value is one parameter.</summary>
     /// <param name="RowsPerBatch">The number of rows per batch on the mapping.</param>
     /// <returns>The number of rows. 0 when one row has too many columns.</returns>
     internal procedure GetMaxRows(RowsPerBatch: Integer): Integer
@@ -126,10 +107,10 @@ codeunit 73741272 "ODBC Write Statement ori"
     end;
 
     /// <summary>The most columns that one row can have.</summary>
-    /// <returns>The parameter limit of the Local SQL Agent, 1,024 per statement, less the run ID and the batch number.</returns>
+    /// <returns>The parameter limit of the Local SQL Agent, 1,024 per statement.</returns>
     internal procedure MaxColumns(): Integer
     begin
-        exit(1024 - 2);
+        exit(1024);
     end;
 
     /// <summary>Splits a data type as the catalogue writes it, for example nvarchar(50) or decimal(38,20).</summary>
