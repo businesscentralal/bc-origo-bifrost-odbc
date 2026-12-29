@@ -114,6 +114,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741220 | ODBC Retention ori (#136, registers write runs for Retention Policies) |
 | Codeunit | 73741221 | ODBC Retention Delete ori (#136, the only code that deletes run records) |
 | Codeunit | 73741222 | ODBC Install ori (#136) |
+| Codeunit | 73741223 | ODBC Mapping Delete ori (#149, field lines go with their mapping without drafting it) |
 | Enum extension | 73741220 | ODBC Reten. Pol. Deleting ori (#136) |
 | Test codeunit | 98190 | ODBC Retention Tst ori (#136) |
 | Test codeunit | 98185 | ODBC Write Exec Probe ori (#129) |

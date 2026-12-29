@@ -516,10 +516,144 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
 
     /// <summary>Keeps the text of the last message.</summary>
     /// <param name="Text">The message.</param>
+    /// <summary>Issue 149 AC1: a released mapping and its field lines are deleted in one step.</summary>
+    [Test]
+    procedure ReleasedMapping_IsDeletedWithItsLines()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Initialize();
+        ReleaseNow();
+        Assert.AreEqual(2, LineCount(Lib.MappingCode()), 'Fixture lines');
+        LowerAs(AdminSetTok);
+        Mapping.Get(Lib.MappingCode());
+        Mapping.Delete(true);
+        AssertGone('Record.Delete');
+        LowerPermissions.SetOutsideO365Scope();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149 AC1: the same through a record reference.</summary>
+    [Test]
+    procedure ReleasedMapping_IsDeletedByRecordRef()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        Reference: RecordRef;
+    begin
+        Initialize();
+        ReleaseNow();
+        LowerAs(AdminSetTok);
+        Mapping.Get(Lib.MappingCode());
+        Reference.GetTable(Mapping);
+        Reference.Delete(true);
+        AssertGone('RecordRef.Delete');
+        LowerPermissions.SetOutsideO365Scope();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149 AC2: a draft mapping is deleted and another released mapping is left as it was.</summary>
+    [Test]
+    procedure DraftMappingDelete_LeavesOtherReleased()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        MappingField: Record "ODBC Write Mapping Field ori";
+        Customer: Record Customer;
+    begin
+        Initialize();
+        CreateOtherReleased();
+        AssertDraft('Fixture draft');
+        Mapping.Get(Lib.MappingCode());
+        Mapping.Delete(true);
+        AssertGone('Draft delete');
+        Mapping.Get(Lib.OtherMappingCode());
+        Assert.AreEqual(Mapping.Status::Released, Mapping.Status, 'Other mapping');
+        Assert.AreEqual(2, LineCount(Lib.OtherMappingCode()), 'Other lines');
+        MappingField.Get(Lib.OtherMappingCode(), Customer.FieldNo(Name));
+        MappingField.Delete();
+        Mapping.Get(Lib.OtherMappingCode());
+        Assert.AreEqual(Mapping.Status::Draft, Mapping.Status, 'A later line delete still drafts');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149 AC3: a failure after the deletion brings back the released mapping and its lines.</summary>
+    [Test]
+    procedure ReleasedMappingDelete_RollsBack()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Initialize();
+        ReleaseNow();
+        asserterror DeleteThenFail();
+        Assert.AreEqual('stop', GetLastErrorText(), 'Only the planned failure');
+        Mapping.Get(Lib.MappingCode());
+        Assert.AreEqual(Mapping.Status::Released, Mapping.Status, 'Still released');
+        Assert.AreEqual(2, LineCount(Lib.MappingCode()), 'Lines are back');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149: a temporary copy deletes the stored lines as before, so the stored mapping becomes Draft.</summary>
+    [Test]
+    procedure TemporaryMappingDelete_DraftsStoredMapping()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        TempMapping: Record "ODBC Write Mapping ori" temporary;
+    begin
+        Initialize();
+        ReleaseNow();
+        Mapping.Get(Lib.MappingCode());
+        TempMapping := Mapping;
+        TempMapping.Insert();
+        TempMapping.Delete(true);
+        AssertDraft('Temporary delete');
+        Cleanup();
+    end;
+
     [MessageHandler]
     procedure KeepMessage(Text: Text[1024])
     begin
         LastMessage := Text;
+    end;
+
+    local procedure CreateOtherReleased()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        MappingRelease: Codeunit "ODBC Mapping Release ori";
+        Stub: Codeunit "ODBC Client Type Stub ori";
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.CreateMapping(Lib.OtherMappingCode(), Mapping);
+        Stub.SetClientType(ClientType::Web);
+        BindSubscription(Stub);
+        MappingRelease.Release(Lib.OtherMappingCode());
+        UnbindSubscription(Stub);
+        Commit();
+    end;
+
+    local procedure LineCount(MappingCode: Code[20]): Integer
+    var
+        MappingField: Record "ODBC Write Mapping Field ori";
+    begin
+        MappingField.SetRange("Mapping Code", MappingCode);
+        exit(MappingField.Count());
+    end;
+
+    local procedure AssertGone(Context: Text)
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Mapping.SetRange(Code, Lib.MappingCode());
+        Assert.IsTrue(Mapping.IsEmpty(), Context + ': mapping');
+        Assert.AreEqual(0, LineCount(Lib.MappingCode()), Context + ': field lines');
+    end;
+
+    local procedure DeleteThenFail()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Mapping.Get(Lib.MappingCode());
+        Mapping.Delete(true);
+        AssertGone('Before the failure');
+        Error('stop');
     end;
 
     local procedure ReleaseNow()
