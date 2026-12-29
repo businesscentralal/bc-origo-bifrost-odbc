@@ -193,6 +193,7 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
     procedure MappingChange_SetsDraft()
     var
         Mapping: Record "ODBC Write Mapping ori";
+        Existing: RecordRef;
         MappingRef: RecordRef;
         Changed: FieldRef;
         FieldNo: Integer;
@@ -211,9 +212,11 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Assert.AreEqual(1, Mapping.Version, 'Version is kept');
         Assert.AreEqual(UserId(), Mapping."Released By", 'Released by is kept');
 
+        // Field numbers 9 and 10 are no longer used.
+        Existing.Open(Database::"ODBC Write Mapping ori");
         foreach WithTrigger in BothValues() do
             for FieldNo := Mapping.FieldNo(Description) to Mapping.FieldNo("Row Cap") do
-                if FieldNo <> Mapping.FieldNo("Source Table Caption") then begin
+                if Existing.FieldExist(FieldNo) and (FieldNo <> Mapping.FieldNo("Source Table Caption")) then begin
                     ReleaseNow();
                     MappingRef.Open(Database::"ODBC Write Mapping ori");
                     Mapping.Get(Lib.MappingCode());
