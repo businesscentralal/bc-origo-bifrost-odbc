@@ -1,6 +1,6 @@
 # ODBC blob-gámur
 
-Kerfisstjórar tengja hér BC við fyrirliggjandi Azure-gám fyrir tímabundin flutningsgögn. Opnaðu **ODBC blob-gámar** með Alt+Q og veldu **Nýtt** eða opnaðu færslu.
+Kerfisstjórar tengja hér BC við fyrirliggjandi Azure-gám fyrir tímabundin flutningsgögn. Opnaðu síðuna **Bifröst** og veldu **ODBC blob-gámar**. Veldu síðan **Nýtt** eða opnaðu færslu.
 
 | Reitur | Hvað á að færa inn |
 | --- | --- |

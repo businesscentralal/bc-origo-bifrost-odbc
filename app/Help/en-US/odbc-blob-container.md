@@ -1,6 +1,6 @@
 # ODBC Blob Container
 
-Administrators connect BC to an existing Azure container for temporary transport data here. Open **ODBC Blob Containers** with Alt+Q and choose **New** or open a record.
+Administrators connect BC to an existing Azure container for temporary transport data here. Open the **Bifrost** page and choose **ODBC Blob Containers**. Then choose **New** or open a record.
 
 | Field | What to enter |
 | --- | --- |

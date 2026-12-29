@@ -1,6 +1,6 @@
 # ODBC blob-gámar
 
-Kerfisstjórar nota listann til að finna stillingar fyrir tímabundna Azure Blob-gáma. Opnaðu **ODBC blob-gámar** með Alt+Q.
+Kerfisstjórar nota listann til að finna stillingar fyrir tímabundna Azure Blob-gáma. Opnaðu síðuna **Bifröst** og veldu **ODBC blob-gámar**.
 
 Listinn sýnir **Kóða**, **Lýsingu** og **Geymslureikning**. Veldu **Nýtt** eða opnaðu færslu til að fylla út [spjald gáms](odbc-blob-container.md). Listinn er ekki til beinnar breytingar og sýnir engin leyndarmál. Skráning í BC stofnar ekki gám í Azure.
 

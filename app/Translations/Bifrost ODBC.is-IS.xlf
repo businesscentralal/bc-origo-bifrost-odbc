@@ -1845,6 +1845,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC Source (tengistrengur)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType LegacySourceCardLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 64258721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to use ODBC sources.</source>
+          <target>Þú hefur ekki heimild til að nota ODBC-uppsprettur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að nota ODBC-uppsprettur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType NoPermissionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1223423167 - NamedType 1848840505" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator to assign the permission set BIFROST ODBCRead ori.</source>
+          <target>Biddu kerfisstjóra um að úthluta heimildasafninu BIFROST ODBCRead ori.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um að úthluta heimildasafninu BIFROST ODBCRead ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit ODBC Message Handler ori - NamedType NoPermissionNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1223423167 - NamedType 3618994045" size-unit="char" translate="yes" xml:space="preserve">
           <source>The file passed the Blob Staging limit of %1 bytes before every page was read.</source>
           <target>Skráin fór yfir %1 bæta hámark Blob Staging áður en allar síður voru lesnar.</target>
@@ -3590,6 +3602,30 @@
           <target>ODBC-skrifkeyrslur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=ODBC-skrifkeyrslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page ODBC Write Runs ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 678217535 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the Azure Blob containers that carry large requests and results.</source>
+          <target>Opna Azure Blob-gáma sem flytja stórar beiðnir og niðurstöður.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna Azure Blob-gáma sem flytja stórar beiðnir og niðurstöður.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCBlobContainers - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 678217535 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>ODBC Blob Containers</source>
+          <target>ODBC blob-gámar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC blob-gámar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCBlobContainers - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 2136328944 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the relay connections that Business Central uses to reach the local agent.</source>
+          <target>Opna relay-tengingar sem Business Central notar til að ná sambandi við staðbundna miðlarann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna relay-tengingar sem Business Central notar til að ná sambandi við staðbundna miðlarann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCRelayConnections - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1576754283 - Action 2136328944 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>ODBC Relay Connections</source>
+          <target>ODBC relay-tengingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ODBC relay-tengingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension ODBC Bifrost ori - Action ODBCRelayConnections - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 1576754283 - Action 3296823759 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Open the ODBC sources, where Bifrost ODBC is set up.</source>

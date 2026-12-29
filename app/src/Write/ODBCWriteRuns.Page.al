@@ -7,7 +7,7 @@ page 73741264 "ODBC Write Runs ori"
     ContextSensitiveHelpPage = 'odbc-write-runs';
     PageType = List;
     ApplicationArea = All;
-    UsageCategory = History;
+    UsageCategory = None;
     SourceTable = "ODBC Write Run ori";
     SourceTableView = sorting("Mapping Code", "Previewed At") order(descending);
     CardPageId = "ODBC Write Run Card ori";

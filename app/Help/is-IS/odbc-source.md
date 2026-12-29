@@ -2,7 +2,7 @@
 
 Tengistrengir mega vera allt að **1000 stafir**, þar á meðal stafir utan ASCII. Við styttri uppfærslu eða eyðingu eru allir eldri dulkóðaðir hlutar fjarlægðir.
 
-Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu **ODBC-uppsprettur** með Alt+Q og veldu **Nýtt** eða opnaðu færslu.
+Kerfisstjórar stilla tengingu og lesmörk uppsprettu hér. Opnaðu síðuna **Bifröst** og veldu **Uppsetning Bifröst ODBC**. Veldu síðan **Nýtt** eða opnaðu færslu.
 
 | Reitur eða hópur | Notkun |
 | --- | --- |

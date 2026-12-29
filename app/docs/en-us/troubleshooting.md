@@ -11,7 +11,7 @@ Administrators use these checks when setup validation or a read fails. Record th
 
 | Symptom | Check and next action |
 | --- | --- |
-| Setup pages are missing or cannot be edited | Use Alt+Q with the exact page name. Check installation and ODBC/ Foundation permission assignments. Lists are read-only; open the card to edit. |
+| Setup pages are missing or cannot be edited | The ODBC pages do not come up in search (Alt+Q). Open them from the **Bifrost** page: **Bifrost ODBC Setup**, **ODBC Relay Connections** or **ODBC Blob Containers**. An action is shown only to a user who may open its page. If it is missing, check installation and ODBC/ Foundation permission assignments. Lists are read-only; open the card to edit. |
 | Validate setup reports a missing value | Fill in the named relay field or store the named secret through its action. A selected blob container also needs its secret. Confirm that the source is not blocked. |
 | Has key is true but the connection fails | Stored does not mean valid. Check policy names, expiry and Send/Listen permissions without revealing keys. Verify the service is running and outbound traffic is allowed. |
 | Driver or connection is unavailable | Check the 64-bit driver and System DSN under the service identity, not an interactive administrator. Confirm the protected connection matches BC exactly and the read identity has only the intended access. |

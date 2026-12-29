@@ -17,6 +17,8 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | --- | --- | --- |
 | Codeunit | 73741262 | ODBC Call Metadata ori |
 | Codeunit | 73741263 | ODBC Page Key ori |
+| Test codeunit | 98196 | ODBC Guard Rights Tst ori (#145) |
+| Test permission set | 98194 | ODBC No Role Tst ori (#145) |
 | Test codeunit | 98173 | ODBC Paged Read Tst ori (#62 pageKey) |
 | Codeunit | 73741265 | ODBC Failure Stage ori |
 | Test codeunit | 98168 | ODBC Failure Stage Tst ori |
@@ -114,6 +116,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Codeunit | 73741220 | ODBC Retention ori (#136, registers write runs for Retention Policies) |
 | Codeunit | 73741221 | ODBC Retention Delete ori (#136, the only code that deletes run records) |
 | Codeunit | 73741222 | ODBC Install ori (#136) |
+| Codeunit | 73741223 | ODBC Mapping Delete ori (#149, field lines go with their mapping without drafting it) |
 | Enum extension | 73741220 | ODBC Reten. Pol. Deleting ori (#136) |
 | Test codeunit | 98190 | ODBC Retention Tst ori (#136) |
 | Test codeunit | 98185 | ODBC Write Exec Probe ori (#129) |
@@ -150,6 +153,7 @@ Tests: 98100-98199 (workbook sheet Test App Ranges, row 99014)
 | Test enum extension | 98121 | ODBC Mock Transport ori |
 | Test codeunit | 98122 | ODBC Mock Transport ori |
 | Test codeunit | 98105 | ODBC Object Range Tst ori |
+| Test codeunit | 98103 | ODBC Role Refusal Tst ori (#147) |
 | Test codeunit | 98102 | ODBC Setup Tst ori |
 | Test codeunit | 98100 | ODBC Scaffold Tst ori |
 | Test permission set | 98101 | ODBC Setup Test ori |
@@ -205,5 +209,6 @@ Before writing any AL code, load `origo-bc-al-coding-standards`, `origo-bc-test-
 - Help text is public: no customer names, tenant ids, internal hosts, connection strings or credentials.
 
 ## Test App Rules
+- A codeunit that subscribes to events on `Message Argument ori` needs `InherentPermissions = X` and `InherentEntitlements = X`; test 98196 checks it (#145).
 - Unit tests never need credentials and never call a relay: use the mock relay client (interface + enum in setup).
 - Every message type is tested in languages 1033 and 1039.

@@ -492,18 +492,12 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Mapping: Record "ODBC Write Mapping ori";
         Sources: TestPage "ODBC Sources ori";
         Mappings: TestPage "ODBC Write Mappings ori";
-        IsShown: Boolean;
     begin
         Initialize();
         Mapping.Get(Lib.MappingCode());
         asserterror Mapping.Validate("Source Table ID", 27);
         Assert.ExpectedError(Lib.MappingCode());
-        LowerPermissions.SetExactPermissionSet(FullSetTok);
-        Sources.OpenView();
-        if not TryIsShown(Sources, IsShown) then
-            IsShown := false;
-        Assert.IsFalse(IsShown, 'Hidden without permission');
-        Sources.Close();
+        AssertSourcesActions(FullSetTok, false, false);
         LowerPermissions.SetExactPermissionSet(AdminSetTok);
         Mappings.Trap();
         Sources.OpenView();
@@ -517,12 +511,176 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         Cleanup();
     end;
 
+    /// <summary>Issue 155 AC2: each child action on the sources page is there only for a user who may open its page, in English.</summary>
+    [Test]
+    procedure SourcesActions_FollowPagePermission_English()
+    begin
+        VerifySourcesActions(1033);
+    end;
+
+    /// <summary>Issue 155 AC2: the same in Icelandic.</summary>
+    [Test]
+    procedure SourcesActions_FollowPagePermission_Icelandic()
+    begin
+        VerifySourcesActions(1039);
+    end;
+
+    /// <summary>Issue 155 AC2: a user with the write role opens the write runs from the sources page.</summary>
+    [Test]
+    procedure SourcesActions_WriteRoleOpensRuns()
+    var
+        Sources: TestPage "ODBC Sources ori";
+        Runs: TestPage "ODBC Write Runs ori";
+    begin
+        LowerPermissions.SetExactPermissionSet(WriteSetTok);
+        Runs.Trap();
+        Sources.OpenView();
+        Sources.WriteRuns.Invoke();
+        Runs.Close();
+        Sources.Close();
+        LowerPermissions.SetOutsideO365Scope();
+    end;
+
     /// <summary>Keeps the text of the last message.</summary>
     /// <param name="Text">The message.</param>
+    /// <summary>Issue 149 AC1: a released mapping and its field lines are deleted in one step.</summary>
+    [Test]
+    procedure ReleasedMapping_IsDeletedWithItsLines()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Initialize();
+        ReleaseNow();
+        Assert.AreEqual(2, LineCount(Lib.MappingCode()), 'Fixture lines');
+        LowerAs(AdminSetTok);
+        Mapping.Get(Lib.MappingCode());
+        Mapping.Delete(true);
+        AssertGone('Record.Delete');
+        LowerPermissions.SetOutsideO365Scope();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149 AC1: the same through a record reference.</summary>
+    [Test]
+    procedure ReleasedMapping_IsDeletedByRecordRef()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        Reference: RecordRef;
+    begin
+        Initialize();
+        ReleaseNow();
+        LowerAs(AdminSetTok);
+        Mapping.Get(Lib.MappingCode());
+        Reference.GetTable(Mapping);
+        Reference.Delete(true);
+        AssertGone('RecordRef.Delete');
+        LowerPermissions.SetOutsideO365Scope();
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149 AC2: a draft mapping is deleted and another released mapping is left as it was.</summary>
+    [Test]
+    procedure DraftMappingDelete_LeavesOtherReleased()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        MappingField: Record "ODBC Write Mapping Field ori";
+        Customer: Record Customer;
+    begin
+        Initialize();
+        CreateOtherReleased();
+        AssertDraft('Fixture draft');
+        Mapping.Get(Lib.MappingCode());
+        Mapping.Delete(true);
+        AssertGone('Draft delete');
+        Mapping.Get(Lib.OtherMappingCode());
+        Assert.AreEqual(Mapping.Status::Released, Mapping.Status, 'Other mapping');
+        Assert.AreEqual(2, LineCount(Lib.OtherMappingCode()), 'Other lines');
+        MappingField.Get(Lib.OtherMappingCode(), Customer.FieldNo(Name));
+        MappingField.Delete();
+        Mapping.Get(Lib.OtherMappingCode());
+        Assert.AreEqual(Mapping.Status::Draft, Mapping.Status, 'A later line delete still drafts');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149 AC3: a failure after the deletion brings back the released mapping and its lines.</summary>
+    [Test]
+    procedure ReleasedMappingDelete_RollsBack()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Initialize();
+        ReleaseNow();
+        asserterror DeleteThenFail();
+        Assert.AreEqual('stop', GetLastErrorText(), 'Only the planned failure');
+        Mapping.Get(Lib.MappingCode());
+        Assert.AreEqual(Mapping.Status::Released, Mapping.Status, 'Still released');
+        Assert.AreEqual(2, LineCount(Lib.MappingCode()), 'Lines are back');
+        Cleanup();
+    end;
+
+    /// <summary>Issue 149: a temporary copy deletes the stored lines as before, so the stored mapping becomes Draft.</summary>
+    [Test]
+    procedure TemporaryMappingDelete_DraftsStoredMapping()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        TempMapping: Record "ODBC Write Mapping ori" temporary;
+    begin
+        Initialize();
+        ReleaseNow();
+        Mapping.Get(Lib.MappingCode());
+        TempMapping := Mapping;
+        TempMapping.Insert();
+        TempMapping.Delete(true);
+        AssertDraft('Temporary delete');
+        Cleanup();
+    end;
+
     [MessageHandler]
     procedure KeepMessage(Text: Text[1024])
     begin
         LastMessage := Text;
+    end;
+
+    local procedure CreateOtherReleased()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+        MappingRelease: Codeunit "ODBC Mapping Release ori";
+        Stub: Codeunit "ODBC Client Type Stub ori";
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.CreateMapping(Lib.OtherMappingCode(), Mapping);
+        Stub.SetClientType(ClientType::Web);
+        BindSubscription(Stub);
+        MappingRelease.Release(Lib.OtherMappingCode());
+        UnbindSubscription(Stub);
+        Commit();
+    end;
+
+    local procedure LineCount(MappingCode: Code[20]): Integer
+    var
+        MappingField: Record "ODBC Write Mapping Field ori";
+    begin
+        MappingField.SetRange("Mapping Code", MappingCode);
+        exit(MappingField.Count());
+    end;
+
+    local procedure AssertGone(Context: Text)
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Mapping.SetRange(Code, Lib.MappingCode());
+        Assert.IsTrue(Mapping.IsEmpty(), Context + ': mapping');
+        Assert.AreEqual(0, LineCount(Lib.MappingCode()), Context + ': field lines');
+    end;
+
+    local procedure DeleteThenFail()
+    var
+        Mapping: Record "ODBC Write Mapping ori";
+    begin
+        Mapping.Get(Lib.MappingCode());
+        Mapping.Delete(true);
+        AssertGone('Before the failure');
+        Error('stop');
     end;
 
     local procedure ReleaseNow()
@@ -560,11 +718,47 @@ codeunit 98177 "ODBC Mapping Guard Tst ori"
         LowerPermissions.AddPermissionSet(BasicSetTok);
     end;
 
-    // The platform can leave out an action whose page the user may not run.
+    local procedure VerifySourcesActions(LanguageId: Integer)
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        AssertSourcesActions(ReadSetTok, false, false);
+        AssertSourcesActions(WriteSetTok, false, true);
+        AssertSourcesActions(AdminSetTok, true, true);
+        LowerPermissions.SetOutsideO365Scope();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertSourcesActions(SetName: Text; MappingsExpected: Boolean; RunsExpected: Boolean)
+    var
+        Sources: TestPage "ODBC Sources ori";
+        IsMappingsShown: Boolean;
+        IsRunsShown: Boolean;
+    begin
+        LowerPermissions.SetExactPermissionSet(CopyStr(SetName, 1, 20));
+        Sources.OpenView();
+        if not TryMappingsShown(Sources, IsMappingsShown) then
+            IsMappingsShown := false;
+        if not TryRunsShown(Sources, IsRunsShown) then
+            IsRunsShown := false;
+        Sources.Close();
+        Assert.AreEqual(MappingsExpected, IsMappingsShown, 'Write mappings with ' + SetName);
+        Assert.AreEqual(RunsExpected, IsRunsShown, 'Write runs with ' + SetName);
+    end;
+
+    // The platform leaves out an action that AccessByPermission removes, and a test page then raises an error for it.
     [TryFunction]
-    local procedure TryIsShown(var Sources: TestPage "ODBC Sources ori"; var IsShown: Boolean)
+    local procedure TryMappingsShown(var Sources: TestPage "ODBC Sources ori"; var IsShown: Boolean)
     begin
         IsShown := Sources.WriteMappings.Visible();
+    end;
+
+    [TryFunction]
+    local procedure TryRunsShown(var Sources: TestPage "ODBC Sources ori"; var IsShown: Boolean)
+    begin
+        IsShown := Sources.WriteRuns.Visible();
     end;
 
     local procedure LowerAs(SetName: Text)
