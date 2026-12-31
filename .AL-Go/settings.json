@@ -12,6 +12,13 @@
     "test"
   ],
   "bcptTestFolders": [],
+  "enableCodeCop": true,
+  "enableUICop": true,
+  "enableCodeAnalyzersOnTestApps": true,
+  "alpaca": {
+    "enableCodeCopForTestApps": true,
+    "enableUICopForTestApps": true
+  },
   "doNotRunTests": false,
   "appDependencyProbingPaths": [
     {

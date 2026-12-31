@@ -1122,10 +1122,12 @@ codeunit 98182 "ODBC Write Run Tst ori"
     local procedure AssertBatch(RunId: Guid; BatchNo: Integer; Expected: Enum "ODBC Write Batch Status ori"; Attempts: Integer)
     var
         Batch: Record "ODBC Write Batch ori";
+        BatchStatusLbl: Label 'Status of batch %1', Locked = true;
+        BatchAttemptsLbl: Label 'Attempts of batch %1', Locked = true;
     begin
         Batch.Get(RunId, BatchNo);
-        Assert.AreEqual(Expected, Batch.Status, StrSubstNo('Status of batch %1', BatchNo));
-        Assert.AreEqual(Attempts, Batch.Attempts, StrSubstNo('Attempts of batch %1', BatchNo));
+        Assert.AreEqual(Expected, Batch.Status, StrSubstNo(BatchStatusLbl, BatchNo));
+        Assert.AreEqual(Attempts, Batch.Attempts, StrSubstNo(BatchAttemptsLbl, BatchNo));
     end;
 
     local procedure AssertRun(RunId: Guid; Expected: Enum "ODBC Write Run Status ori"; ConfirmedRows: Integer)

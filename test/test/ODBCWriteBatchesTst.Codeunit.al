@@ -213,6 +213,8 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         BatchNo: Integer;
         BodySize: Integer;
         RowCount: Integer;
+        BatchSizeLbl: Label 'Batch %1 has %2 bytes', Locked = true;
+        FirstBatchSizeLbl: Label 'Batch 1 has only %1 bytes', Locked = true;
     begin
         Initialize();
         AddMapped(Fixture.FieldNo("Entry No."), 'Entry', 'int', 4, true);
@@ -232,10 +234,10 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         for BatchNo := 1 to 2 do begin
             Execute(Batches, BatchNo, Request);
             BodySize := SealedBodySize(Request);
-            Assert.IsTrue(BodySize <= 1048576, StrSubstNo('Batch %1 has %2 bytes', BatchNo, BodySize));
+            Assert.IsTrue(BodySize <= 1048576, StrSubstNo(BatchSizeLbl, BatchNo, BodySize));
             // The first batch is full: one more row of 16 KB sealed would not fit.
             if BatchNo = 1 then
-                Assert.IsTrue(BodySize > 1048576 - 24576, StrSubstNo('Batch 1 has only %1 bytes', BodySize));
+                Assert.IsTrue(BodySize > 1048576 - 24576, StrSubstNo(FirstBatchSizeLbl, BodySize));
         end;
         Finish();
     end;
@@ -458,6 +460,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
     procedure Key_Blank()
     var
         FieldNo: Integer;
+        ValidKeyLbl: Label 'Field %1 is a valid key', Locked = true;
     begin
         foreach FieldNo in KeyFieldNos() do begin
             Initialize();
@@ -466,7 +469,7 @@ codeunit 98181 "ODBC Write Batches Tst ori"
             AddRow(0, '', '');
             Release(100);
             if FieldNo in [1, 5, 10, 11, 12] then
-                Assert.AreEqual(1, BuildAll().Count(), StrSubstNo('Field %1 is a valid key', FieldNo))
+                Assert.AreEqual(1, BuildAll().Count(), StrSubstNo(ValidKeyLbl, FieldNo))
             else begin
                 asserterror BuildAll();
                 AssertRefusedIds(0, 1);
@@ -898,11 +901,12 @@ codeunit 98181 "ODBC Write Batches Tst ori"
         Mapping: Record "ODBC Write Mapping ori";
         Batches: Codeunit "ODBC Write Batches ori";
         Refused: Dictionary of [Guid, List of [Text]];
+        MustBeRefusedLbl: Label '%1: %2 must be refused', Locked = true;
     begin
         Fixture.Modify();
         Mapping.Get(Lib.MappingCode());
         Batches.Check(Mapping, AllIds(), Refused);
-        Assert.AreEqual(1, Refused.Count(), StrSubstNo('%1: %2 must be refused', Name, Format(Fixture."Decimal Value", 0, 9)));
+        Assert.AreEqual(1, Refused.Count(), StrSubstNo(MustBeRefusedLbl, Name, Format(Fixture."Decimal Value", 0, 9)));
         Assert.AreEqual(1, Refused.Get(Fixture.SystemId).Count(), Name);
         Assert.IsTrue(Refused.Get(Fixture.SystemId).Get(1).Contains(Name), Refused.Get(Fixture.SystemId).Get(1));
     end;
@@ -919,10 +923,11 @@ codeunit 98181 "ODBC Write Batches Tst ori"
     var
         Token: JsonToken;
         Actual: Text;
+        ValueLbl: Label 'Value %1', Locked = true;
     begin
         Request.GetArray('parameters').Get(Position, Token);
         Token.WriteTo(Actual);
-        Assert.AreEqual(Expected, Actual, StrSubstNo('Value %1', Position));
+        Assert.AreEqual(Expected, Actual, StrSubstNo(ValueLbl, Position));
     end;
 
     local procedure AsText(Values: JsonArray) Result: Text
