@@ -11,6 +11,7 @@ page 73741271 "ODBC Blob Container Card ori"
     ApplicationArea = All;
     SourceTable = "ODBC Blob Container ori";
     Extensible = false;
+    UsageCategory = None;
 
     layout
     {

@@ -11,6 +11,7 @@ page 73741269 "ODBC Relay Connection Card ori"
     ApplicationArea = All;
     SourceTable = "ODBC Relay Connection ori";
     Extensible = false;
+    UsageCategory = None;
 
     layout
     {

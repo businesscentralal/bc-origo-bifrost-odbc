@@ -7,7 +7,7 @@ page 98192 "ODBC Live Harness ori"
     Caption = 'ODBC Live Harness', Locked = true;
     PageType = Card;
     SourceTable = "ODBC Live Setup ori";
-    UsageCategory = Administration;
+    UsageCategory = None;
     DeleteAllowed = false;
     InsertAllowed = false;
 
