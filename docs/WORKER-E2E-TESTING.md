@@ -183,7 +183,10 @@ Never include a secret, a connection string, a SAS token or the contents of the 
 The harness follows the rules of #150: the external tables have no marking columns, and rows are found by their keys. The live
 run is businesscentralal/bifrost-support#310.
 
-The test app holds the harness: page **ODBC Live Harness** (search for it in the Web Client). It needs the test app of
+The test app holds the harness: page **ODBC Live Harness**. It does not come up in search (Alt+Q), and no other page
+opens it. Open it by its page number: add `page=98192` to the query string of your Web Client address, keeping `tenant`
+and `company`, for example `https://<server>/<instance>/?tenant=<tenant>&company=<company>&page=98192`. The second test
+page, **ODBC Write Fixture Setup**, opens the same way with `page=98180`. The harness needs the test app of
 the same version as the product app. A **mock** run (**Live run** off) answers every external call itself. It proves the
 harness, not the design. No test codeunit makes a live call.
 
