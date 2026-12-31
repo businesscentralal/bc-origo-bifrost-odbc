@@ -9,6 +9,7 @@ page 73741262 "ODBC Write Mapping Card ori"
     ApplicationArea = All;
     SourceTable = "ODBC Write Mapping ori";
     Extensible = false;
+    UsageCategory = None;
 
     layout
     {

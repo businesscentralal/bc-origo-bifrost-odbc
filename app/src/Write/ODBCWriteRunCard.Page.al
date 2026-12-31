@@ -14,6 +14,7 @@ page 73741265 "ODBC Write Run Card ori"
     ModifyAllowed = false;
     DeleteAllowed = false;
     Extensible = false;
+    UsageCategory = None;
 
     layout
     {
