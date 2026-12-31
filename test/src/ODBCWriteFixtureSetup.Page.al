@@ -12,7 +12,7 @@ page 98180 "ODBC Write Fixture Setup ori"
     ApplicationArea = All;
     Caption = 'ODBC Write Fixture Setup', Locked = true;
     PageType = Card;
-    UsageCategory = Administration;
+    UsageCategory = None;
 
     layout
     {

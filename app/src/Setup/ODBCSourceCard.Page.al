@@ -11,6 +11,7 @@ page 73741273 "ODBC Source Card ori"
     ApplicationArea = All;
     SourceTable = "ODBC Source ori";
     Extensible = false;
+    UsageCategory = None;
     // The purpose is fixed once the source is stored, so a new source is not saved when the user leaves Code.
     DelayedInsert = true;
 
