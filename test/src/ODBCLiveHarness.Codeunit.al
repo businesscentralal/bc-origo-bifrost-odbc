@@ -650,6 +650,7 @@ codeunit 98191 "ODBC Live Harness ori"
         DecimalValue: Decimal;
         Matched: Integer;
         Different: Integer;
+        ComparisonLbl: Label '%1 of %2 keys equal in all values, %3 different or unexpected, %4 missing', Locked = true;
     begin
         foreach SystemId in SystemIds do begin
             Customer.GetBySystemId(SystemId);
@@ -674,7 +675,7 @@ codeunit 98191 "ODBC Live Harness ori"
                     Different += 1;
             end else
                 Different += 1;
-        Result.Comparison := CopyStr(StrSubstNo('%1 of %2 keys equal in all values, %3 different or unexpected, %4 missing', Matched, SystemIds.Count(), Different, Expected.Count()), 1, MaxStrLen(Result.Comparison));
+        Result.Comparison := CopyStr(StrSubstNo(ComparisonLbl, Matched, SystemIds.Count(), Different, Expected.Count()), 1, MaxStrLen(Result.Comparison));
         if not Setup."Live Run" then
             Result.Comparison := CopyStr(Result.Comparison + ' (scripted answers)', 1, MaxStrLen(Result.Comparison));
         exit((Matched = SystemIds.Count()) and (Different = 0));

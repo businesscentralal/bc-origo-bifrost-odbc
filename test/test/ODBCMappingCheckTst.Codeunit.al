@@ -419,11 +419,12 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
     local procedure VerifyType(TableNo: Integer; FieldNo: Integer; Accepted: Text; Refused: Text)
     var
         TypeName: Text;
+        TypePairLbl: Label 'Table %1 field %2 to %3', Locked = true;
     begin
         foreach TypeName in Accepted.Split(',') do
-            Assert.AreEqual(0, CountTypeFindings(TableNo, FieldNo, TypeName), StrSubstNo('Table %1 field %2 to %3', TableNo, FieldNo, TypeName));
+            Assert.AreEqual(0, CountTypeFindings(TableNo, FieldNo, TypeName), StrSubstNo(TypePairLbl, TableNo, FieldNo, TypeName));
         foreach TypeName in Refused.Split(',') do
-            Assert.AreEqual(1, CountTypeFindings(TableNo, FieldNo, TypeName), StrSubstNo('Table %1 field %2 to %3', TableNo, FieldNo, TypeName));
+            Assert.AreEqual(1, CountTypeFindings(TableNo, FieldNo, TypeName), StrSubstNo(TypePairLbl, TableNo, FieldNo, TypeName));
     end;
 
     local procedure CountTypeFindings(TableNo: Integer; FieldNo: Integer; TypeName: Text) Result: Integer
@@ -445,9 +446,10 @@ codeunit 98176 "ODBC Mapping Check Tst ori"
     local procedure AssertExtraField(FieldNo: Integer)
     var
         MappingField: Record "ODBC Write Mapping Field ori";
+        MustBeRefusedLbl: Label 'Field %1 must be refused', Locked = true;
     begin
         Lib.AddField(Lib.MappingCode(), FieldNo, 'Extra', false);
-        Assert.AreNotEqual('', CheckNow(), StrSubstNo('Field %1 must be refused', FieldNo));
+        Assert.AreNotEqual('', CheckNow(), StrSubstNo(MustBeRefusedLbl, FieldNo));
         MappingField.Get(Lib.MappingCode(), FieldNo);
         MappingField.Delete();
         AssertOnly(CheckNow(), 0);

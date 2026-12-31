@@ -130,6 +130,7 @@ table 73741268 "ODBC Source ori"
         }
         field(22; Purpose; Enum "ODBC Source Purpose ori")
         {
+            AllowInCustomizations = AsReadOnly;
             Caption = 'Purpose', Comment = 'is-IS=Tilgangur';
             ToolTip = 'Specifies whether the source is used to read or to write. It is chosen when the source is created and cannot be changed later.', Comment = 'is-IS=Tilgreinir hvort uppsprettan er notuð til lestrar eða skrifa. Það er valið þegar uppsprettan er stofnuð og ekki er hægt að breyta því síðar.';
 
@@ -142,6 +143,7 @@ table 73741268 "ODBC Source ori"
         }
         field(23; "Writes Enabled"; Boolean)
         {
+            AllowInCustomizations = AsReadOnly;
             Caption = 'Writes enabled', Comment = 'is-IS=Skrif virk';
             ToolTip = 'Specifies whether writes to this write source are allowed. Only a user with BIFROST ODBCAdm ori can switch it on, in the Web Client. A change of database alias, relay connection or transport switches it off.', Comment = 'is-IS=Tilgreinir hvort skrif í þessa skrifuppsprettu eru leyfð. Aðeins notandi með BIFROST ODBCAdm ori getur virkjað það, í vefbiðlaranum. Breyting á gagnagrunnsalias, relay-tengingu eða flutningsleið slekkur á því.';
 
@@ -155,6 +157,7 @@ table 73741268 "ODBC Source ori"
         }
         field(24; "Outcome Wait (min)"; Integer)
         {
+            AllowInCustomizations = AsReadOnly;
             Caption = 'Outcome wait (min)', Comment = 'is-IS=Bið eftir útkomu (mín.)';
             ToolTip = 'Specifies how many minutes no other rows are sent to the same external table after a batch that got no answer. It is a precaution: a shorter wait, or a higher MaxRequestAgeMinutes on the Local SQL Agent, can let an old value overwrite a newer one. The wait is never shorter than the timeout plus one minute.', Comment = 'is-IS=Tilgreinir í hve margar mínútur engar aðrar línur eru sendar í sömu ytri töflu eftir bunka sem fékk ekkert svar. Þetta er varúðarráðstöfun: styttri bið, eða hærra gildi á MaxRequestAgeMinutes á Local SQL Agent, getur orðið til þess að eldra gildi skrifist yfir nýrra. Biðin er aldrei styttri en tímamörkin að viðbættri einni mínútu.';
             InitValue = 15;

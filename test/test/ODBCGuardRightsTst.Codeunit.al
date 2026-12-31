@@ -87,6 +87,7 @@ codeunit 98196 "ODBC Guard Rights Tst ori"
         Response: JsonObject;
         PreviousGuard: Integer;
         StoredDescription: Text;
+        ReasonCodeRequestLbl: Label '{"data":[{"primaryKey":{"Code":"%1"},"fields":{"Description":"X145 after"}}]}', Locked = true;
     begin
         // [GIVEN] A reason code of this test, an open change log write guard and a user without any permission set of this app
         LowerPermissions.SetOutsideO365Scope();
@@ -98,7 +99,7 @@ codeunit 98196 "ODBC Guard Rights Tst ori"
         Commit();
         LowerToUserWithoutOdbcRole();
         // [WHEN] The user changes it
-        Response := Send(Database::"Reason Code", StrSubstNo('{"data":[{"primaryKey":{"Code":"%1"},"fields":{"Description":"X145 after"}}]}', ReasonCode.Code), LanguageId);
+        Response := Send(Database::"Reason Code", StrSubstNo(ReasonCodeRequestLbl, ReasonCode.Code), LanguageId);
         LowerPermissions.SetOutsideO365Scope();
         ReasonCode.Get(ReasonCode.Code);
         StoredDescription := ReasonCode.Description;
@@ -118,6 +119,7 @@ codeunit 98196 "ODBC Guard Rights Tst ori"
         GuardedTables: List of [Integer];
         TableNo: Integer;
         Force: Integer;
+        GuardedTableRequestLbl: Label '{"force":%1,"data":[{"primaryKey":{"Code":"X145"},"fields":{"Description":"x"}}]}', Locked = true;
     begin
         // [GIVEN] A user without any permission set of this app
         LowerPermissions.SetOutsideO365Scope();
@@ -128,7 +130,7 @@ codeunit 98196 "ODBC Guard Rights Tst ori"
             Assert.IsTrue(WritePolicy.IsRecordsSetTableWriteRestricted(TableNo), Format(TableNo));
             for Force := 0 to 1 do begin
                 // [WHEN] The user writes to it, without and with force
-                Response := Send(TableNo, StrSubstNo('{"force":%1,"data":[{"primaryKey":{"Code":"X145"},"fields":{"Description":"x"}}]}', Format(Force = 1, 0, 9)), LanguageId);
+                Response := Send(TableNo, StrSubstNo(GuardedTableRequestLbl, Format(Force = 1, 0, 9)), LanguageId);
                 // [THEN] The table is the reason for the refusal
                 Assert.AreEqual('Error', Response.GetText('status'), Format(Response));
                 Assert.AreEqual('PermissionDenied', Response.GetText('code'), Format(Response));
