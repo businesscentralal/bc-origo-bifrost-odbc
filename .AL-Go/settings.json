@@ -17,7 +17,8 @@
   "enableCodeAnalyzersOnTestApps": true,
   "alpaca": {
     "enableCodeCopForTestApps": true,
-    "enableUICopForTestApps": true
+    "enableUICopForTestApps": true,
+    "enableAppSourceCopForTestApps": false
   },
   "doNotRunTests": false,
   "appDependencyProbingPaths": [
